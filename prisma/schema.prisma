@@ -73,6 +73,8 @@ model Kunde {
   geaendertAm     DateTime          @updatedAt
   ansprechpartner Ansprechpartner[]
   standorte       Standort[]
+  projekte        Projekt[]
+  belege          Beleg[]
 
   @@index([nachname])
   @@index([firma])
@@ -107,6 +109,7 @@ model Standort {
   anlagen       Anlage[]
   protokolle    Protokolleintrag[]
   einsaetze     Einsatz[]
+  projekte      Projekt[]
 
   @@index([kundeId])
 }
@@ -229,6 +232,9 @@ model Material {
   einheit     String   @default("Stk.")
   kategorie   String   @default("Sonstiges")
   aktiv       Boolean  @default(true)
+  ekPreis     Float? // Einkaufspreis netto je Einheit
+  vkPreis     Float? // Verkaufspreis netto; leer = EK + Standard-Aufschlag
+  artikelNr   String?
   erstelltAm  DateTime @default(now())
 }
 
@@ -270,6 +276,7 @@ model Mitarbeiter {
   ausruestung    Ausruestung[]
   einsaetze      Einsatz[]
   fahrzeuge      Fahrzeug[]
+  zeiten         Zeiteintrag[]
 }
 
 enum EreignisArt {
@@ -354,6 +361,8 @@ model Einsatz {
   fahrzeug    Fahrzeug?     @relation(fields: [fahrzeugId], references: [id], onDelete: SetNull)
   notiz       String? // verschlüsselt
   erledigt    Boolean       @default(false)
+  projektId   String?
+  projekt     Projekt?      @relation(fields: [projektId], references: [id], onDelete: SetNull)
   mitarbeiter Mitarbeiter[]
   erstelltAm  DateTime      @default(now())
 
@@ -417,4 +426,163 @@ model Versicherung {
   notizen                String? // verschlüsselt
   erstelltAm             DateTime  @default(now())
   geaendertAm            DateTime  @updatedAt
+}
+
+// ───────────── Etappe 4: Projekte, Kalkulation, Angebote, Rechnungen, Zeiten, Finanzen ─────────────
+
+// Einfache Einstellungen als Schlüssel/Wert (JSON), z. B. Firmendaten, Stundensatz-Kalkulation
+model Einstellung {
+  schluessel  String   @id
+  wert        Json
+  geaendertAm DateTime @updatedAt
+}
+
+enum ProjektStatus {
+  ANFRAGE
+  ANGEBOT
+  AUFTRAG
+  IN_ARBEIT
+  ERLEDIGT
+  ABGERECHNET
+  VERLOREN
+}
+
+// Projektmappe: alles zu einem Auftrag an einem Ort
+model Projekt {
+  id           String        @id @default(cuid())
+  nummer       Int           @unique @default(autoincrement())
+  titel        String
+  kundeId      String
+  kunde        Kunde         @relation(fields: [kundeId], references: [id], onDelete: Restrict)
+  standortId   String?
+  standort     Standort?     @relation(fields: [standortId], references: [id], onDelete: SetNull)
+  status       ProjektStatus @default(ANFRAGE)
+  beschreibung String? // verschlüsselt
+  erstelltAm   DateTime      @default(now())
+  geaendertAm  DateTime      @updatedAt
+  belege       Beleg[]
+  einsaetze    Einsatz[]
+  zeiten       Zeiteintrag[]
+  ausgaben     Ausgabe[]
+}
+
+enum BelegArt {
+  ANGEBOT
+  RECHNUNG
+  ABSCHLAG
+  SCHLUSS
+}
+
+enum BelegStatus {
+  ENTWURF
+  OFFEN // versendet / gestellt
+  ANGENOMMEN // nur Angebot
+  ABGELEHNT // nur Angebot
+  BEZAHLT
+  STORNIERT
+}
+
+model Beleg {
+  id              String          @id @default(cuid())
+  art             BelegArt
+  nummer          String?         @unique // wird beim Festschreiben vergeben (A-2026-0001, R-2026-0001)
+  kundeId         String
+  kunde           Kunde           @relation(fields: [kundeId], references: [id], onDelete: Restrict)
+  projektId       String?
+  projekt         Projekt?        @relation(fields: [projektId], references: [id], onDelete: SetNull)
+  vorlageId       String? // z. B. Angebot, aus dem die Rechnung entstand
+  vorlage         Beleg?          @relation("Folge", fields: [vorlageId], references: [id], onDelete: SetNull)
+  folgen          Beleg[]         @relation("Folge")
+  status          BelegStatus     @default(ENTWURF)
+  datum           DateTime        @default(now())
+  leistungVon     DateTime?
+  leistungBis     DateTime?
+  gueltigBis      DateTime? // Angebot
+  faelligAm       DateTime? // Rechnung
+  betreff         String
+  einleitung      String?
+  schluss         String?
+  mwstSatz        Float           @default(19)
+  rabattProzent   Float           @default(0)
+  abschlagProzent Float? // bei Abschlagsrechnung: % der Auftragssumme
+  netto           Float           @default(0)
+  mwst            Float           @default(0)
+  brutto          Float           @default(0)
+  lohnBrutto      Float           @default(0) // Arbeitskosten inkl. MwSt (für § 35a EStG)
+  bezahltAm       DateTime?
+  bezahltBetrag   Float?
+  mahnstufe       Int             @default(0)
+  erstelltAm      DateTime        @default(now())
+  geaendertAm     DateTime        @updatedAt
+  positionen      BelegPosition[]
+
+  @@index([kundeId])
+  @@index([art, status])
+}
+
+enum PositionArt {
+  MATERIAL
+  LOHN
+  PAUSCHAL
+  TEXT
+}
+
+model BelegPosition {
+  id           String      @id @default(cuid())
+  belegId      String
+  beleg        Beleg       @relation(fields: [belegId], references: [id], onDelete: Cascade)
+  reihenfolge  Int
+  art          PositionArt @default(MATERIAL)
+  bezeichnung  String
+  beschreibung String?
+  menge        Float       @default(1)
+  einheit      String      @default("Stk.")
+  ekPreis      Float? // intern, für die Kalkulation
+  einzelpreis  Float       @default(0) // netto
+  alternativ   Boolean     @default(false) // Alternativ-/Bedarfsposition, nicht in der Summe
+  materialId   String?
+
+  @@index([belegId])
+}
+
+enum ZeitArt {
+  ARBEIT
+  FAHRT
+  BUERO
+}
+
+model Zeiteintrag {
+  id            String      @id @default(cuid())
+  mitarbeiterId String
+  mitarbeiter   Mitarbeiter @relation(fields: [mitarbeiterId], references: [id], onDelete: Cascade)
+  beginn        DateTime
+  ende          DateTime? // leer = läuft gerade
+  pauseMin      Int         @default(0)
+  art           ZeitArt     @default(ARBEIT)
+  projektId     String?
+  projekt       Projekt?    @relation(fields: [projektId], references: [id], onDelete: SetNull)
+  einsatzId     String?
+  notiz         String?
+  erstelltAm    DateTime    @default(now())
+
+  @@index([mitarbeiterId, beginn])
+}
+
+model Ausgabe {
+  id           String    @id @default(cuid())
+  datum        DateTime
+  lieferant    String
+  rechnungsNr  String?
+  kategorie    String    @default("Material")
+  netto        Float
+  mwstSatz     Float     @default(19)
+  brutto       Float
+  bezahlt      Boolean   @default(false)
+  bezahltAm    DateTime?
+  projektId    String?
+  projekt      Projekt?  @relation(fields: [projektId], references: [id], onDelete: SetNull)
+  datei        String? // Pfad der Belegdatei (Etappe 5: KI-Erkennung)
+  notiz        String?
+  exportiertAm DateTime? // Lexware-Export
+  erstelltAm   DateTime  @default(now())
 }

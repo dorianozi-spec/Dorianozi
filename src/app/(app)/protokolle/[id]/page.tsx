@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireBenutzer } from "@/lib/auth";
+import { requireBenutzer, DARF_BEARBEITEN } from "@/lib/auth";
+import { belegNeu } from "@/lib/aktionen/belege";
 import { ladeProtokoll } from "@/lib/protokoll-laden";
 import { DEFINITIONEN, nummerText, wertText, type MaterialZeile } from "@/lib/protokolle";
 import { datum, kundenName } from "@/lib/format";
@@ -9,7 +10,7 @@ import { Kopf, Zurueck } from "@/components/ui";
 export const dynamic = "force-dynamic";
 
 export default async function ProtokollAnsicht({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ neu?: string }> }) {
-  await requireBenutzer();
+  const benutzer = await requireBenutzer();
   const { id } = await params;
   const { neu } = await searchParams;
   const p = await ladeProtokoll(id);
@@ -24,6 +25,9 @@ export default async function ProtokollAnsicht({ params, searchParams }: { param
       {neu && <div className="mb-4 rounded-lg bg-emerald-50 p-3 text-emerald-800">✓ Protokoll gespeichert{p.anlage ? ", Logbuch und Termine sind aktualisiert" : ""}.</div>}
       <Kopf titel={def.titel} unter={`${nummerText(p.nummer, p.datum)} · ${datum(p.datum)} · ${kundenName(p.kunde)} · ${p.standort.bezeichnung}${p.anlage ? ` · ${p.anlage.bezeichnung}` : ""}`}>
         <a href={`/api/protokolle/${p.id}/pdf`} className="btn-primaer">PDF herunterladen</a>
+        {DARF_BEARBEITEN.includes(benutzer.rolle) && (
+          <form action={belegNeu}><input type="hidden" name="art" value="RECHNUNG" /><input type="hidden" name="protokollId" value={p.id} /><button className="btn-zweit" title="Arbeitszeit, Fahrzeit und Material werden übernommen">→ Rechnung daraus erstellen</button></form>
+        )}
       </Kopf>
 
       {p.ergebnis && (

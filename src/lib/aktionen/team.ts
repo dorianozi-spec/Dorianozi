@@ -196,6 +196,7 @@ export async function einsatzSpeichern(id: string | null, _: FormZustand, fd: Fo
     anlageId,
     standortId,
     fahrzeugId: text(fd, "fahrzeugId"),
+    projektId: text(fd, "projektId"),
     notiz: encrypt(text(fd, "notiz")),
   };
   const verbinden = mitarbeiter.map((mid) => ({ id: mid }));

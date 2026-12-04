@@ -6,7 +6,7 @@ import { einsatzSpeichern } from "@/lib/aktionen/team";
 import { Formular, Absenden } from "@/components/formular";
 import type { Einsatz } from "@prisma/client";
 
-type Vorgabe = { tag?: string; mitarbeiter?: string[]; anlageId?: string; standortId?: string; art?: string };
+type Vorgabe = { tag?: string; mitarbeiter?: string[]; anlageId?: string; standortId?: string; art?: string; projektId?: string };
 
 export async function EinsatzFormular({ einsatz, vorgabe = {} }: { einsatz?: Einsatz & { mitarbeiter: { id: string }[] }; vorgabe?: Vorgabe }) {
   const [ma, standorte, fahrzeuge] = await Promise.all([
@@ -14,6 +14,7 @@ export async function EinsatzFormular({ einsatz, vorgabe = {} }: { einsatz?: Ein
     db.standort.findMany({ include: { kunde: true, anlagen: { orderBy: { bezeichnung: "asc" } } }, orderBy: { kunde: { kundennummer: "asc" } } }),
     db.fahrzeug.findMany({ where: { aktiv: true }, orderBy: { kennzeichen: "asc" } }),
   ]);
+  const projekte = await db.projekt.findMany({ where: { status: { in: ["AUFTRAG", "IN_ARBEIT", "ANGEBOT", "ANFRAGE"] } }, orderBy: { nummer: "desc" }, select: { id: true, nummer: true, titel: true } });
   const gewaehlt = new Set(einsatz ? einsatz.mitarbeiter.map((m) => m.id) : vorgabe.mitarbeiter ?? []);
   const tag = einsatz ? berlinTag(einsatz.beginn) : vorgabe.tag ?? berlinTag(new Date());
   const bisTag = einsatz ? berlinTag(einsatz.ende) : "";
@@ -79,6 +80,14 @@ export async function EinsatzFormular({ einsatz, vorgabe = {} }: { einsatz?: Ein
               <select name="fahrzeugId" defaultValue={einsatz?.fahrzeugId ?? ""} className="feld">
                 <option value="">–</option>
                 {fahrzeuge.map((f) => <option key={f.id} value={f.id}>{f.kennzeichen} {f.marke} {f.modell}</option>)}
+              </select>
+            </label>
+          )}
+          {projekte.length > 0 && (
+            <label><span className="label">Projekt</span>
+              <select name="projektId" defaultValue={einsatz?.projektId ?? vorgabe.projektId ?? ""} className="feld">
+                <option value="">–</option>
+                {projekte.map((p) => <option key={p.id} value={p.id}>#{p.nummer} {p.titel}</option>)}
               </select>
             </label>
           )}

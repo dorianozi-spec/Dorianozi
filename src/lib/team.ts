@@ -205,3 +205,8 @@ export function versicherungFrist(v: { ablauf: Date | null; kuendigungsfristMona
 /** Kalendertag in deutscher Zeit als yyyy-mm-dd. */
 export const berlinTag = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(d);
 export const berlinZeit = (d: Date) => new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit" }).format(d);
+
+/** Netto-Arbeitsstunden eines Zeiteintrags (laufende Einträge bis jetzt). */
+export const stundenVon = (z: { beginn: Date; ende: Date | null; pauseMin: number }, jetzt = new Date()) =>
+  Math.max(0, ((z.ende ?? jetzt).getTime() - z.beginn.getTime()) / 3600_000 - z.pauseMin / 60);
+export const stundenText = (h: number) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, "0")} h`;

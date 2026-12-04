@@ -1,6 +1,9 @@
 import { db } from "@/lib/db";
 import { requireBenutzer, DARF_BEARBEITEN } from "@/lib/auth";
 import { materialAnlegen, materialUmschalten } from "@/lib/aktionen/material";
+import { materialPreis } from "@/lib/aktionen/belege";
+import { kalkulationsBasis } from "@/lib/einstellungen";
+import { vkAusEk } from "@/lib/kalkulation";
 import { Formular, Absenden } from "@/components/formular";
 import { Feld } from "@/components/feld";
 import { Kopf } from "@/components/ui";
@@ -11,9 +14,11 @@ export default async function MaterialSeite() {
   await requireBenutzer(DARF_BEARBEITEN);
   const alle = await db.material.findMany({ orderBy: [{ kategorie: "asc" }, { bezeichnung: "asc" }] });
   const kategorien = [...new Set(alle.map((m) => m.kategorie))];
+  const aufschlag = (await kalkulationsBasis()).gespeichert.materialAufschlagProzent;
+  const t = (n: number | null) => (n === null ? "" : String(n).replace(".", ","));
   return (
     <>
-      <Kopf titel="Material-Katalog" unter="Diese Materialien können Monteure im Arbeitsbericht mit einem Tipp auswählen." />
+      <Kopf titel="Material & Preise" unter={`Monteure wählen diese Materialien im Arbeitsbericht aus; im Angebot werden die Preise übernommen. VK leer = EK + ${aufschlag} % Aufschlag (einstellbar unter Kalkulation).`} />
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           {kategorien.map((k) => (
@@ -21,10 +26,16 @@ export default async function MaterialSeite() {
               <h2 className="mb-2 font-semibold">{k}</h2>
               <ul className="divide-y divide-slate-100">
                 {alle.filter((m) => m.kategorie === k).map((m) => (
-                  <li key={m.id} className={`flex items-center justify-between py-2 ${m.aktiv ? "" : "text-slate-400 line-through"}`}>
-                    <span>{m.bezeichnung} <span className="text-sm text-slate-500">({m.einheit})</span></span>
+                  <li key={m.id} className={`flex flex-wrap items-center justify-between gap-2 py-2 ${m.aktiv ? "" : "text-slate-400 line-through"}`}>
+                    <span className="min-w-0 flex-1">{m.bezeichnung} <span className="text-sm text-slate-500">({m.einheit})</span></span>
+                    <Formular action={materialPreis.bind(null, m.id)} className="flex items-center gap-1.5">
+                      <input name="ekPreis" defaultValue={t(m.ekPreis)} inputMode="decimal" placeholder="EK €" aria-label="Einkaufspreis" className="feld w-20 px-2 py-1 text-right text-sm" />
+                      <input name="vkPreis" defaultValue={t(m.vkPreis)} inputMode="decimal" placeholder={m.ekPreis !== null ? t(vkAusEk(m.ekPreis, aufschlag)) : "VK €"} aria-label="Verkaufspreis" className="feld w-20 px-2 py-1 text-right text-sm" />
+                      <input type="hidden" name="artikelNr" value={m.artikelNr ?? ""} />
+                      <Absenden className="rounded-lg px-2 py-1 text-sm text-oz-600 hover:bg-oz-50">✓</Absenden>
+                    </Formular>
                     <form action={materialUmschalten.bind(null, m.id)}>
-                      <button className="text-sm text-oz-600 hover:underline">{m.aktiv ? "Ausblenden" : "Wieder anzeigen"}</button>
+                      <button className="text-sm text-slate-400 hover:text-oz-600" title={m.aktiv ? "Ausblenden" : "Wieder anzeigen"}>{m.aktiv ? "👁" : "↺"}</button>
                     </form>
                   </li>
                 ))}
