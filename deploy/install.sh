@@ -87,33 +87,8 @@ blau "5/6 Ihren Chef-Zugang anlegen …"
 printf '%s\n%s\n%s\n' "$ADMIN_NAME" "$ADMIN_EMAIL" "$ADMIN_PW" | docker compose exec -T app npx tsx scripts/admin-anlegen.ts
 
 blau "6/6 Nächtliches Backup einrichten …"
-chmod +x deploy/backup.sh
-( crontab -l 2>/dev/null | grep -v oz-crm/deploy/backup.sh; echo "30 2 * * * $ZIEL/deploy/backup.sh >> /var/log/oz-backup.log 2>&1" ) | crontab -
-BACKUP_OK="nein"
-if [ -n "$STORAGEBOX_USER" ]; then
-  [ -f ~/.ssh/storagebox ] || ssh-keygen -q -t ed25519 -f ~/.ssh/storagebox -N ""
-  echo "Jetzt einmalig das PASSWORT DER STORAGE BOX eingeben (nicht das CRM-Passwort):"
-  if ssh -p 23 -o StrictHostKeyChecking=accept-new "${STORAGEBOX_USER}@${STORAGEBOX_USER}.your-storagebox.de" install-ssh-key < ~/.ssh/storagebox.pub; then
-    if deploy/backup.sh; then BACKUP_OK="ja"; fi
-  else
-    echo "Verbindung zur Storage Box hat nicht geklappt (SSH-Support aktiviert?). Backup kann später eingerichtet werden."
-  fi
-fi
+bash deploy/backup-einrichten.sh || true
 
-source .env
 blau "✓ Fertig!"
-cat <<TXT
-
-  Ihr CRM:  https://${DOMAIN}
-  Beim ersten Login richten Sie den Zwei-Faktor-Schutz mit der Authenticator-App ein.
-
-  Backup zur Storage Box getestet: ${BACKUP_OK}  (läuft jede Nacht um 2:30 Uhr)
-
-  ┌──────────────────────────────────────────────────────────────────────┐
-  │  BITTE JETZT AUFSCHREIBEN / IM PASSWORT-MANAGER SPEICHERN:           │
-  │  Ohne diese beiden Schlüssel sind Backups NICHT wiederherstellbar.   │
-  └──────────────────────────────────────────────────────────────────────┘
-  Datenschlüssel (DATA_ENCRYPTION_KEY):  ${DATA_ENCRYPTION_KEY}
-  Backup-Passwort (BACKUP_PASSPHRASE):   ${BACKUP_PASSPHRASE}
-
-TXT
+echo "  Ihr CRM:  https://${DOMAIN}"
+echo "  Beim ersten Login richten Sie den Zwei-Faktor-Schutz mit der Authenticator-App ein."
