@@ -20,7 +20,13 @@ Fahrplan der weiteren Etappen (Handy-Protokolle, Kalender/Personal/KFZ/Versicher
 
 ## Einrichtung auf Hetzner
 
-Schritt-für-Schritt-Anleitung: [docs/HETZNER-EINRICHTUNG.md](docs/HETZNER-EINRICHTUNG.md)
+Schnell-Installation auf einem frischen Server (als root):
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/dorianozi-spec/Dorianozi/main/deploy/install.sh)
+```
+
+Ausführliche Schritt-für-Schritt-Anleitung: [docs/HETZNER-EINRICHTUNG.md](docs/HETZNER-EINRICHTUNG.md)
 
 ## Für Entwickler
 
