@@ -30,9 +30,9 @@ export default async function AnlageDetail({ params }: { params: Promise<{ id: s
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2">
         <Termin titel="Nächste Dichtheitsprüfung" wann={t.naechsteDichtheit} status={t.statusDichtheit} letzte={a.letzteDichtheitspruefung}
-          leer={t.pruef.hinweis} eintragbar={t.pruef.intervallMonate !== null} action={pruefungErledigt.bind(null, id, "dichtheit")} heute={heute} />
+          leer={t.pruef.hinweis} eintragbar={t.pruef.intervallMonate !== null} erinnern={bearbeiten ? `/anlagen/${id}/erinnerung?was=dichtheit` : undefined} action={pruefungErledigt.bind(null, id, "dichtheit")} heute={heute} />
         <Termin titel="Nächste Wartung" wann={t.naechsteWartung} status={t.statusWartung} letzte={a.letzteWartung}
-          leer="Datum der Inbetriebnahme oder letzten Wartung eintragen" action={pruefungErledigt.bind(null, id, "wartung")} heute={heute} />
+          leer="Datum der Inbetriebnahme oder letzten Wartung eintragen" erinnern={bearbeiten ? `/anlagen/${id}/erinnerung?was=wartung` : undefined} action={pruefungErledigt.bind(null, id, "wartung")} heute={heute} />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -44,6 +44,7 @@ export default async function AnlageDetail({ params }: { params: Promise<{ id: s
           <Info label="Baujahr">{a.baujahr}</Info>
           <Info label="Inbetriebnahme">{datum(a.inbetriebnahme)}</Info>
           <Info label="Wartungsintervall">{a.wartungsintervallMonate} Monate</Info>
+          <Info label="Kunde zuletzt erinnert">{a.letzteErinnerung ? datum(a.letzteErinnerung) : null}</Info>
           <div className="col-span-2"><Info label="Notizen">{a.notizen}</Info></div>
         </section>
         <section className="karte grid grid-cols-2 gap-4">
@@ -75,8 +76,8 @@ export default async function AnlageDetail({ params }: { params: Promise<{ id: s
   );
 }
 
-function Termin({ titel, wann, status, letzte, leer, action, heute, eintragbar = true }: {
-  titel: string; wann: Date | null; eintragbar?: boolean; status: Parameters<typeof StatusPunkt>[0]["status"]; letzte: Date | null; leer: string; heute: string;
+function Termin({ titel, wann, status, letzte, leer, action, heute, eintragbar = true, erinnern }: {
+  titel: string; wann: Date | null; eintragbar?: boolean; erinnern?: string; status: Parameters<typeof StatusPunkt>[0]["status"]; letzte: Date | null; leer: string; heute: string;
   action: Parameters<typeof Formular>[0]["action"];
 }) {
   return (
@@ -88,6 +89,7 @@ function Termin({ titel, wann, status, letzte, leer, action, heute, eintragbar =
         <div className="mt-1 text-slate-600">{leer}</div>
       )}
       <div className="mt-1 text-sm text-slate-500">Zuletzt: {datum(letzte)}</div>
+      {erinnern && wann && <Link href={erinnern} className="btn-zweit mt-3 w-full sm:w-auto">✉ Kunden per E-Mail erinnern</Link>}
       {eintragbar && <details className="mt-3">
         <summary className="cursor-pointer text-sm text-oz-600">✓ Als erledigt eintragen</summary>
         <Formular action={action} className="mt-2 flex flex-wrap items-end gap-2">

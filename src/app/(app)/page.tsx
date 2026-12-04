@@ -2,6 +2,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireBenutzer } from "@/lib/auth";
 import { anlageTermine } from "@/lib/termine";
+import { erinnerungFaellig } from "@/lib/erinnerung";
 import { datum, kundenName, ART_TEXT } from "@/lib/format";
 import { Kopf, Leer, StatusPunkt } from "@/components/ui";
 
@@ -17,10 +18,16 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     db.kunde.findMany({ orderBy: { erstelltAm: "desc" }, take: 5 }),
   ]);
 
+  type Erinnern = { id: string; anlage: string; kunde: string; was: "dichtheit" | "wartung"; wann: Date };
+  const erinnern: Erinnern[] = [];
   type Faellig = { id: string; anlage: string; art: string; kunde: string; ort: string; was: string; wann: Date; status: "ueberfaellig" | "bald" };
   const faellig: Faellig[] = [];
   for (const a of anlagen) {
     const t = anlageTermine(a);
+    if (erinnerungFaellig(t.naechsteDichtheit, a.letzteErinnerung))
+      erinnern.push({ id: a.id, anlage: a.bezeichnung, kunde: kundenName(a.standort.kunde), was: "dichtheit", wann: t.naechsteDichtheit! });
+    else if (erinnerungFaellig(t.naechsteWartung, a.letzteErinnerung))
+      erinnern.push({ id: a.id, anlage: a.bezeichnung, kunde: kundenName(a.standort.kunde), was: "wartung", wann: t.naechsteWartung! });
     const basis = { id: a.id, anlage: a.bezeichnung, art: ART_TEXT[a.art], kunde: kundenName(a.standort.kunde), ort: a.standort.ort ?? a.standort.bezeichnung };
     if (t.naechsteDichtheit && (t.statusDichtheit === "ueberfaellig" || t.statusDichtheit === "bald"))
       faellig.push({ ...basis, was: "Dichtheitsprüfung", wann: t.naechsteDichtheit, status: t.statusDichtheit });
@@ -28,6 +35,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       faellig.push({ ...basis, was: "Wartung", wann: t.naechsteWartung, status: t.statusWartung });
   }
   faellig.sort((x, y) => x.wann.getTime() - y.wann.getTime());
+  erinnern.sort((x, y) => x.wann.getTime() - y.wann.getTime());
   const ueberfaellig = faellig.filter((f) => f.status === "ueberfaellig").length;
 
   const stunde = new Date().toLocaleString("de-DE", { hour: "numeric", hour12: false, timeZone: "Europe/Berlin" });
@@ -75,6 +83,24 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             </ul>
           )}
         </section>
+
+        {b.rolle !== "MONTEUR" && erinnern.length > 0 && (
+          <section className="karte lg:col-span-2">
+            <h2 className="mb-1 text-lg font-semibold">✉ Kunden erinnern</h2>
+            <p className="mb-3 text-sm text-slate-500">Fällig in den nächsten 6 Wochen, noch keine Erinnerung verschickt.</p>
+            <ul className="divide-y divide-slate-100">
+              {erinnern.slice(0, 10).map((e) => (
+                <li key={e.id} className="flex items-center justify-between gap-3 py-3">
+                  <div>
+                    <div className="font-medium">{e.kunde}</div>
+                    <div className="text-sm text-slate-500">{e.was === "dichtheit" ? "Dichtheitsprüfung" : "Wartung"} · {e.anlage} · fällig {datum(e.wann)}</div>
+                  </div>
+                  <Link href={`/anlagen/${e.id}/erinnerung?was=${e.was}`} className="btn-zweit whitespace-nowrap">E-Mail vorbereiten</Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <section className="karte">
           <h2 className="mb-3 text-lg font-semibold">Zuletzt angelegte Kunden</h2>
