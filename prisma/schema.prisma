@@ -129,6 +129,7 @@ model Anlage {
   letzteDichtheitspruefung DateTime?
   letzteWartung            DateTime?
   wartungsintervallMonate  Int        @default(12)
+  letzteErinnerung         DateTime?  // letzte E-Mail-Erinnerung an den Kunden
   notizen                  String? // verschlüsselt
   erstelltAm               DateTime   @default(now())
   geaendertAm              DateTime   @updatedAt

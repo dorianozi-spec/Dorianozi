@@ -77,3 +77,12 @@ export async function anlageLoeschen(id: string) {
   await protokoll(b.id, "gelöscht", "Anlage", id);
   redirect(`/standorte/${a.standortId}`);
 }
+
+/** Vermerkt, dass der Kunde erinnert wurde (nach dem Öffnen in Outlook). */
+export async function erinnerungVermerken(id: string, was: string) {
+  const b = await requireBenutzer(DARF_BEARBEITEN);
+  await db.anlage.update({ where: { id }, data: { letzteErinnerung: new Date() } });
+  await protokoll(b.id, `Kunde erinnert (${was === "wartung" ? "Wartung" : "Dichtheitsprüfung"})`, "Anlage", id);
+  revalidatePath("/");
+  redirect(`/anlagen/${id}`);
+}
