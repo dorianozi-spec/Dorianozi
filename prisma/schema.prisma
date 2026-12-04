@@ -1,0 +1,151 @@
+// Datenmodell des OZ Kälte-CRM (Etappe 1)
+// Felder mit dem Kommentar "verschlüsselt" werden in der App mit AES-256-GCM
+// verschlüsselt, bevor sie in der Datenbank landen.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Rolle {
+  ADMIN // Chef: darf alles, inkl. Benutzerverwaltung und Löschen
+  BUERO // Büro: Kunden, Standorte, Anlagen bearbeiten
+  MONTEUR // Monteur: lesen, Anlagen-Prüfdaten eintragen
+}
+
+model Benutzer {
+  id           String      @id @default(cuid())
+  email        String      @unique
+  name         String
+  rolle        Rolle       @default(MONTEUR)
+  passwortHash String
+  totpSecret   String? // verschlüsselt
+  totpAktiv    Boolean     @default(false)
+  aktiv        Boolean     @default(true)
+  fehlversuche Int         @default(0)
+  gesperrtBis  DateTime?
+  erstelltAm   DateTime    @default(now())
+  sitzungen    Sitzung[]
+  protokoll    Protokoll[]
+}
+
+model Sitzung {
+  id           String   @id @default(cuid())
+  tokenHash    String   @unique
+  benutzerId   String
+  benutzer     Benutzer @relation(fields: [benutzerId], references: [id], onDelete: Cascade)
+  zweiFaktorOk Boolean  @default(false)
+  laeuftAbAm   DateTime
+  erstelltAm   DateTime @default(now())
+
+  @@index([benutzerId])
+}
+
+enum KundenTyp {
+  PRIVAT
+  GEWERBE
+}
+
+model Kunde {
+  id              String            @id @default(cuid())
+  kundennummer    Int               @unique @default(autoincrement())
+  typ             KundenTyp         @default(GEWERBE)
+  firma           String?
+  anrede          String?
+  vorname         String?
+  nachname        String?
+  strasse         String?
+  plz             String?
+  ort             String?
+  email           String? // verschlüsselt
+  telefon         String? // verschlüsselt
+  mobil           String? // verschlüsselt
+  notizen         String? // verschlüsselt
+  erstelltAm      DateTime          @default(now())
+  geaendertAm     DateTime          @updatedAt
+  ansprechpartner Ansprechpartner[]
+  standorte       Standort[]
+
+  @@index([nachname])
+  @@index([firma])
+}
+
+model Ansprechpartner {
+  id       String  @id @default(cuid())
+  kundeId  String
+  kunde    Kunde   @relation(fields: [kundeId], references: [id], onDelete: Cascade)
+  name     String
+  funktion String?
+  telefon  String? // verschlüsselt
+  email    String? // verschlüsselt
+
+  @@index([kundeId])
+}
+
+model Standort {
+  id            String   @id @default(cuid())
+  kundeId       String
+  kunde         Kunde    @relation(fields: [kundeId], references: [id], onDelete: Cascade)
+  bezeichnung   String
+  strasse       String?
+  plz           String?
+  ort           String?
+  kontaktVorOrt String?
+  telefonVorOrt String? // verschlüsselt
+  zugangsinfo   String? // verschlüsselt (Schlüssel, Codes, Anfahrt)
+  notizen       String? // verschlüsselt
+  erstelltAm    DateTime @default(now())
+  geaendertAm   DateTime @updatedAt
+  anlagen       Anlage[]
+
+  @@index([kundeId])
+}
+
+enum AnlagenArt {
+  KLIMA
+  KAELTE
+  WAERMEPUMPE
+}
+
+model Anlage {
+  id                       String     @id @default(cuid())
+  standortId               String
+  standort                 Standort   @relation(fields: [standortId], references: [id], onDelete: Cascade)
+  bezeichnung              String
+  art                      AnlagenArt @default(KLIMA)
+  hersteller               String?
+  modell                   String?
+  seriennummer             String?
+  baujahr                  Int?
+  inbetriebnahme           DateTime?
+  kaeltemittel             String?
+  fuellmengeKg             Float?
+  hermetisch               Boolean    @default(false)
+  leckageerkennung         Boolean    @default(false)
+  letzteDichtheitspruefung DateTime?
+  letzteWartung            DateTime?
+  wartungsintervallMonate  Int        @default(12)
+  notizen                  String? // verschlüsselt
+  erstelltAm               DateTime   @default(now())
+  geaendertAm              DateTime   @updatedAt
+
+  @@index([standortId])
+}
+
+// Änderungsprotokoll: wer hat wann was gemacht (ohne Inhalte sensibler Felder)
+model Protokoll {
+  id         String    @id @default(cuid())
+  benutzerId String?
+  benutzer   Benutzer? @relation(fields: [benutzerId], references: [id], onDelete: SetNull)
+  aktion     String
+  objekt     String
+  objektId   String?
+  details    String?
+  zeitpunkt  DateTime  @default(now())
+
+  @@index([zeitpunkt])
+}
