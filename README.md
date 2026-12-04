@@ -1,0 +1,49 @@
+# OZ Kälte CRM
+
+Kunden- und Anlagenverwaltung für die **OZ Kälte & Klimatechnik GmbH** – gebaut für den Kälte- und Klima-Handwerksbetrieb.
+Läuft im Browser am PC und als App auf dem Handy (iPhone/Android, „Zum Home-Bildschirm“). Alle Daten liegen auf dem eigenen Server bei Hetzner in Deutschland.
+
+## Was Etappe 1 kann
+
+- **Sicherer Login** mit Passwort und Zwei-Faktor-Code (Authenticator-App), Sperre nach 5 Fehlversuchen
+- **Rollen**: Chef/Admin, Büro, Monteur (Monteure sehen alles Nötige, können aber nichts löschen)
+- **Kunden** (Gewerbe/Privat) mit automatischer Kundennummer ab 10001, Ansprechpartnern, Suche
+- **Standorte** je Kunde mit Zugangsinfos (Schlüssel, Codes) und Navigation-Knopf
+- **Anlagen** je Standort: Klima, Kälte, Wärmepumpe; Kältemittel, Füllmenge, automatisch berechnetes **CO₂-Äquivalent und Dichtheitsprüf-Intervall nach F-Gas-Verordnung (EU) 2024/573**, nächste Wartung
+- **Übersicht (Dashboard)**: überfällige und bald fällige Prüfungen/Wartungen, neue Kunden, Schnellsuche
+- **Verschlüsselung**: Telefonnummern, E-Mails, Notizen und Zugangsinfos werden einzeln mit AES-256-GCM verschlüsselt gespeichert
+- **Änderungsprotokoll**: wer hat wann was angelegt, geändert, gelöscht
+- **DSGVO**: Datenauskunft je Kunde als Datei, endgültiges Löschen
+- **Backup jede Nacht**: verschlüsselte Datenbank-Sicherung + lesbare Ordnerstruktur auf einer Hetzner Storage Box
+
+Fahrplan der weiteren Etappen (Handy-Protokolle, Kalender/Personal/KFZ/Versicherungen, Kalkulation/Finanzen, KI-Assistentin, Telefon-KI): siehe Projekt-Dokument „OZ Kälte-CRM – Aufbau & Fahrplan“.
+
+## Einrichtung auf Hetzner
+
+Schritt-für-Schritt-Anleitung: [docs/HETZNER-EINRICHTUNG.md](docs/HETZNER-EINRICHTUNG.md)
+
+## Für Entwickler
+
+Technik: Next.js (React) + TypeScript, PostgreSQL mit Prisma, Tailwind CSS, Docker Compose mit Caddy (automatisches HTTPS).
+
+```bash
+cp .env.example .env              # DATABASE_URL auf lokale Datenbank, Schlüssel erzeugen
+npm ci
+npm run schluessel:erzeugen       # Wert in DATA_ENCRYPTION_KEY eintragen
+npx prisma migrate dev
+npm run admin:anlegen
+npm run dev
+npm test                          # F-Gas-Berechnung, Verschlüsselung, 2FA
+```
+
+Ordnerstruktur:
+
+| Pfad | Inhalt |
+|---|---|
+| `src/app/(app)/` | Seiten nach dem Login (Übersicht, Kunden, Standorte, Anlagen, Benutzer, Konto) |
+| `src/app/login/` | Login, Zwei-Faktor-Code, Zwei-Faktor-Einrichtung |
+| `src/lib/aktionen/` | Speichern/Löschen (Server-Aktionen mit Rechteprüfung und Protokoll) |
+| `src/lib/fgas.ts` | Kältemittel-Tabelle (GWP) und Prüfintervalle |
+| `src/lib/crypto.ts` | Feldverschlüsselung |
+| `scripts/` | Admin anlegen, Backup-Ordnerstruktur erzeugen |
+| `deploy/` | Caddy-Konfiguration, Backup-Skript |

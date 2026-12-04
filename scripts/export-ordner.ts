@@ -1,0 +1,100 @@
+// Erzeugt die übersichtliche Backup-Ordnerstruktur mit lesbaren Stammdaten.
+//   npm run export:ordner -- /pfad/zum/ziel
+//
+// Ergebnis z. B.:
+//   Kunden/10001 Müller Kältetechnik GmbH/Stammdaten.txt
+//   Kunden/10001 Müller Kältetechnik GmbH/Standorte/Hauptsitz/Standort.txt
+//   Kunden/10001 Müller .../Standorte/Hauptsitz/Anlagen/Kühlzelle 1/Anlage.txt
+//                                                  .../Wartungsprotokolle, Dichtheitspruefungen, Arbeitsberichte, Logbuch
+import { mkdir, writeFile, rm } from "node:fs/promises";
+import path from "node:path";
+import { PrismaClient } from "@prisma/client";
+import { decryptFields, VERSCHLUESSELT } from "../src/lib/crypto";
+import { kundenName, datum, ART_TEXT } from "../src/lib/format";
+import { anlageTermine } from "../src/lib/termine";
+
+const UNTERORDNER_ANLAGE = ["Wartungsprotokolle", "Dichtheitspruefungen", "Arbeitsberichte", "Logbuch", "Fotos"];
+
+/** Macht aus einem Namen einen gültigen Ordnernamen (Windows/Mac/Linux). */
+export function ordnerName(s: string): string {
+  return s.replace(/[\\/:*?"<>|\x00-\x1f]/g, "-").replace(/\s+/g, " ").trim().replace(/[. ]+$/, "").slice(0, 80) || "Ohne Namen";
+}
+
+function zeilen(eintraege: [string, unknown][]): string {
+  return eintraege.map(([k, v]) => `${k.padEnd(28)}${v === null || v === undefined || v === "" ? "–" : String(v)}`).join("\n") + "\n";
+}
+
+async function main() {
+  const ziel = process.argv[2];
+  if (!ziel) throw new Error("Bitte Zielordner angeben: npm run export:ordner -- /pfad");
+  const db = new PrismaClient();
+  const kundenOrdner = path.join(ziel, "Kunden");
+  await rm(kundenOrdner, { recursive: true, force: true });
+  await mkdir(kundenOrdner, { recursive: true });
+
+  const kunden = await db.kunde.findMany({ include: { ansprechpartner: true, standorte: { include: { anlagen: true } } }, orderBy: { kundennummer: "asc" } });
+  let anzahlAnlagen = 0;
+  for (const roh of kunden) {
+    const k = decryptFields(roh, VERSCHLUESSELT.kunde);
+    const kOrdner = path.join(kundenOrdner, ordnerName(`${k.kundennummer} ${kundenName(k)}`));
+    await mkdir(path.join(kOrdner, "Standorte"), { recursive: true });
+    await mkdir(path.join(kOrdner, "Angebote"), { recursive: true });
+    await mkdir(path.join(kOrdner, "Rechnungen"), { recursive: true });
+    await mkdir(path.join(kOrdner, "Schriftverkehr"), { recursive: true });
+    const ap = roh.ansprechpartner.map((a) => decryptFields(a, VERSCHLUESSELT.ansprechpartner));
+    await writeFile(path.join(kOrdner, "Stammdaten.txt"),
+      `KUNDE ${k.kundennummer}\n${"=".repeat(40)}\n` + zeilen([
+        ["Name", kundenName(k)], ["Art", k.typ === "GEWERBE" ? "Gewerbe" : "Privat"], ["Anrede", k.anrede],
+        ["Vorname", k.vorname], ["Nachname", k.nachname], ["Straße", k.strasse], ["PLZ / Ort", [k.plz, k.ort].filter(Boolean).join(" ")],
+        ["Telefon", k.telefon], ["Mobil", k.mobil], ["E-Mail", k.email], ["Kunde seit", datum(k.erstelltAm)], ["Notizen", k.notizen],
+      ]) + (ap.length ? `\nANSPRECHPARTNER\n${"-".repeat(40)}\n` + ap.map((a) => `${a.name}${a.funktion ? ` (${a.funktion})` : ""}  ${a.telefon ?? ""}  ${a.email ?? ""}`).join("\n") + "\n" : ""));
+
+    const benutzt = new Set<string>();
+    for (const sRoh of roh.standorte) {
+      const s = decryptFields(sRoh, VERSCHLUESSELT.standort);
+      let sName = ordnerName(s.bezeichnung);
+      if (benutzt.has(sName)) sName = `${sName} (${s.id.slice(-4)})`;
+      benutzt.add(sName);
+      const sOrdner = path.join(kOrdner, "Standorte", sName);
+      await mkdir(path.join(sOrdner, "Anlagen"), { recursive: true });
+      await writeFile(path.join(sOrdner, "Standort.txt"), `STANDORT ${s.bezeichnung}\n${"=".repeat(40)}\n` + zeilen([
+        ["Straße", s.strasse], ["PLZ / Ort", [s.plz, s.ort].filter(Boolean).join(" ")], ["Kontakt vor Ort", s.kontaktVorOrt],
+        ["Telefon vor Ort", s.telefonVorOrt], ["Zugang", s.zugangsinfo], ["Notizen", s.notizen],
+      ]));
+      const aBenutzt = new Set<string>();
+      for (const aRoh of sRoh.anlagen) {
+        const a = decryptFields(aRoh, VERSCHLUESSELT.anlage);
+        const t = anlageTermine(a);
+        let aName = ordnerName(a.bezeichnung);
+        if (aBenutzt.has(aName)) aName = `${aName} (${a.id.slice(-4)})`;
+        aBenutzt.add(aName);
+        const aOrdner = path.join(sOrdner, "Anlagen", aName);
+        for (const u of UNTERORDNER_ANLAGE) await mkdir(path.join(aOrdner, u), { recursive: true });
+        await writeFile(path.join(aOrdner, "Anlage.txt"), `ANLAGE ${a.bezeichnung}\n${"=".repeat(40)}\n` + zeilen([
+          ["Art", ART_TEXT[a.art]], ["Hersteller", a.hersteller], ["Modell", a.modell], ["Seriennummer", a.seriennummer],
+          ["Baujahr", a.baujahr], ["Inbetriebnahme", datum(a.inbetriebnahme)], ["Kältemittel", a.kaeltemittel],
+          ["Füllmenge (kg)", a.fuellmengeKg?.toLocaleString("de-DE")], ["CO2-Äquivalent (t)", t.pruef.co2eTonnen?.toLocaleString("de-DE")],
+          ["Hermetisch", a.hermetisch ? "Ja" : "Nein"], ["Leckage-Erkennung", a.leckageerkennung ? "Ja" : "Nein"],
+          ["Prüfpflicht", t.pruef.hinweis], ["Letzte Dichtheitsprüfung", datum(a.letzteDichtheitspruefung)],
+          ["Nächste Dichtheitsprüfung", datum(t.naechsteDichtheit)], ["Letzte Wartung", datum(a.letzteWartung)],
+          ["Nächste Wartung", datum(t.naechsteWartung)], ["Notizen", a.notizen],
+        ]));
+        anzahlAnlagen++;
+      }
+    }
+  }
+  await writeFile(path.join(ziel, "LIESMICH.txt"),
+    `Backup OZ Kälte CRM vom ${new Date().toLocaleString("de-DE", { timeZone: "Europe/Berlin" })}\n` +
+    `${kunden.length} Kunden, ${anzahlAnlagen} Anlagen.\n\n` +
+    `Ordner "Kunden": lesbare Stammdaten je Kunde / Standort / Anlage.\n` +
+    `Ordner "Datenbank": vollständige, verschlüsselte Datenbank-Sicherung (zum Wiederherstellen).\n`);
+  await db.$disconnect();
+  console.log(`✓ Ordnerstruktur erstellt: ${kunden.length} Kunden, ${anzahlAnlagen} Anlagen → ${ziel}`);
+}
+
+if (process.argv[1]?.includes("export-ordner")) {
+  main().catch((e) => {
+    console.error("Fehler:", e.message);
+    process.exit(1);
+  });
+}

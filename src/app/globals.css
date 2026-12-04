@@ -1,0 +1,27 @@
+@import "tailwindcss";
+
+@theme {
+  --color-oz-50: #eef7fc;
+  --color-oz-100: #d6ecf8;
+  --color-oz-500: #1b8ac9;
+  --color-oz-600: #136fa6;
+  --color-oz-700: #0f5884;
+  --color-oz-900: #0b3550;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+body { @apply bg-slate-50 text-slate-900 antialiased; }
+
+@utility karte { @apply rounded-xl border border-slate-200 bg-white p-5 shadow-sm; }
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-base font-medium transition-colors disabled:opacity-50; }
+@utility btn-primaer { @apply btn bg-oz-600 text-white hover:bg-oz-700; }
+@utility btn-zweit { @apply btn border border-slate-300 bg-white text-slate-800 hover:bg-slate-100; }
+@utility btn-gefahr { @apply btn border border-red-300 bg-white text-red-700 hover:bg-red-50; }
+@utility feld { @apply block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base focus:border-oz-500 focus:outline-none focus:ring-2 focus:ring-oz-100; }
+@utility label { @apply mb-1 block text-sm font-medium text-slate-700; }
+
+@layer components {
+  .tabelle { @apply w-full text-left text-sm; }
+  .tabelle th { @apply border-b border-slate-200 px-3 py-2 font-medium text-slate-500; }
+  .tabelle td { @apply border-b border-slate-100 px-3 py-3; }
+}
