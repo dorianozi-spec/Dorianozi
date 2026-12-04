@@ -34,6 +34,7 @@ model Benutzer {
   protokoll    Protokoll[]
   protokolle   Protokolleintrag[] @relation("Monteur")
   logbuch      LogbuchEintrag[]
+  mitarbeiter  Mitarbeiter?
 }
 
 model Sitzung {
@@ -105,6 +106,7 @@ model Standort {
   geaendertAm   DateTime           @updatedAt
   anlagen       Anlage[]
   protokolle    Protokolleintrag[]
+  einsaetze     Einsatz[]
 
   @@index([kundeId])
 }
@@ -136,6 +138,7 @@ model Anlage {
   letzteErinnerung         DateTime? // letzte E-Mail-Erinnerung an den Kunden
   protokolle               Protokolleintrag[]
   logbuch                  LogbuchEintrag[]
+  einsaetze                Einsatz[]
   notizen                  String? // verschlüsselt
   erstelltAm               DateTime           @default(now())
   geaendertAm              DateTime           @updatedAt
@@ -227,4 +230,191 @@ model Material {
   kategorie   String   @default("Sonstiges")
   aktiv       Boolean  @default(true)
   erstelltAm  DateTime @default(now())
+}
+
+// ───────────── Etappe 3: Team, Plantafel, Personal, Fahrzeuge, Versicherungen ─────────────
+
+// Personalakte. Persönliche Daten sind verschlüsselt; nur der Chef (ADMIN) sieht sie.
+model Mitarbeiter {
+  id             String             @id @default(cuid())
+  benutzerId     String?            @unique // Verknüpfung mit dem Login (für "Meine Einsätze")
+  benutzer       Benutzer?          @relation(fields: [benutzerId], references: [id], onDelete: SetNull)
+  vorname        String
+  nachname       String
+  position       String? // z. B. Monteur, Obermonteur, Azubi, Büro
+  farbe          String             @default("#0077d6") // Farbe in der Plantafel
+  aktiv          Boolean            @default(true)
+  eintritt       DateTime?
+  austritt       DateTime?
+  probezeitBis   DateTime?
+  geburtstag     DateTime?
+  wochenstunden  Float?
+  urlaubstage    Int                @default(30) // Anspruch pro Jahr
+  fuehrerschein  String? // Klassen, z. B. B, BE, C1
+  kleidergroesse String?
+  schuhgroesse   String?
+  sachkunde      String? // Sachkunde Kat. I, Elektrofachkraft …
+  adresse        String? // verschlüsselt
+  telefon        String? // verschlüsselt
+  email          String? // verschlüsselt
+  notfallkontakt String? // verschlüsselt
+  familie        String? // verschlüsselt (Familienstand, Kinder)
+  steuerSv       String? // verschlüsselt (Steuer-ID, SV-Nr., Krankenkasse)
+  bank           String? // verschlüsselt (IBAN)
+  lohn           String? // verschlüsselt (aktueller Lohn / Gehalt)
+  notizen        String? // verschlüsselt
+  erstelltAm     DateTime           @default(now())
+  geaendertAm    DateTime           @updatedAt
+  ereignisse     PersonalEreignis[]
+  abwesenheiten  Abwesenheit[]
+  ausruestung    Ausruestung[]
+  einsaetze      Einsatz[]
+  fahrzeuge      Fahrzeug[]
+}
+
+enum EreignisArt {
+  VERTRAG
+  LOHN
+  SCHULUNG
+  GESPRAECH
+  ABMAHNUNG
+  SONSTIGES
+}
+
+model PersonalEreignis {
+  id            String      @id @default(cuid())
+  mitarbeiterId String
+  mitarbeiter   Mitarbeiter @relation(fields: [mitarbeiterId], references: [id], onDelete: Cascade)
+  datum         DateTime
+  art           EreignisArt
+  text          String // verschlüsselt
+  erstelltAm    DateTime    @default(now())
+
+  @@index([mitarbeiterId])
+}
+
+enum AbwesenheitArt {
+  URLAUB
+  KRANK
+  SCHULUNG
+  BERUFSSCHULE
+  SONSTIGES
+}
+
+model Abwesenheit {
+  id            String         @id @default(cuid())
+  mitarbeiterId String
+  mitarbeiter   Mitarbeiter    @relation(fields: [mitarbeiterId], references: [id], onDelete: Cascade)
+  art           AbwesenheitArt
+  von           DateTime
+  bis           DateTime
+  tage          Float // Arbeitstage (Mo–Fr), halbe Tage möglich
+  notiz         String?
+  erstelltAm    DateTime       @default(now())
+
+  @@index([mitarbeiterId])
+  @@index([von, bis])
+}
+
+model Ausruestung {
+  id            String      @id @default(cuid())
+  mitarbeiterId String
+  mitarbeiter   Mitarbeiter @relation(fields: [mitarbeiterId], references: [id], onDelete: Cascade)
+  gegenstand    String
+  seriennummer  String?
+  ausgegebenAm  DateTime
+  zurueckAm     DateTime?
+  notiz         String?
+
+  @@index([mitarbeiterId])
+}
+
+enum EinsatzArt {
+  WARTUNG
+  DICHTHEIT
+  REPARATUR
+  MONTAGE
+  NOTDIENST
+  BESICHTIGUNG
+  SONSTIGES
+}
+
+// Plantafel: wer ist wann wo
+model Einsatz {
+  id          String        @id @default(cuid())
+  titel       String
+  art         EinsatzArt    @default(WARTUNG)
+  beginn      DateTime
+  ende        DateTime
+  standortId  String?
+  standort    Standort?     @relation(fields: [standortId], references: [id], onDelete: SetNull)
+  anlageId    String?
+  anlage      Anlage?       @relation(fields: [anlageId], references: [id], onDelete: SetNull)
+  fahrzeugId  String?
+  fahrzeug    Fahrzeug?     @relation(fields: [fahrzeugId], references: [id], onDelete: SetNull)
+  notiz       String? // verschlüsselt
+  erledigt    Boolean       @default(false)
+  mitarbeiter Mitarbeiter[]
+  erstelltAm  DateTime      @default(now())
+
+  @@index([beginn])
+}
+
+enum Besitzart {
+  KAUF
+  LEASING
+  FINANZIERUNG
+  MIETE
+}
+
+model Fahrzeug {
+  id             String         @id @default(cuid())
+  kennzeichen    String         @unique
+  marke          String?
+  modell         String?
+  typ            String? // Transporter, PKW …
+  fin            String?
+  erstzulassung  DateTime?
+  besitzart      Besitzart      @default(KAUF)
+  rateMonat      Float?
+  vertragEnde    DateTime? // Leasing-/Finanzierungsende
+  geber          String? // Leasinggeber / Bank
+  kmStand        Int?
+  kmStandAm      DateTime?
+  tuevBis        DateTime? // HU fällig
+  uvvBis         DateTime? // UVV-Prüfung fällig
+  serviceFaellig DateTime?
+  serviceKm      Int?
+  reifen         String? // Sommer/Winter, Größe
+  mitarbeiterId  String? // fester Fahrer
+  mitarbeiter    Mitarbeiter?   @relation(fields: [mitarbeiterId], references: [id], onDelete: SetNull)
+  aktiv          Boolean        @default(true)
+  notizen        String? // verschlüsselt
+  erstelltAm     DateTime       @default(now())
+  geaendertAm    DateTime       @updatedAt
+  einsaetze      Einsatz[]
+  versicherungen Versicherung[]
+}
+
+model Versicherung {
+  id                     String    @id @default(cuid())
+  bezeichnung            String
+  art                    String? // Betriebshaftpflicht, KFZ, Inhalt, Rechtsschutz …
+  gesellschaft           String?
+  policeNr               String? // verschlüsselt
+  beitrag                Float?
+  zahlweise              String    @default("jährlich")
+  beginn                 DateTime?
+  ablauf                 DateTime? // Hauptfälligkeit / Vertragsende
+  kuendigungsfristMonate Int       @default(3)
+  deckung                String? // Deckungssumme / Selbstbeteiligung
+  ansprechpartner        String?
+  telefon                String? // verschlüsselt
+  email                  String? // verschlüsselt
+  fahrzeugId             String?
+  fahrzeug               Fahrzeug? @relation(fields: [fahrzeugId], references: [id], onDelete: SetNull)
+  aktiv                  Boolean   @default(true)
+  notizen                String? // verschlüsselt
+  erstelltAm             DateTime  @default(now())
+  geaendertAm            DateTime  @updatedAt
 }

@@ -5,10 +5,6 @@ import { usePathname } from "next/navigation";
 type Punkt = { href: string; text: string; icon: string; nurDesktop?: boolean };
 
 const BALD = [
-  ["Kalender & Team", "Etappe 3"],
-  ["Personal", "Etappe 3"],
-  ["KFZ", "Etappe 3"],
-  ["Versicherungen", "Etappe 3"],
   ["Kalkulation", "Etappe 4"],
   ["Finanzen", "Etappe 4"],
   ["KI-Assistentin", "Etappe 5"],

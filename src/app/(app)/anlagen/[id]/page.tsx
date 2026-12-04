@@ -38,6 +38,7 @@ export default async function AnlageDetail({ params }: { params: Promise<{ id: s
       <Zurueck href={`/standorte/${a.standortId}`} text={`${kundenName(roh.standort.kunde)} · ${roh.standort.bezeichnung}`} />
       <Kopf titel={a.bezeichnung} unter={`${ART_TEXT[a.art]}${a.hersteller ? ` · ${a.hersteller}` : ""}${a.modell ? ` ${a.modell}` : ""}`}>
         {bearbeiten && <Link href={`/anlagen/${id}/bearbeiten`} className="btn-zweit">Bearbeiten</Link>}
+        {bearbeiten && <Link href={`/plantafel/neu?anlage=${id}`} className="btn-zweit">📅 Einplanen</Link>}
       </Kopf>
 
       {nachpruefung && (

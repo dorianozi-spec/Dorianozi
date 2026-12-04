@@ -5,6 +5,8 @@ import { anlageTermine } from "@/lib/termine";
 import { erinnerungFaellig } from "@/lib/erinnerung";
 import { datum, kundenName, ART_TEXT } from "@/lib/format";
 import { Kopf, Leer, StatusPunkt } from "@/components/ui";
+import { FristChip } from "@/components/frist";
+import { fahrzeugFristen, versicherungFrist, naechsterGeburtstag, tageBis, berlinTag, berlinZeit, EINSATZ_TEXT, type Frist } from "@/lib/team";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +19,29 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     db.anlage.findMany({ include: { standort: { include: { kunde: true } } } }),
     db.kunde.findMany({ orderBy: { erstelltAm: "desc" }, take: 5 }),
   ]);
+  const heuteKey = berlinTag(new Date());
+  const [heuteEinsaetze, fahrzeuge, versicherungen, mitarbeiter] = await Promise.all([
+    db.einsatz.findMany({
+      where: { beginn: { lt: new Date(Date.now() + 36 * 3600_000) }, ende: { gt: new Date(Date.now() - 12 * 3600_000) } },
+      orderBy: { beginn: "asc" },
+      include: { mitarbeiter: { select: { vorname: true, farbe: true, benutzerId: true } }, standort: { select: { ort: true } } },
+    }),
+    db.fahrzeug.findMany({ where: { aktiv: true } }),
+    b.rolle === "ADMIN" ? db.versicherung.findMany({ where: { aktiv: true } }) : Promise.resolve([]),
+    db.mitarbeiter.findMany({ where: { aktiv: true }, select: { id: true, vorname: true, nachname: true, geburtstag: true, probezeitBis: true } }),
+  ]);
+  const heute = heuteEinsaetze
+    .filter((e) => berlinTag(e.beginn) <= heuteKey && berlinTag(e.ende) >= heuteKey)
+    .filter((e) => b.rolle !== "MONTEUR" || e.mitarbeiter.some((m) => m.benutzerId === b.id));
+  type FristZeile = { key: string; titel: string; href: string; f: Frist };
+  const fristen: FristZeile[] = [];
+  for (const fz of fahrzeuge) for (const f of fahrzeugFristen(fz)) if (f.status !== "ok") fristen.push({ key: fz.id + f.was, titel: fz.kennzeichen, href: `/fahrzeuge/${fz.id}`, f });
+  for (const v of versicherungen) { const f = versicherungFrist(v); if (f && f.status !== "ok") fristen.push({ key: v.id, titel: v.bezeichnung, href: `/versicherungen/${v.id}`, f }); }
+  for (const m of mitarbeiter) {
+    if (m.geburtstag) { const g = naechsterGeburtstag(m.geburtstag); if (g.inTagen <= 14) fristen.push({ key: m.id + "g", titel: `🎂 ${m.vorname} ${m.nachname} (${g.alter})`, href: b.rolle === "ADMIN" ? `/personal/${m.id}` : "/plantafel", f: { was: "Geburtstag", am: g.am, tage: g.inTagen, status: "bald" } }); }
+    if (b.rolle === "ADMIN" && m.probezeitBis) { const t = tageBis(m.probezeitBis); if (t >= 0 && t <= 30) fristen.push({ key: m.id + "p", titel: `${m.vorname} ${m.nachname}`, href: `/personal/${m.id}`, f: { was: "Probezeit endet", am: m.probezeitBis, tage: t, status: "bald" } }); }
+  }
+  fristen.sort((x, y) => x.f.tage - y.f.tage);
 
   type Erinnern = { id: string; anlage: string; kunde: string; was: "dichtheit" | "wartung"; wann: Date };
   const erinnern: Erinnern[] = [];
@@ -58,6 +83,39 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <Kachel zahl={anlagen.length} text="Anlagen" href="/anlagen" />
         <Kachel zahl={ueberfaellig} text="Überfällige Termine" href="/anlagen?filter=faellig" warnung={ueberfaellig > 0} />
       </div>
+
+      {(heute.length > 0 || fristen.length > 0) && (
+        <div className="mb-6 grid gap-6 lg:grid-cols-3">
+          <section className="karte lg:col-span-2">
+            <div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-semibold">Heute im Einsatz</h2><Link href="/plantafel" className="text-sm text-oz-600 hover:underline">Plantafel →</Link></div>
+            {heute.length === 0 ? <Leer>Heute ist nichts eingeplant.</Leer> : (
+              <ul className="divide-y divide-slate-100">
+                {heute.map((e) => (
+                  <li key={e.id}>
+                    <Link href={`/plantafel/${e.id}`} className={`flex items-center justify-between gap-3 py-2.5 hover:bg-slate-50 ${e.erledigt ? "opacity-50" : ""}`}>
+                      <div className="min-w-0">
+                        <div className="truncate font-medium">{e.erledigt && "✓ "}{e.titel}</div>
+                        <div className="text-sm text-slate-500">{berlinZeit(e.beginn)}–{berlinZeit(e.ende)} · {EINSATZ_TEXT[e.art]}{e.standort?.ort ? ` · ${e.standort.ort}` : ""}</div>
+                      </div>
+                      <div className="flex shrink-0 gap-1">{e.mitarbeiter.map((m) => <span key={m.vorname} className="rounded-full px-2 text-xs text-white" style={{ background: m.farbe }}>{m.vorname}</span>)}</div>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          <section className="karte">
+            <h2 className="mb-3 text-lg font-semibold">Fristen & Termine</h2>
+            {fristen.length === 0 ? <Leer>Keine Fristen in nächster Zeit.</Leer> : (
+              <ul className="space-y-2">
+                {fristen.slice(0, 10).map((x) => (
+                  <li key={x.key}><Link href={x.href} className="flex flex-wrap items-center justify-between gap-2 hover:underline"><span className="font-medium">{x.titel}</span><FristChip f={x.f} kurz /></Link></li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <section className="karte lg:col-span-2">

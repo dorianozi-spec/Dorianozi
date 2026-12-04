@@ -7,9 +7,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const b = await requireBenutzer();
   const punkte = [
     { href: "/", text: "Übersicht", icon: "▦" },
+    { href: "/plantafel", text: "Plantafel", icon: "📅" },
     { href: "/kunden", text: "Kunden", icon: "👥" },
     { href: "/anlagen", text: "Anlagen", icon: "❄" },
     { href: "/protokolle", text: "Protokolle", icon: "📋" },
+    ...(b.rolle === "ADMIN" ? [{ href: "/personal", text: "Personal", icon: "🧑‍🔧", nurDesktop: true }] : []),
+    { href: "/fahrzeuge", text: "Fahrzeuge", icon: "🚐", nurDesktop: true },
+    ...(b.rolle === "ADMIN" ? [{ href: "/versicherungen", text: "Versicherungen", icon: "🛡", nurDesktop: true }] : []),
     ...(b.rolle !== "MONTEUR" ? [{ href: "/material", text: "Material", icon: "🧰", nurDesktop: true }] : []),
     ...(b.rolle === "ADMIN" ? [{ href: "/benutzer", text: "Benutzer", icon: "🔑", nurDesktop: true }] : []),
     { href: "/einstellungen", text: "Konto", icon: "⚙" },
