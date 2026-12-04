@@ -1,5 +1,6 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useTransition } from "react";
+import { kiPositionen } from "@/lib/aktionen/ki";
 import { belegSummen, auswertung, positionGesamt, katalogVk, type Position, type KatalogPreis } from "@/lib/kalkulation";
 import { Formular, Absenden, type FormZustand } from "./formular";
 
@@ -13,7 +14,7 @@ type Kopf = { betreff: string; datum: string; leistungVon: string; leistungBis: 
 const ART_ICON: Record<Position["art"], string> = { MATERIAL: "📦", LOHN: "🔧", PAUSCHAL: "💶", TEXT: "📝" };
 const ART_NAME: Record<Position["art"], string> = { MATERIAL: "Material", LOHN: "Arbeit", PAUSCHAL: "Pauschale", TEXT: "Text" };
 
-export function BelegEditor({ art, kopf, positionen, katalog, satz, selbstkosten, aufschlag, abzugNetto, action }: {
+export function BelegEditor({ art, kopf, positionen, katalog, satz, selbstkosten, aufschlag, abzugNetto, action, ki = false }: {
   art: string;
   kopf: Kopf;
   positionen: Position[];
@@ -23,7 +24,17 @@ export function BelegEditor({ art, kopf, positionen, katalog, satz, selbstkosten
   aufschlag: number;
   abzugNetto: number;
   action: (p: FormZustand, fd: FormData) => Promise<FormZustand>;
+  ki?: boolean;
 }) {
+  const [kiText, setKiText] = useState("");
+  const [kiInfo, setKiInfo] = useState<{ hinweis?: string; fehler?: string } | null>(null);
+  const [kiLaeuft, starteKi] = useTransition();
+  const kiFragen = () => starteKi(async () => {
+    setKiInfo(null);
+    const r = await kiPositionen(kiText);
+    if (r.positionen) setZeilen((z) => { let k = Math.max(0, ...z.map((x) => x._k)); return [...z, ...r.positionen!.map((p) => ({ ...p, _k: ++k }))]; });
+    setKiInfo({ hinweis: r.hinweis, fehler: r.fehler });
+  });
   let schluessel = 0;
   const [zeilen, setZeilen] = useState<Zeile[]>(() => positionen.map((p) => ({ ...p, _k: schluessel++ })));
   const [mwst, setMwst] = useState(kopf.mwstSatz);
@@ -77,6 +88,19 @@ export function BelegEditor({ art, kopf, positionen, katalog, satz, selbstkosten
             <label className="sm:col-span-2 lg:col-span-4"><span className="label">Einleitung</span><textarea name="einleitung" rows={2} defaultValue={kopf.einleitung} className="feld" /></label>
           </div>
         </section>
+
+        {ki && (
+          <section className="karte border-violet-200 bg-gradient-to-br from-violet-50 to-white">
+            <h2 className="font-semibold">✨ Positionen von der KI vorschlagen lassen</h2>
+            <p className="mb-3 text-sm text-slate-500">Beschreiben Sie in eigenen Worten (oder diktieren Sie am Handy), was gemacht werden soll. Die KI nutzt Ihren Materialkatalog und Ihren Stundensatz. Sie prüfen und ändern danach alles.</p>
+            <textarea value={kiText} onChange={(e) => setKiText(e.target.value)} rows={3} placeholder="z. B. Split-Klimaanlage 3,5 kW fürs Schlafzimmer im 1. OG, Außengerät auf Wandkonsole, 6 m Leitung, Kondensatpumpe, Wanddurchbruch" className="feld" />
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <button type="button" onClick={kiFragen} disabled={kiLaeuft || kiText.trim().length < 10} className="btn-primaer bg-violet-600 hover:bg-violet-700 disabled:opacity-50">{kiLaeuft ? "KI denkt nach …" : "✨ Vorschlag einfügen"}</button>
+              {kiInfo?.fehler && <span className="text-sm text-red-700">{kiInfo.fehler}</span>}
+              {kiInfo?.hinweis && <span className="text-sm text-violet-800">💡 {kiInfo.hinweis}</span>}
+            </div>
+          </section>
+        )}
 
         <section className="karte p-0">
           <div className="hidden grid-cols-[28px_1fr_80px_70px_96px_96px_104px_64px] gap-2 border-b border-slate-200 px-4 py-2 text-xs font-medium uppercase tracking-wide text-slate-500 lg:grid">

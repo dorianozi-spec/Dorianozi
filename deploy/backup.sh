@@ -32,6 +32,11 @@ find "$LOKAL/Datenbank" -name '*.dump.gpg' -mtime +"$AUFBEWAHRUNG_TAGE" -delete
 echo "→ Auf Hetzner Storage Box übertragen …"
 ZIEL="${STORAGEBOX_USER}@${STORAGEBOX_USER}.your-storagebox.de"
 rsync -az --delete -e "ssh -p 23 -i ${STORAGEBOX_SCHLUESSEL:-$HOME/.ssh/storagebox}" \
-  "$LOKAL/" "${ZIEL}:OZ-CRM-Backup/"
+  --exclude 'Dateien/' "$LOKAL/" "${ZIEL}:OZ-CRM-Backup/"
+
+echo "→ Hochgeladene Belege übertragen …"
+if [ -d ./daten ]; then
+  rsync -az -e "ssh -p 23 -i ${STORAGEBOX_SCHLUESSEL:-$HOME/.ssh/storagebox}" ./daten/ "${ZIEL}:OZ-CRM-Backup/Dateien/"
+fi
 
 echo "✓ Backup ${HEUTE} fertig."

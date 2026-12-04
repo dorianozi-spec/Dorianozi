@@ -13,6 +13,8 @@ export function menue(rolle: Rolle): Punkt[] {
     { href: "/anlagen", text: "Anlagen", icon: "❄" },
     { href: "/protokolle", text: "Protokolle", icon: "📋", handy: true },
     { href: "/zeiten", text: "Zeiten", icon: "⏱", handy: true },
+    buero && { href: "/posteingang", text: "Posteingang", icon: "📥", gruppe: "Büro" },
+    { href: "/anrufe", text: "Anrufe", icon: "📞", gruppe: "Büro" },
     buero && { href: "/projekte", text: "Projekte", icon: "🗂", gruppe: "Büro" },
     buero && { href: "/belege", text: "Angebote & Rechnungen", icon: "🧾", gruppe: "Büro" },
     chef && { href: "/finanzen", text: "Finanzen", icon: "📊", gruppe: "Büro" },
@@ -21,6 +23,7 @@ export function menue(rolle: Rolle): Punkt[] {
     { href: "/fahrzeuge", text: "Fahrzeuge", icon: "🚐", gruppe: "Verwaltung" },
     chef && { href: "/versicherungen", text: "Versicherungen", icon: "🛡", gruppe: "Verwaltung" },
     buero && { href: "/material", text: "Material & Preise", icon: "🧰", gruppe: "Verwaltung" },
+    chef && { href: "/integrationen", text: "Integrationen", icon: "🔌", gruppe: "Verwaltung" },
     chef && { href: "/benutzer", text: "Benutzer", icon: "🔑", gruppe: "Verwaltung" },
     { href: "/einstellungen", text: "Konto", icon: "⚙", gruppe: "Verwaltung" },
   ];

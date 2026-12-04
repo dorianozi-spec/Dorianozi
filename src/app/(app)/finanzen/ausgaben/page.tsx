@@ -25,7 +25,7 @@ export default async function Ausgaben({ searchParams }: { searchParams: Promise
     <>
       <Zurueck href="/finanzen" text="Finanzen" />
       <Kopf titel="Ausgaben & Eingangsrechnungen" unter={`${liste.length} Belege · ${euro(liste.reduce((s, a) => s + a.netto, 0))} netto${m ? ` im ${m}` : ""}`}>
-        {ki && <Link href="/finanzen/ausgaben/scan" className="btn-primaer">📷 Rechnung scannen (KI)</Link>}
+        <Link href="/finanzen/ausgaben/scan" className="btn-primaer">{ki ? "📷 Rechnung scannen (KI)" : "📷 Beleg hochladen"}</Link>
         <a href={`/api/export/lexware${m ? `?monat=${m}` : ""}`} className="btn-zweit">Export für Lexware</a>
       </Kopf>
       <div className="grid gap-6 lg:grid-cols-3">
@@ -55,7 +55,7 @@ export default async function Ausgaben({ searchParams }: { searchParams: Promise
                 {liste.map((a) => (
                   <tr key={a.id}>
                     <td className="whitespace-nowrap">{datum(a.datum)}</td>
-                    <td><div className="font-medium">{a.lieferant}</div><div className="text-xs text-slate-500">{[a.rechnungsNr, a.projekt && `#${a.projekt.nummer} ${a.projekt.titel}`].filter(Boolean).join(" · ")}</div></td>
+                    <td><Link href={`/finanzen/ausgaben/${a.id}`} className="font-medium text-oz-700 hover:underline">{a.datei ? "📎 " : ""}{a.lieferant}</Link><div className="text-xs text-slate-500">{[a.rechnungsNr, a.projekt && `#${a.projekt.nummer} ${a.projekt.titel}`].filter(Boolean).join(" · ")}</div></td>
                     <td>{a.kategorie}</td>
                     <td className="text-right tabular-nums">{euro(a.netto)}</td>
                     <td className="text-right tabular-nums">{euro(a.brutto)}</td>

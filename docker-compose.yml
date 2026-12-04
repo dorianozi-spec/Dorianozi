@@ -25,6 +25,7 @@ services:
         condition: service_healthy
     volumes:
       - ./backups:/backups
+      - ./daten:/app/daten # hochgeladene Belege (Eingangsrechnungen, Anhänge)
 
   caddy:
     # Webserver mit automatischem HTTPS-Zertifikat (Let's Encrypt)

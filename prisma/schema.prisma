@@ -586,3 +586,64 @@ model Ausgabe {
   exportiertAm DateTime? // Lexware-Export
   erstelltAm   DateTime  @default(now())
 }
+
+// ───────── Etappe 5/6: Posteingang (E-Mail, WhatsApp), Telefon ─────────
+
+enum Quelle {
+  EMAIL
+  WHATSAPP
+  TELEFON
+  MANUELL
+}
+
+enum EingangStatus {
+  NEU
+  ERLEDIGT
+}
+
+// Alles, was von außen hereinkommt und von der KI vorsortiert wird
+model Posteingang {
+  id              String        @id @default(cuid())
+  quelle          Quelle
+  externeId       String?       @unique // z. B. Graph-Message-ID
+  von             String // Absender (Name / Adresse / Nummer)
+  betreff         String?
+  text            String? // verschlüsselt
+  kategorie       String? // ANFRAGE, RECHNUNG, TERMIN, STOERUNG, SONSTIGES
+  zusammenfassung String? // verschlüsselt
+  vorschlag       String? // verschlüsselt: Antwortvorschlag der KI
+  dringend        Boolean       @default(false)
+  kundeId         String?
+  anhaenge        Json? // [{name, pfad, typ}]
+  status          EingangStatus @default(NEU)
+  empfangenAm     DateTime      @default(now())
+  erstelltAm      DateTime      @default(now())
+
+  @@index([status, empfangenAm])
+}
+
+enum Richtung {
+  EIN
+  AUS
+}
+
+model Anruf {
+  id              String   @id @default(cuid())
+  zeit            DateTime @default(now())
+  richtung        Richtung @default(EIN)
+  nummer          String?
+  name            String?
+  kundeId         String?
+  dauerSek        Int?
+  notiz           String? // verschlüsselt
+  zusammenfassung String? // verschlüsselt (KI-Telefonassistent)
+  transkript      String? // verschlüsselt
+  rueckruf        Boolean  @default(false)
+  erledigt        Boolean  @default(false)
+  quelle          String   @default("manuell") // manuell, sipgate, ki-agent
+  externeId       String?  @unique
+  benutzerId      String?
+  erstelltAm      DateTime @default(now())
+
+  @@index([zeit])
+}

@@ -1,0 +1,79 @@
+import { requireBenutzer, NUR_ADMIN } from "@/lib/auth";
+import { kiAktiv, MODELL } from "@/lib/ki";
+import { outlookAktiv } from "@/lib/graph";
+import { whatsappAktiv, teamNummern } from "@/lib/whatsapp";
+import { Kopf } from "@/components/ui";
+
+export const dynamic = "force-dynamic";
+
+type Baustein = { titel: string; icon: string; aktiv: boolean; nutzen: string; variablen: string[]; schritte: string[]; extra?: string };
+
+export default async function Integrationen() {
+  await requireBenutzer(NUR_ADMIN);
+  const domain = process.env.DOMAIN || "crm.oz-kaelte.de";
+  const tel = (process.env.TELEFON_WEBHOOK_SECRET ?? "").length >= 16;
+  const cron = (process.env.CRON_SECRET ?? "").length >= 16;
+  const bausteine: Baustein[] = [
+    {
+      titel: "KI (Claude von Anthropic)", icon: "✨", aktiv: kiAktiv(),
+      nutzen: "Rechnungen per Foto auslesen, Angebote aus einer Beschreibung vorschlagen, E-Mails zusammenfassen, WhatsApp-Assistent.",
+      variablen: ["ANTHROPIC_API_KEY"],
+      schritte: ["Auf console.anthropic.com ein Konto anlegen (Firmen-E-Mail).", "Unter „Billing“ eine Zahlungsart hinterlegen und ein Monatslimit setzen (z. B. 30 €).", "Unter „API Keys“ einen Schlüssel erstellen.", "Den Schlüssel auf dem Server in die Datei .env eintragen (nicht per Chat oder Mail verschicken)."],
+      extra: kiAktiv() ? `Modell: ${MODELL}` : undefined,
+    },
+    {
+      titel: "Outlook / Microsoft 365", icon: "✉", aktiv: outlookAktiv(),
+      nutzen: "E-Mails an info@… landen sortiert im Posteingang, Rechnungen im Anhang werden automatisch Ausgaben, Antworten direkt aus dem CRM.",
+      variablen: ["MS_TENANT_ID", "MS_CLIENT_ID", "MS_CLIENT_SECRET", "MS_POSTFACH", "CRON_SECRET"],
+      schritte: ["Microsoft 365 Business Basic oder Standard für oz-kaelte.de buchen und das Postfach (z. B. info@oz-kaelte.de) anlegen.", "Im Microsoft Entra Admin Center: „App-Registrierungen“ → „Neue Registrierung“ (Name: OZ CRM).", "„API-Berechtigungen“ → Microsoft Graph → Anwendungsberechtigungen → Mail.ReadWrite und Mail.Send → „Administratorzustimmung erteilen“.", "„Zertifikate & Geheimnisse“ → neuer geheimer Clientschlüssel.", "Mandanten-ID, Anwendungs-ID und Geheimnis in die .env eintragen.", "Empfohlen: Zugriff der App auf das eine Postfach beschränken (siehe docs/INTEGRATIONEN.md)."],
+      extra: outlookAktiv() && !cron ? "Automatischer Abruf: CRON_SECRET fehlt noch – bis dahin per Knopf „E-Mails abrufen“." : undefined,
+    },
+    {
+      titel: "WhatsApp Business", icon: "💬", aktiv: whatsappAktiv(),
+      nutzen: "Monteure fragen per WhatsApp: „Was steht morgen an?“ – Kundennachrichten landen im Posteingang.",
+      variablen: ["WHATSAPP_TOKEN", "WHATSAPP_PHONE_ID", "WHATSAPP_VERIFY_TOKEN", "WHATSAPP_APP_SECRET", "WHATSAPP_ERLAUBTE_NUMMERN", "WHATSAPP_AUTOANTWORT (optional)"],
+      schritte: ["Meta Business-Konto (business.facebook.com) für die Firma anlegen und verifizieren.", "Auf developers.facebook.com eine App vom Typ „Business“ erstellen und „WhatsApp“ hinzufügen.", "Eine eigene Telefonnummer für WhatsApp Business hinterlegen (nicht die private WhatsApp-Nummer).", "Dauerhaften Zugriffstoken über einen System-Benutzer erzeugen.", `Webhook-URL: https://${domain}/api/whatsapp – Verify-Token frei wählen, Feld „messages“ abonnieren.`, "Handynummern der Monteure in WHATSAPP_ERLAUBTE_NUMMERN eintragen (z. B. 4917612345678)."],
+      extra: whatsappAktiv() ? `${teamNummern().length} Team-Nummer(n) freigeschaltet.` : undefined,
+    },
+    {
+      titel: "Telefon & KI-Telefonassistent", icon: "📞", aktiv: tel,
+      nutzen: "Verpasste Anrufe erscheinen automatisch als Rückruf, ein KI-Telefonassistent kann Gespräche annehmen und die Zusammenfassung schicken.",
+      variablen: ["TELEFON_WEBHOOK_SECRET"],
+      schritte: ["Telefonanbieter mit Webhook-Funktion wählen, z. B. sipgate team (Push-API).", "Ein langes Zufallswort als TELEFON_WEBHOOK_SECRET in die .env eintragen.", `Im Anbieter als Webhook eintragen: https://${domain}/api/telefon/<TELEFON_WEBHOOK_SECRET>`, "Für einen KI-Telefonassistenten (z. B. ein Voice-Agent-Dienst mit EU-Servern) dieselbe URL als „Webhook nach Gesprächsende“ eintragen."],
+    },
+    {
+      titel: "Lexware Office", icon: "📒", aktiv: true,
+      nutzen: "Monatlicher Export: alle Rechnungen als Dateien in beschrifteten Ordnern + Belegliste.",
+      variablen: [],
+      schritte: ["Finanzen → Ausgaben → „Export für Lexware“ klicken.", "ZIP entpacken, in Lexware Office unter „Belege hochladen“ hineinziehen."],
+      extra: "Läuft ohne Einrichtung.",
+    },
+  ];
+  return (
+    <>
+      <Kopf titel="Integrationen" unter="Zusatzfunktionen, die eigene Zugänge brauchen. Alles ist freiwillig – das CRM funktioniert auch ohne." />
+      <div className="mb-6 rounded-lg bg-slate-50 p-4 text-sm text-slate-600">
+        Zugangsdaten gehören <b>nur</b> in die Datei <code className="rounded bg-white px-1">/opt/oz-crm/.env</code> auf dem Server – niemals in E-Mails oder Chats. Danach einmal neu starten: <code className="rounded bg-white px-1">cd /opt/oz-crm && docker compose up -d</code>
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        {bausteine.map((x) => (
+          <section key={x.titel} className="karte">
+            <div className="mb-2 flex items-center gap-2">
+              <span className="text-2xl" aria-hidden>{x.icon}</span>
+              <h2 className="text-lg font-semibold">{x.titel}</h2>
+              <span className={`ml-auto rounded-full px-2.5 py-0.5 text-xs font-medium ${x.aktiv ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>{x.aktiv ? "✓ aktiv" : "nicht eingerichtet"}</span>
+            </div>
+            <p className="mb-3 text-sm text-slate-600">{x.nutzen}</p>
+            {x.extra && <p className="mb-3 text-sm text-oz-700">{x.extra}</p>}
+            {!x.aktiv && (
+              <>
+                <ol className="mb-3 list-decimal space-y-1 pl-5 text-sm">{x.schritte.map((s) => <li key={s}>{s}</li>)}</ol>
+                {x.variablen.length > 0 && <div className="flex flex-wrap gap-1">{x.variablen.map((v) => <code key={v} className="rounded bg-slate-100 px-1.5 py-0.5 text-xs">{v}</code>)}</div>}
+              </>
+            )}
+          </section>
+        ))}
+      </div>
+    </>
+  );
+}

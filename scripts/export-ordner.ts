@@ -15,6 +15,9 @@ import { anlageTermine } from "../src/lib/termine";
 import { entschluesseln } from "../src/lib/protokoll-laden";
 import { logbuchPdf, protokollPdf } from "../src/lib/pdf";
 import { DEFINITIONEN, nummerText } from "../src/lib/protokolle";
+import { readFile } from "node:fs/promises";
+import { belegPdf } from "../src/lib/beleg-pdf";
+import { FIRMA_STANDARD, rund, type Firmendaten } from "../src/lib/kalkulation";
 
 const UNTERORDNER_ANLAGE = ["Wartungsprotokolle", "Dichtheitspruefungen", "Arbeitsberichte", "Logbuch", "Fotos"];
 
@@ -112,10 +115,39 @@ async function main() {
       }
     }
   }
+  // Finanzen: Ausgangs- und Eingangsrechnungen nach Jahr und Monat
+  const finanzOrdner = path.join(ziel, "Finanzen");
+  await rm(finanzOrdner, { recursive: true, force: true });
+  const firmaE = await db.einstellung.findUnique({ where: { schluessel: "firma" } });
+  const firma = { ...FIRMA_STANDARD, ...((firmaE?.wert as object | null) ?? {}) } as Firmendaten;
+  const rechnungen = await db.beleg.findMany({ where: { art: { not: "ANGEBOT" }, nummer: { not: null } }, include: { positionen: true, kunde: true, projekt: true, vorlage: true } });
+  for (const r of rechnungen) {
+    let abzug = 0;
+    if (r.art === "SCHLUSS" && r.vorlageId) {
+      const ab = await db.beleg.findMany({ where: { art: "ABSCHLAG", vorlageId: r.vorlageId, status: { in: ["OFFEN", "BEZAHLT"] }, NOT: { id: r.id } } });
+      abzug = rund(ab.reduce((s, a) => s + a.netto, 0));
+    }
+    const o = path.join(finanzOrdner, String(r.datum.getUTCFullYear()), "Ausgangsrechnungen", r.datum.toISOString().slice(0, 7));
+    await mkdir(o, { recursive: true });
+    await writeFile(path.join(o, ordnerName(`${r.nummer} ${kundenName(r.kunde)}${r.status === "STORNIERT" ? " STORNIERT" : ""}`) + ".pdf"), await belegPdf(r, firma, abzug));
+    anzahlPdf++;
+  }
+  const datenDir = process.env.DATEN_DIR || path.join(process.cwd(), "daten");
+  for (const a of await db.ausgabe.findMany({ where: { datei: { not: null } } })) {
+    const quelle = path.resolve(datenDir, a.datei!);
+    if (!quelle.startsWith(path.resolve(datenDir) + path.sep)) continue;
+    const inhalt = await readFile(quelle).catch(() => null);
+    if (!inhalt) continue;
+    const o = path.join(finanzOrdner, String(a.datum.getUTCFullYear()), "Eingangsrechnungen", a.datum.toISOString().slice(0, 7));
+    await mkdir(o, { recursive: true });
+    await writeFile(path.join(o, ordnerName(`${a.datum.toISOString().slice(0, 10)} ${a.lieferant} ${a.rechnungsNr ?? ""}`) + "." + a.datei!.split(".").pop()), inhalt);
+  }
+
   await writeFile(path.join(ziel, "LIESMICH.txt"),
     `Backup OZ Kälte CRM vom ${new Date().toLocaleString("de-DE", { timeZone: "Europe/Berlin" })}\n` +
     `${kunden.length} Kunden, ${anzahlAnlagen} Anlagen, ${anzahlPdf} PDF-Dokumente.\n\n` +
     `Ordner "Kunden": lesbare Stammdaten je Kunde / Standort / Anlage.\n` +
+    `Ordner "Finanzen": Ausgangs- und Eingangsrechnungen nach Jahr und Monat.\n` +
     `Ordner "Datenbank": vollständige, verschlüsselte Datenbank-Sicherung (zum Wiederherstellen).\n`);
   await db.$disconnect();
   console.log(`✓ Ordnerstruktur erstellt: ${kunden.length} Kunden, ${anzahlAnlagen} Anlagen, ${anzahlPdf} PDFs → ${ziel}`);

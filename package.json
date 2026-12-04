@@ -16,8 +16,10 @@
     "schluessel:erzeugen": "node -e \"console.log(require('crypto').randomBytes(32).toString('base64'))\""
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@node-rs/argon2": "^2.2.2",
     "@prisma/client": "^6.19.3",
+    "jszip": "^3.10.2",
     "next": "^16.5.0",
     "pdfkit": "^0.21.0",
     "prisma": "^6.19.3",
