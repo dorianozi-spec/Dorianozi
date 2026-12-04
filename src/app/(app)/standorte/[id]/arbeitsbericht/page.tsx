@@ -1,0 +1,23 @@
+import { notFound } from "next/navigation";
+import { db } from "@/lib/db";
+import { requireBenutzer } from "@/lib/auth";
+import { kundenName, datumInput } from "@/lib/format";
+import { DEFINITIONEN } from "@/lib/protokolle";
+import { protokollSpeichern } from "@/lib/aktionen/protokolle";
+import { ProtokollFormular } from "@/components/protokoll-formular";
+import { Kopf, Zurueck } from "@/components/ui";
+
+export default async function ArbeitsberichtStandort({ params }: { params: Promise<{ id: string }> }) {
+  const b = await requireBenutzer();
+  const { id } = await params;
+  const s = await db.standort.findUnique({ where: { id }, include: { kunde: true } });
+  const katalog = await db.material.findMany({ where: { aktiv: true }, orderBy: [{ kategorie: "asc" }, { bezeichnung: "asc" }], select: { bezeichnung: true, einheit: true, kategorie: true } });
+  if (!s) notFound();
+  return (
+    <div className="max-w-3xl">
+      <Zurueck href={`/standorte/${id}`} text={s.bezeichnung} />
+      <Kopf titel="Arbeitsbericht" unter={`${kundenName(s.kunde)} · ${s.bezeichnung}`} />
+      <ProtokollFormular def={DEFINITIONEN.ARBEITSBERICHT} action={protokollSpeichern.bind(null, id, null, "ARBEITSBERICHT")} heute={datumInput(new Date())} monteurName={b.name} sachkundeNr={b.sachkundeNr} katalog={katalog} />
+    </div>
+  );
+}

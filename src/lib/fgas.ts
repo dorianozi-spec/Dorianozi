@@ -2,7 +2,8 @@
 // GWP-Werte nach Anhang I/II der Verordnung (Stand 2024). Angaben ohne Gewähr –
 // das Ergebnis ist eine Hilfe und ersetzt nicht die fachliche Prüfung.
 
-export const KAELTEMITTEL: Record<string, { gwp: number; fgas: boolean }> = {
+// anhang2 = fluorierte Gase nach Anhang II Gruppe 1 (HFO): Prüfpflicht nach kg statt CO₂-Äquivalent
+export const KAELTEMITTEL: Record<string, { gwp: number; fgas: boolean; anhang2?: boolean }> = {
   R32: { gwp: 675, fgas: true },
   R134a: { gwp: 1430, fgas: true },
   R404A: { gwp: 3922, fgas: true },
@@ -23,8 +24,10 @@ export const KAELTEMITTEL: Record<string, { gwp: number; fgas: boolean }> = {
   R507A: { gwp: 3985, fgas: true },
   R513A: { gwp: 631, fgas: true },
   R23: { gwp: 14800, fgas: true },
-  R1234yf: { gwp: 4, fgas: true },
-  R1234ze: { gwp: 7, fgas: true },
+  R1234yf: { gwp: 4, fgas: true, anhang2: true },
+  R1234ze: { gwp: 7, fgas: true, anhang2: true },
+  R1233zd: { gwp: 4, fgas: true, anhang2: true },
+  R1336mzz: { gwp: 2, fgas: true, anhang2: true },
   R290: { gwp: 3, fgas: false },
   R600a: { gwp: 3, fgas: false },
   R1270: { gwp: 2, fgas: false },
@@ -60,6 +63,16 @@ export function pruefIntervall(a: {
 
   const t = co2eTonnen(a.kaeltemittel, a.fuellmengeKg)!;
   const lds = !!a.leckageerkennung;
+
+  if (km.anhang2) {
+    // Art. 5 Abs. 1 und 6: HFO ab 1 kg, Stufen 10 kg und 100 kg; hermetisch erst ab 2 kg
+    const kg = a.fuellmengeKg;
+    const grenzeKg = a.hermetisch ? 2 : 1;
+    if (kg < grenzeKg) return { gwp: km.gwp, co2eTonnen: t, intervallMonate: null, hinweis: `Unter ${grenzeKg} kg (Anhang II) – keine Prüfpflicht` };
+    if (kg < 10) return { gwp: km.gwp, co2eTonnen: t, intervallMonate: lds ? 24 : 12, hinweis: lds ? "Alle 24 Monate (mit Leckage-Erkennung)" : "Alle 12 Monate (Anhang II, ab 1 kg)" };
+    if (kg < 100) return { gwp: km.gwp, co2eTonnen: t, intervallMonate: lds ? 12 : 6, hinweis: lds ? "Alle 12 Monate (mit Leckage-Erkennung)" : "Alle 6 Monate (Anhang II, 10–100 kg)" };
+    return { gwp: km.gwp, co2eTonnen: t, intervallMonate: lds ? 6 : 3, hinweis: lds ? "Alle 6 Monate (mit Leckage-Erkennung)" : "Alle 3 Monate (Anhang II, ab 100 kg)" };
+  }
   const grenze = a.hermetisch ? 10 : 5;
 
   if (t < grenze) return { gwp: km.gwp, co2eTonnen: t, intervallMonate: null, hinweis: `Unter ${grenze} t CO₂-Äquivalent – keine Prüfpflicht` };

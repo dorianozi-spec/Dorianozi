@@ -2,10 +2,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-type Punkt = { href: string; text: string; icon: string };
+type Punkt = { href: string; text: string; icon: string; nurDesktop?: boolean };
 
 const BALD = [
-  ["Protokolle (Handy)", "Etappe 2"],
   ["Kalender & Team", "Etappe 3"],
   ["Personal", "Etappe 3"],
   ["KFZ", "Etappe 3"],
@@ -26,13 +25,9 @@ export function Navigation({ punkte, name, rolle, abmelden }: { punkte: Punkt[];
     <>
       {/* Desktop: Seitenleiste */}
       <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-slate-200 bg-white md:flex">
-        <div className="flex items-center gap-3 border-b border-slate-200 px-5 py-4">
+        <div className="border-b border-slate-200 px-5 py-5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/icon.svg" alt="" className="h-9 w-9" />
-          <div className="leading-tight">
-            <div className="font-semibold">OZ Kälte CRM</div>
-            <div className="text-xs text-slate-500">Kälte & Klimatechnik</div>
-          </div>
+          <img src="/logo-hell.png" alt="OZ Kälte & Klimatechnik" className="h-9 w-auto" />
         </div>
         <nav className="flex-1 overflow-y-auto p-3">
           {punkte.map((p) => (
@@ -57,7 +52,7 @@ export function Navigation({ punkte, name, rolle, abmelden }: { punkte: Punkt[];
 
       {/* Handy: Leiste unten */}
       <nav className="fixed inset-x-0 bottom-0 z-10 flex border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
-        {punkte.map((p) => (
+        {punkte.filter((p) => !p.nurDesktop).map((p) => (
           <Link key={p.href} href={p.href}
             className={`flex flex-1 flex-col items-center py-2 text-xs ${aktiv(pfad, p.href) ? "text-oz-600" : "text-slate-500"}`}>
             <span className="text-xl">{p.icon}</span>{p.text}

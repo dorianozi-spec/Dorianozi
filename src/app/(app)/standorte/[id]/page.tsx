@@ -8,13 +8,14 @@ import { anlageTermine } from "@/lib/termine";
 import { standortLoeschen } from "@/lib/aktionen/standorte";
 import { LoeschenKnopf } from "@/components/formular";
 import { Info, Kopf, Leer, StatusPunkt, Zurueck } from "@/components/ui";
+import { DEFINITIONEN, nummerText, type ProtokollTyp } from "@/lib/protokolle";
 
 export const dynamic = "force-dynamic";
 
 export default async function StandortDetail({ params }: { params: Promise<{ id: string }> }) {
   const b = await requireBenutzer();
   const { id } = await params;
-  const roh = await db.standort.findUnique({ where: { id }, include: { kunde: true, anlagen: { orderBy: { bezeichnung: "asc" } } } });
+  const roh = await db.standort.findUnique({ where: { id }, include: { kunde: true, anlagen: { orderBy: { bezeichnung: "asc" } }, protokolle: { orderBy: { datum: "desc" }, take: 8, include: { anlage: true } } } });
   if (!roh) notFound();
   const s = decryptFields(roh, VERSCHLUESSELT.standort);
   const bearbeiten = b.rolle !== "MONTEUR";
@@ -25,6 +26,7 @@ export default async function StandortDetail({ params }: { params: Promise<{ id:
       <Zurueck href={`/kunden/${s.kundeId}`} text={kundenName(roh.kunde)} />
       <Kopf titel={s.bezeichnung} unter={adresse || "Keine Adresse"}>
         {adresse && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(adresse)}`} target="_blank" rel="noreferrer" className="btn-zweit">Navigation</a>}
+        <Link href={`/standorte/${id}/arbeitsbericht`} className="btn-zweit">+ Arbeitsbericht</Link>
         {bearbeiten && <Link href={`/standorte/${id}/bearbeiten`} className="btn-zweit">Bearbeiten</Link>}
         {bearbeiten && <Link href={`/standorte/${id}/anlagen/neu`} className="btn-primaer">+ Anlage</Link>}
       </Kopf>
@@ -55,7 +57,22 @@ export default async function StandortDetail({ params }: { params: Promise<{ id:
             </div>
           )}
         </section>
-        <aside className="space-y-6">
+        {roh.protokolle.length > 0 && (
+          <section className="karte lg:col-span-2">
+            <h2 className="mb-3 text-lg font-semibold">Letzte Protokolle</h2>
+            <ul className="divide-y divide-slate-100">
+              {roh.protokolle.map((p) => (
+                <li key={p.id}>
+                  <Link href={`/protokolle/${p.id}`} className="flex justify-between gap-3 py-2.5 hover:bg-slate-50">
+                    <span>{DEFINITIONEN[p.typ as ProtokollTyp].kurz}{p.anlage ? ` · ${p.anlage.bezeichnung}` : ""}</span>
+                    <span className="text-sm text-slate-500">{datum(p.datum)} · {nummerText(p.nummer, p.datum)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <aside className="space-y-6 lg:col-start-3 lg:row-start-1">
           <section className="karte space-y-3">
             <h2 className="text-lg font-semibold">Vor Ort</h2>
             <Info label="Ansprechpartner">{s.kontaktVorOrt}</Info>

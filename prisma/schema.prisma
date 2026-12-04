@@ -18,19 +18,22 @@ enum Rolle {
 }
 
 model Benutzer {
-  id           String      @id @default(cuid())
-  email        String      @unique
+  id           String             @id @default(cuid())
+  email        String             @unique
   name         String
-  rolle        Rolle       @default(MONTEUR)
+  rolle        Rolle              @default(MONTEUR)
   passwortHash String
   totpSecret   String? // verschlüsselt
-  totpAktiv    Boolean     @default(false)
-  aktiv        Boolean     @default(true)
-  fehlversuche Int         @default(0)
+  totpAktiv    Boolean            @default(false)
+  aktiv        Boolean            @default(true)
+  fehlversuche Int                @default(0)
   gesperrtBis  DateTime?
-  erstelltAm   DateTime    @default(now())
+  erstelltAm   DateTime           @default(now())
+  sachkundeNr  String? // Sachkundenachweis Kältetechnik (Kat. I), erscheint auf Protokollen
   sitzungen    Sitzung[]
   protokoll    Protokoll[]
+  protokolle   Protokolleintrag[] @relation("Monteur")
+  logbuch      LogbuchEintrag[]
 }
 
 model Sitzung {
@@ -87,9 +90,9 @@ model Ansprechpartner {
 }
 
 model Standort {
-  id            String   @id @default(cuid())
+  id            String             @id @default(cuid())
   kundeId       String
-  kunde         Kunde    @relation(fields: [kundeId], references: [id], onDelete: Cascade)
+  kunde         Kunde              @relation(fields: [kundeId], references: [id], onDelete: Cascade)
   bezeichnung   String
   strasse       String?
   plz           String?
@@ -98,9 +101,10 @@ model Standort {
   telefonVorOrt String? // verschlüsselt
   zugangsinfo   String? // verschlüsselt (Schlüssel, Codes, Anfahrt)
   notizen       String? // verschlüsselt
-  erstelltAm    DateTime @default(now())
-  geaendertAm   DateTime @updatedAt
+  erstelltAm    DateTime           @default(now())
+  geaendertAm   DateTime           @updatedAt
   anlagen       Anlage[]
+  protokolle    Protokolleintrag[]
 
   @@index([kundeId])
 }
@@ -112,11 +116,11 @@ enum AnlagenArt {
 }
 
 model Anlage {
-  id                       String     @id @default(cuid())
+  id                       String             @id @default(cuid())
   standortId               String
-  standort                 Standort   @relation(fields: [standortId], references: [id], onDelete: Cascade)
+  standort                 Standort           @relation(fields: [standortId], references: [id], onDelete: Cascade)
   bezeichnung              String
-  art                      AnlagenArt @default(KLIMA)
+  art                      AnlagenArt         @default(KLIMA)
   hersteller               String?
   modell                   String?
   seriennummer             String?
@@ -124,15 +128,17 @@ model Anlage {
   inbetriebnahme           DateTime?
   kaeltemittel             String?
   fuellmengeKg             Float?
-  hermetisch               Boolean    @default(false)
-  leckageerkennung         Boolean    @default(false)
+  hermetisch               Boolean            @default(false)
+  leckageerkennung         Boolean            @default(false)
   letzteDichtheitspruefung DateTime?
   letzteWartung            DateTime?
-  wartungsintervallMonate  Int        @default(12)
-  letzteErinnerung         DateTime?  // letzte E-Mail-Erinnerung an den Kunden
+  wartungsintervallMonate  Int                @default(12)
+  letzteErinnerung         DateTime? // letzte E-Mail-Erinnerung an den Kunden
+  protokolle               Protokolleintrag[]
+  logbuch                  LogbuchEintrag[]
   notizen                  String? // verschlüsselt
-  erstelltAm               DateTime   @default(now())
-  geaendertAm              DateTime   @updatedAt
+  erstelltAm               DateTime           @default(now())
+  geaendertAm              DateTime           @updatedAt
 
   @@index([standortId])
 }
@@ -149,4 +155,76 @@ model Protokoll {
   zeitpunkt  DateTime  @default(now())
 
   @@index([zeitpunkt])
+}
+
+enum ProtokollTyp {
+  ARBEITSBERICHT
+  WARTUNG_KLIMA
+  WARTUNG_KAELTE
+  DICHTHEIT
+}
+
+// Ein ausgefülltes Protokoll (Arbeitsbericht, Wartung, Dichtheitsprüfung)
+model Protokolleintrag {
+  id                  String       @id @default(cuid())
+  nummer              Int          @unique @default(autoincrement())
+  typ                 ProtokollTyp
+  standortId          String
+  standort            Standort     @relation(fields: [standortId], references: [id], onDelete: Cascade)
+  anlageId            String?
+  anlage              Anlage?      @relation(fields: [anlageId], references: [id], onDelete: Cascade)
+  monteurId           String?
+  monteur             Benutzer?    @relation("Monteur", fields: [monteurId], references: [id], onDelete: SetNull)
+  monteurName         String // Name zum Zeitpunkt des Protokolls
+  sachkundeNr         String?
+  datum               DateTime
+  daten               String // verschlüsselt: JSON mit allen Formularwerten
+  ergebnis            String? // z. B. "dicht" / "undicht" / "Mängel"
+  unterschriftKunde   String? // verschlüsselt: Bild (data:image/png)
+  unterschriftMonteur String? // verschlüsselt: Bild (data:image/png)
+  unterzeichner       String? // Name des Kunden, der unterschrieben hat
+  erstelltAm          DateTime     @default(now())
+
+  @@index([anlageId])
+  @@index([standortId])
+  @@index([datum])
+}
+
+enum LogbuchArt {
+  PRUEFUNG
+  WARTUNG
+  NACHFUELLUNG
+  RUECKGEWINNUNG
+  REPARATUR
+  SONSTIGES
+}
+
+// Anlagen-Logbuch nach F-Gas-Verordnung (Art. 6 VO (EU) 2024/573)
+model LogbuchEintrag {
+  id           String     @id @default(cuid())
+  anlageId     String
+  anlage       Anlage     @relation(fields: [anlageId], references: [id], onDelete: Cascade)
+  datum        DateTime
+  art          LogbuchArt
+  mengeKg      Float?
+  kaeltemittel String?
+  text         String
+  protokollNr  Int?
+  benutzerId   String?
+  benutzer     Benutzer?  @relation(fields: [benutzerId], references: [id], onDelete: SetNull)
+  personName   String
+  sachkundeNr  String?
+  erstelltAm   DateTime   @default(now())
+
+  @@index([anlageId, datum])
+}
+
+// Material-Katalog für Arbeitsberichte (im CRM pflegbar)
+model Material {
+  id          String   @id @default(cuid())
+  bezeichnung String   @unique
+  einheit     String   @default("Stk.")
+  kategorie   String   @default("Sonstiges")
+  aktiv       Boolean  @default(true)
+  erstelltAm  DateTime @default(now())
 }

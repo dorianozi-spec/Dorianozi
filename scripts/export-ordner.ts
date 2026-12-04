@@ -12,6 +12,9 @@ import { PrismaClient } from "@prisma/client";
 import { decryptFields, VERSCHLUESSELT } from "../src/lib/crypto";
 import { kundenName, datum, ART_TEXT } from "../src/lib/format";
 import { anlageTermine } from "../src/lib/termine";
+import { entschluesseln } from "../src/lib/protokoll-laden";
+import { logbuchPdf, protokollPdf } from "../src/lib/pdf";
+import { DEFINITIONEN, nummerText } from "../src/lib/protokolle";
 
 const UNTERORDNER_ANLAGE = ["Wartungsprotokolle", "Dichtheitspruefungen", "Arbeitsberichte", "Logbuch", "Fotos"];
 
@@ -32,8 +35,28 @@ async function main() {
   await rm(kundenOrdner, { recursive: true, force: true });
   await mkdir(kundenOrdner, { recursive: true });
 
-  const kunden = await db.kunde.findMany({ include: { ansprechpartner: true, standorte: { include: { anlagen: true } } }, orderBy: { kundennummer: "asc" } });
+  const kunden = await db.kunde.findMany({
+    include: {
+      ansprechpartner: true,
+      standorte: {
+        include: {
+          anlagen: { include: { logbuch: { orderBy: { datum: "asc" } } } },
+          protokolle: { include: { standort: { include: { kunde: true } }, anlage: true } },
+        },
+      },
+    },
+    orderBy: { kundennummer: "asc" },
+  });
   let anzahlAnlagen = 0;
+  let anzahlPdf = 0;
+  const protokollDatei = async (ordner: string, p: (typeof kunden)[number]["standorte"][number]["protokolle"][number]) => {
+    const g = entschluesseln(p);
+    const def = DEFINITIONEN[g.typ];
+    const name = ordnerName(`${p.datum.toISOString().slice(0, 10)} ${def.kurz} ${nummerText(p.nummer, p.datum)}`) + ".pdf";
+    await mkdir(ordner, { recursive: true });
+    await writeFile(path.join(ordner, name), await protokollPdf(g));
+    anzahlPdf++;
+  };
   for (const roh of kunden) {
     const k = decryptFields(roh, VERSCHLUESSELT.kunde);
     const kOrdner = path.join(kundenOrdner, ordnerName(`${k.kundennummer} ${kundenName(k)}`));
@@ -61,6 +84,7 @@ async function main() {
         ["Straße", s.strasse], ["PLZ / Ort", [s.plz, s.ort].filter(Boolean).join(" ")], ["Kontakt vor Ort", s.kontaktVorOrt],
         ["Telefon vor Ort", s.telefonVorOrt], ["Zugang", s.zugangsinfo], ["Notizen", s.notizen],
       ]));
+      for (const p of sRoh.protokolle.filter((x) => !x.anlageId)) await protokollDatei(path.join(sOrdner, "Arbeitsberichte"), p);
       const aBenutzt = new Set<string>();
       for (const aRoh of sRoh.anlagen) {
         const a = decryptFields(aRoh, VERSCHLUESSELT.anlage);
@@ -79,17 +103,22 @@ async function main() {
           ["Nächste Dichtheitsprüfung", datum(t.naechsteDichtheit)], ["Letzte Wartung", datum(a.letzteWartung)],
           ["Nächste Wartung", datum(t.naechsteWartung)], ["Notizen", a.notizen],
         ]));
+        for (const p of sRoh.protokolle.filter((x) => x.anlageId === aRoh.id)) await protokollDatei(path.join(aOrdner, DEFINITIONEN[p.typ].ordner), p);
+        if (aRoh.logbuch.length) {
+          await writeFile(path.join(aOrdner, "Logbuch", "Logbuch.pdf"), await logbuchPdf({ ...aRoh, standort: { ...sRoh, kunde: k } }, aRoh.logbuch));
+          anzahlPdf++;
+        }
         anzahlAnlagen++;
       }
     }
   }
   await writeFile(path.join(ziel, "LIESMICH.txt"),
     `Backup OZ Kälte CRM vom ${new Date().toLocaleString("de-DE", { timeZone: "Europe/Berlin" })}\n` +
-    `${kunden.length} Kunden, ${anzahlAnlagen} Anlagen.\n\n` +
+    `${kunden.length} Kunden, ${anzahlAnlagen} Anlagen, ${anzahlPdf} PDF-Dokumente.\n\n` +
     `Ordner "Kunden": lesbare Stammdaten je Kunde / Standort / Anlage.\n` +
     `Ordner "Datenbank": vollständige, verschlüsselte Datenbank-Sicherung (zum Wiederherstellen).\n`);
   await db.$disconnect();
-  console.log(`✓ Ordnerstruktur erstellt: ${kunden.length} Kunden, ${anzahlAnlagen} Anlagen → ${ziel}`);
+  console.log(`✓ Ordnerstruktur erstellt: ${kunden.length} Kunden, ${anzahlAnlagen} Anlagen, ${anzahlPdf} PDFs → ${ziel}`);
 }
 
 if (process.argv[1]?.includes("export-ordner")) {

@@ -9,7 +9,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/", text: "Übersicht", icon: "▦" },
     { href: "/kunden", text: "Kunden", icon: "👥" },
     { href: "/anlagen", text: "Anlagen", icon: "❄" },
-    ...(b.rolle === "ADMIN" ? [{ href: "/benutzer", text: "Benutzer", icon: "🔑" }] : []),
+    { href: "/protokolle", text: "Protokolle", icon: "📋" },
+    ...(b.rolle !== "MONTEUR" ? [{ href: "/material", text: "Material", icon: "🧰", nurDesktop: true }] : []),
+    ...(b.rolle === "ADMIN" ? [{ href: "/benutzer", text: "Benutzer", icon: "🔑", nurDesktop: true }] : []),
     { href: "/einstellungen", text: "Konto", icon: "⚙" },
   ];
   return (
