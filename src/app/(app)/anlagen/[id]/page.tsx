@@ -31,7 +31,7 @@ export default async function AnlageDetail({ params }: { params: Promise<{ id: s
   const heute = datumInput(new Date());
   const letztePruefung = roh.logbuch[0];
   const nachpruefung = letztePruefung && /undicht/.test(letztePruefung.text) ? addMonate(letztePruefung.datum, 1) : null;
-  const typen: ProtokollTyp[] = [a.art === "KAELTE" ? "WARTUNG_KAELTE" : "WARTUNG_KLIMA", "DICHTHEIT", "ARBEITSBERICHT"];
+  const typen: ProtokollTyp[] = [a.art === "KAELTE" ? "WARTUNG_KAELTE" : "WARTUNG_KLIMA", "DICHTHEIT", "ARBEITSBERICHT", "INBETRIEBNAHME"];
 
   return (
     <>

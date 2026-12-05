@@ -4,15 +4,15 @@ import { db } from "@/lib/db";
 import { requireBenutzer, DARF_BEARBEITEN } from "@/lib/auth";
 import { decrypt } from "@/lib/crypto";
 import { kundenName } from "@/lib/format";
-import { KATEGORIE_TEXT, KATEGORIE_STIL, QUELLE_ICON } from "@/lib/eingang";
+import { KATEGORIE_TEXT, KATEGORIE_STIL, QUELLE_ICON, leadLesen } from "@/lib/eingang";
 import { outlookAktiv } from "@/lib/graph";
-import { eingangStatus, eingangKunde, eingangZuProjekt, eingangAlsAusgabe, eingangAntworten } from "@/lib/aktionen/eingang";
+import { eingangStatus, eingangKunde, eingangZuProjekt, eingangAlsAusgabe, eingangAntworten, leadAlsKunde } from "@/lib/aktionen/eingang";
 import { Formular, Absenden } from "@/components/formular";
 import { Zurueck } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
-export default async function Nachricht({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ fehler?: string }> }) {
+export default async function Nachricht({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ fehler?: string; kunde?: string }> }) {
   await requireBenutzer(DARF_BEARBEITEN);
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const p = await db.posteingang.findUnique({ where: { id } });
@@ -23,6 +23,7 @@ export default async function Nachricht({ params, searchParams }: { params: Prom
   ]);
   const anhaenge = (p.anhaenge as { name: string; pfad: string; typ: string }[] | null) ?? [];
   const vorschlag = decrypt(p.vorschlag);
+  const lead = leadLesen(p.lead);
   const mail = p.quelle === "EMAIL" && outlookAktiv();
   return (
     <>
@@ -35,6 +36,7 @@ export default async function Nachricht({ params, searchParams }: { params: Prom
         {p.status === "ERLEDIGT" && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-800">erledigt</span>}
       </div>
       {sp.fehler === "kunde" && <div className="mb-4 rounded-lg bg-red-50 p-3 text-red-800">Bitte zuerst einen Kunden zuordnen.</div>}
+      {sp.kunde === "neu" && <div className="mb-4 rounded-lg bg-emerald-50 p-3 text-emerald-800">Kunde angelegt. Als Nächstes: Projekt anlegen oder direkt ein Angebot schreiben.</div>}
       {sp.fehler === "anhang" && <div className="mb-4 rounded-lg bg-red-50 p-3 text-red-800">Der Anhang konnte nicht gelesen werden.</div>}
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
@@ -73,6 +75,21 @@ export default async function Nachricht({ params, searchParams }: { params: Prom
           )}
         </div>
         <aside className="space-y-4">
+          {lead && (
+            <section className="karte space-y-2 border-oz-100">
+              <h2 className="font-semibold">🌐 Kontakt aus der Webseite</h2>
+              <div className="text-sm leading-relaxed">
+                {lead.firma && <div className="font-medium">{lead.firma}</div>}
+                <div>{[lead.vorname, lead.nachname].filter(Boolean).join(" ")}</div>
+                {(lead.strasse || lead.ort) && <div className="text-slate-600">{lead.strasse}{lead.strasse && <br />}{[lead.plz, lead.ort].filter(Boolean).join(" ")}</div>}
+                {lead.telefon && <div><a href={`tel:${lead.telefon}`} className="text-oz-700 hover:underline">📞 {lead.telefon}</a></div>}
+                {lead.email && <div><a href={`mailto:${lead.email}`} className="text-oz-700 hover:underline">✉ {lead.email}</a></div>}
+                {lead.rueckrufZeit && <div className="text-slate-500">Erreichbar: {lead.rueckrufZeit}</div>}
+                {lead.anliegen && <div className="mt-1 inline-block rounded-full bg-slate-100 px-2 py-0.5 text-xs">{lead.anliegen}</div>}
+              </div>
+              {!p.kundeId && <form action={leadAlsKunde.bind(null, p.id)}><button className="btn-primaer w-full">👤 Als neuen Kunden übernehmen</button></form>}
+            </section>
+          )}
           <section className="karte space-y-3">
             <h2 className="font-semibold">Kunde</h2>
             {kunde ? <Link href={`/kunden/${kunde.id}`} className="block font-medium text-oz-700 hover:underline">{kunde.kundennummer} {kundenName(kunde)}</Link> : <p className="text-sm text-slate-500">Noch nicht zugeordnet.</p>}

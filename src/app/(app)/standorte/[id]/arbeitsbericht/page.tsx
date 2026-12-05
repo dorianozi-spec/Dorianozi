@@ -7,7 +7,8 @@ import { protokollSpeichern } from "@/lib/aktionen/protokolle";
 import { ProtokollFormular } from "@/components/protokoll-formular";
 import { Kopf, Zurueck } from "@/components/ui";
 
-export default async function ArbeitsberichtStandort({ params }: { params: Promise<{ id: string }> }) {
+export default async function ArbeitsberichtStandort({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ projekt?: string }> }) {
+  const { projekt } = await searchParams;
   const b = await requireBenutzer();
   const { id } = await params;
   const s = await db.standort.findUnique({ where: { id }, include: { kunde: true } });
@@ -17,7 +18,7 @@ export default async function ArbeitsberichtStandort({ params }: { params: Promi
     <div className="max-w-3xl">
       <Zurueck href={`/standorte/${id}`} text={s.bezeichnung} />
       <Kopf titel="Arbeitsbericht" unter={`${kundenName(s.kunde)} · ${s.bezeichnung}`} />
-      <ProtokollFormular def={DEFINITIONEN.ARBEITSBERICHT} action={protokollSpeichern.bind(null, id, null, "ARBEITSBERICHT")} heute={datumInput(new Date())} monteurName={b.name} sachkundeNr={b.sachkundeNr} katalog={katalog} />
+      <ProtokollFormular def={DEFINITIONEN.ARBEITSBERICHT} action={protokollSpeichern.bind(null, id, null, "ARBEITSBERICHT", projekt ?? null)} heute={datumInput(new Date())} monteurName={b.name} sachkundeNr={b.sachkundeNr} katalog={katalog} />
     </div>
   );
 }

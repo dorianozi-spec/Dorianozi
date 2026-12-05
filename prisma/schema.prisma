@@ -75,6 +75,7 @@ model Kunde {
   standorte       Standort[]
   projekte        Projekt[]
   belege          Beleg[]
+  lexwareId       String? // Kontakt-ID in Lexware Office
 
   @@index([nachname])
   @@index([firma])
@@ -161,6 +162,7 @@ model Protokoll {
   zeitpunkt  DateTime  @default(now())
 
   @@index([zeitpunkt])
+  @@index([objekt, objektId])
 }
 
 enum ProtokollTyp {
@@ -168,6 +170,7 @@ enum ProtokollTyp {
   WARTUNG_KLIMA
   WARTUNG_KAELTE
   DICHTHEIT
+  INBETRIEBNAHME
 }
 
 // Ein ausgefülltes Protokoll (Arbeitsbericht, Wartung, Dichtheitsprüfung)
@@ -189,11 +192,13 @@ model Protokolleintrag {
   unterschriftKunde   String? // verschlüsselt: Bild (data:image/png)
   unterschriftMonteur String? // verschlüsselt: Bild (data:image/png)
   unterzeichner       String? // Name des Kunden, der unterschrieben hat
+  projektId           String? // Pflichtprotokoll eines Auftrags
   erstelltAm          DateTime     @default(now())
 
   @@index([anlageId])
   @@index([standortId])
   @@index([datum])
+  @@index([projektId])
 }
 
 enum LogbuchArt {
@@ -449,21 +454,50 @@ enum ProjektStatus {
 
 // Projektmappe: alles zu einem Auftrag an einem Ort
 model Projekt {
-  id           String        @id @default(cuid())
-  nummer       Int           @unique @default(autoincrement())
-  titel        String
-  kundeId      String
-  kunde        Kunde         @relation(fields: [kundeId], references: [id], onDelete: Restrict)
-  standortId   String?
-  standort     Standort?     @relation(fields: [standortId], references: [id], onDelete: SetNull)
-  status       ProjektStatus @default(ANFRAGE)
-  beschreibung String? // verschlüsselt
-  erstelltAm   DateTime      @default(now())
-  geaendertAm  DateTime      @updatedAt
-  belege       Beleg[]
-  einsaetze    Einsatz[]
-  zeiten       Zeiteintrag[]
-  ausgaben     Ausgabe[]
+  id                String           @id @default(cuid())
+  nummer            Int              @unique @default(autoincrement())
+  titel             String
+  kundeId           String
+  kunde             Kunde            @relation(fields: [kundeId], references: [id], onDelete: Restrict)
+  standortId        String?
+  standort          Standort?        @relation(fields: [standortId], references: [id], onDelete: SetNull)
+  status            ProjektStatus    @default(ANFRAGE)
+  beschreibung      String? // verschlüsselt
+  pflichtProtokolle ProtokollTyp[]   @default([]) // F-Gase-Pflichtprotokolle – Abschluss erst, wenn alle vorliegen
+  erstelltAm        DateTime         @default(now())
+  geaendertAm       DateTime         @updatedAt
+  belege            Beleg[]
+  einsaetze         Einsatz[]
+  zeiten            Zeiteintrag[]
+  ausgaben          Ausgabe[]
+  eintraege         ProjektEintrag[]
+}
+
+enum EintragArt {
+  NOTIZ
+  EMAIL
+  DATEI
+}
+
+/// Akte eines Auftrags: Notizen, angehängte E-Mails (.eml/.msg) und Dateien – mit Mitarbeiter und Zeitpunkt.
+model ProjektEintrag {
+  id         String     @id @default(cuid())
+  projektId  String
+  projekt    Projekt    @relation(fields: [projektId], references: [id], onDelete: Cascade)
+  art        EintragArt
+  benutzerId String?
+  text       String? // verschlüsselt: Notiz bzw. E-Mail-Text
+  name       String? // Dateiname
+  pfad       String? // Ablage im daten/-Ordner
+  typ        String? // MIME-Typ
+  groesse    Int?
+  betreff    String? // E-Mail
+  von        String? // E-Mail-Absender
+  an         String? // E-Mail-Empfänger
+  mailDatum  DateTime?
+  erstelltAm DateTime   @default(now())
+
+  @@index([projektId, erstelltAm])
 }
 
 enum BelegArt {
@@ -515,6 +549,7 @@ model Beleg {
   erstelltAm      DateTime        @default(now())
   geaendertAm     DateTime        @updatedAt
   positionen      BelegPosition[]
+  lexwareFileId   String? // an Lexware Office übertragen (Datei-ID)
 
   @@index([kundeId])
   @@index([art, status])
@@ -569,22 +604,23 @@ model Zeiteintrag {
 }
 
 model Ausgabe {
-  id           String    @id @default(cuid())
-  datum        DateTime
-  lieferant    String
-  rechnungsNr  String?
-  kategorie    String    @default("Material")
-  netto        Float
-  mwstSatz     Float     @default(19)
-  brutto       Float
-  bezahlt      Boolean   @default(false)
-  bezahltAm    DateTime?
-  projektId    String?
-  projekt      Projekt?  @relation(fields: [projektId], references: [id], onDelete: SetNull)
-  datei        String? // Pfad der Belegdatei (Etappe 5: KI-Erkennung)
-  notiz        String?
-  exportiertAm DateTime? // Lexware-Export
-  erstelltAm   DateTime  @default(now())
+  id            String    @id @default(cuid())
+  datum         DateTime
+  lieferant     String
+  rechnungsNr   String?
+  kategorie     String    @default("Material")
+  netto         Float
+  mwstSatz      Float     @default(19)
+  brutto        Float
+  bezahlt       Boolean   @default(false)
+  bezahltAm     DateTime?
+  projektId     String?
+  projekt       Projekt?  @relation(fields: [projektId], references: [id], onDelete: SetNull)
+  datei         String? // Pfad der Belegdatei (Etappe 5: KI-Erkennung)
+  notiz         String?
+  exportiertAm  DateTime? // Lexware-Export
+  erstelltAm    DateTime  @default(now())
+  lexwareFileId String? // an Lexware Office übertragen (Datei-ID)
 }
 
 // ───────── Etappe 5/6: Posteingang (E-Mail, WhatsApp), Telefon ─────────
@@ -594,6 +630,7 @@ enum Quelle {
   WHATSAPP
   TELEFON
   MANUELL
+  WEBSEITE
 }
 
 enum EingangStatus {
@@ -615,6 +652,7 @@ model Posteingang {
   dringend        Boolean       @default(false)
   kundeId         String?
   anhaenge        Json? // [{name, pfad, typ}]
+  lead            String? // verschlüsselt: JSON mit Kontaktdaten aus dem Webseiten-Formular
   status          EingangStatus @default(NEU)
   empfangenAm     DateTime      @default(now())
   erstelltAm      DateTime      @default(now())
@@ -627,10 +665,16 @@ enum Richtung {
   AUS
 }
 
+enum AnrufStatus {
+  NEU
+  IN_ARBEIT
+  ERLEDIGT
+}
+
 model Anruf {
-  id              String   @id @default(cuid())
-  zeit            DateTime @default(now())
-  richtung        Richtung @default(EIN)
+  id              String      @id @default(cuid())
+  zeit            DateTime    @default(now())
+  richtung        Richtung    @default(EIN)
   nummer          String?
   name            String?
   kundeId         String?
@@ -638,12 +682,19 @@ model Anruf {
   notiz           String? // verschlüsselt
   zusammenfassung String? // verschlüsselt (KI-Telefonassistent)
   transkript      String? // verschlüsselt
-  rueckruf        Boolean  @default(false)
-  erledigt        Boolean  @default(false)
-  quelle          String   @default("manuell") // manuell, sipgate, ki-agent
-  externeId       String?  @unique
+  rueckruf        Boolean     @default(false)
+  erledigt        Boolean     @default(false)
+  status          AnrufStatus @default(NEU) // Bon-Karte: Neu → In Arbeit → Erledigt
+  anliegen        String? // verschlüsselt: Kurztitel ("Kühlzelle zu warm")
+  kategorie       String? // ANFRAGE, STOERUNG, TERMIN, …
+  dringend        Boolean     @default(false)
+  kontakt         String? // verschlüsselt: JSON mit Adresse/E-Mail, die der KI-Telefonagent erfragt hat
+  bearbeiterId    String?
+  projektId       String?
+  quelle          String      @default("manuell") // manuell, sipgate, ki-agent
+  externeId       String?     @unique
   benutzerId      String?
-  erstelltAm      DateTime @default(now())
+  erstelltAm      DateTime    @default(now())
 
   @@index([zeit])
 }

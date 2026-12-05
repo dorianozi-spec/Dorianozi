@@ -17,7 +17,11 @@ export const KATEGORIE_STIL: Record<string, string> = {
   STOERUNG: "bg-red-100 text-red-800", ANFRAGE: "bg-oz-50 text-oz-700", AUFTRAG: "bg-emerald-100 text-emerald-800",
   RECHNUNG: "bg-amber-100 text-amber-800", TERMIN: "bg-violet-100 text-violet-800", WERBUNG: "bg-slate-100 text-slate-500", SONSTIGES: "bg-slate-100 text-slate-600",
 };
-export const QUELLE_ICON: Record<Quelle, string> = { EMAIL: "✉", WHATSAPP: "💬", TELEFON: "📞", MANUELL: "✎" };
+export const QUELLE_ICON: Record<Quelle, string> = { EMAIL: "✉", WHATSAPP: "💬", TELEFON: "📞", MANUELL: "✎", WEBSEITE: "🌐" };
+
+/** Kontaktdaten aus dem Anfrageformular der Webseite. */
+export type Lead = { art: "PRIVAT" | "GEWERBE"; firma?: string; vorname?: string; nachname?: string; email?: string; telefon?: string; strasse?: string; plz?: string; ort?: string; anliegen?: string; rueckrufZeit?: string; seite?: string };
+export const leadLesen = (v: string | null): Lead | null => { try { return v ? (JSON.parse(decrypt(v) ?? "null") as Lead) : null; } catch { return null; } };
 
 /** Kunde über E-Mail-Adresse oder Telefonnummer finden (Felder sind verschlüsselt → im Speicher vergleichen). */
 export async function kundeFinden(kontakt: string): Promise<string | null> {
@@ -53,7 +57,7 @@ async function einordnen(von: string, betreff: string | null, text: string): Pro
 }
 
 /** Neue Nachricht ablegen (aus allen Kanälen). */
-export async function nachrichtAblegen(n: { quelle: Quelle; externeId?: string; von: string; kontakt?: string; betreff?: string | null; text: string; empfangenAm?: Date; anhaenge?: { name: string; pfad: string; typ: string }[] }) {
+export async function nachrichtAblegen(n: { quelle: Quelle; externeId?: string; von: string; kontakt?: string; betreff?: string | null; text: string; empfangenAm?: Date; anhaenge?: { name: string; pfad: string; typ: string }[]; lead?: Lead }) {
   if (n.externeId && (await db.posteingang.findUnique({ where: { externeId: n.externeId } }))) return null;
   const e = await einordnen(n.von, n.betreff ?? null, n.text);
   let kundeId = n.kontakt ? await kundeFinden(n.kontakt) : null;
@@ -61,8 +65,8 @@ export async function nachrichtAblegen(n: { quelle: Quelle; externeId?: string; 
   return db.posteingang.create({
     data: {
       quelle: n.quelle, externeId: n.externeId, von: n.von, betreff: n.betreff ?? null, text: encrypt(n.text.slice(0, 50000)),
-      kategorie: e?.kategorie ?? null, zusammenfassung: encrypt(e?.zusammenfassung), vorschlag: encrypt(e?.antwortVorschlag), dringend: e?.dringend ?? false,
-      kundeId, anhaenge: n.anhaenge?.length ? n.anhaenge : undefined, empfangenAm: n.empfangenAm ?? new Date(),
+      kategorie: e?.kategorie ?? (n.lead ? "ANFRAGE" : null), zusammenfassung: encrypt(e?.zusammenfassung), vorschlag: encrypt(e?.antwortVorschlag), dringend: e?.dringend ?? false,
+      kundeId, anhaenge: n.anhaenge?.length ? n.anhaenge : undefined, lead: n.lead ? encrypt(JSON.stringify(n.lead)) : null, empfangenAm: n.empfangenAm ?? new Date(),
     },
   });
 }
@@ -119,4 +123,18 @@ export async function anhangAlsAusgabe(eingangId: string, index: number): Promis
   }
   const aus = await db.ausgabe.create({ data: { ...daten, datei: a.pfad } });
   return aus.id;
+}
+
+/** Neuen Kunden (und Standort "Hauptadresse", falls Adresse bekannt) aus Kontaktdaten anlegen. */
+export async function kundeAusKontakt(k: Partial<Lead> & { notiz?: string }) {
+  const kunde = await db.kunde.create({
+    data: {
+      typ: k.firma ? "GEWERBE" : "PRIVAT", firma: k.firma ?? null, vorname: k.vorname ?? null, nachname: k.nachname ?? (k.firma ? null : "Unbekannt"),
+      strasse: k.strasse ?? null, plz: k.plz ?? null, ort: k.ort ?? null,
+      email: encrypt(k.email), telefon: encrypt(k.telefon && !/^(\+?49|0)1[5-7]/.test(k.telefon.replace(/[\s/-]/g, "")) ? k.telefon : null),
+      mobil: encrypt(k.telefon && /^(\+?49|0)1[5-7]/.test(k.telefon.replace(/[\s/-]/g, "")) ? k.telefon : null), notizen: encrypt(k.notiz),
+    },
+  });
+  if (k.strasse || k.ort) await db.standort.create({ data: { kundeId: kunde.id, bezeichnung: "Hauptadresse", strasse: k.strasse ?? null, plz: k.plz ?? null, ort: k.ort ?? null } });
+  return kunde;
 }

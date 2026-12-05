@@ -3,16 +3,23 @@ import { kiAktiv, MODELL } from "@/lib/ki";
 import { outlookAktiv } from "@/lib/graph";
 import { whatsappAktiv, teamNummern } from "@/lib/whatsapp";
 import { Kopf } from "@/components/ui";
+import { db } from "@/lib/db";
+import { lexwareAktiv } from "@/lib/lexware-api";
+import { lexwareTesten, lexwareSenden, lexwareZahlungen } from "@/lib/aktionen/lexware";
+import { Formular, Absenden } from "@/components/formular";
 
 export const dynamic = "force-dynamic";
 
-type Baustein = { titel: string; icon: string; aktiv: boolean; nutzen: string; variablen: string[]; schritte: string[]; extra?: string };
+type Baustein = { titel: string; icon: string; aktiv: boolean; nutzen: string; variablen: string[]; schritte: string[]; extra?: string; knoepfe?: boolean };
 
 export default async function Integrationen() {
   await requireBenutzer(NUR_ADMIN);
   const domain = process.env.DOMAIN || "crm.oz-kaelte.de";
   const tel = (process.env.TELEFON_WEBHOOK_SECRET ?? "").length >= 16;
   const cron = (process.env.CRON_SECRET ?? "").length >= 16;
+  const offeneLex = lexwareAktiv()
+    ? { rechnungen: await db.beleg.count({ where: { art: { not: "ANGEBOT" }, status: { in: ["OFFEN", "BEZAHLT"] }, lexwareFileId: null, nummer: { not: null } } }), ausgaben: await db.ausgabe.count({ where: { lexwareFileId: null, datei: { not: null } } }) }
+    : { rechnungen: 0, ausgaben: 0 };
   const bausteine: Baustein[] = [
     {
       titel: "KI (Claude von Anthropic)", icon: "✨", aktiv: kiAktiv(),
@@ -36,17 +43,25 @@ export default async function Integrationen() {
       extra: whatsappAktiv() ? `${teamNummern().length} Team-Nummer(n) freigeschaltet.` : undefined,
     },
     {
-      titel: "Telefon & KI-Telefonassistent", icon: "📞", aktiv: tel,
-      nutzen: "Verpasste Anrufe erscheinen automatisch als Rückruf, ein KI-Telefonassistent kann Gespräche annehmen und die Zusammenfassung schicken.",
+      titel: "Eigene Rufnummer mit KI-Telefonagent", icon: "📞", aktiv: tel,
+      nutzen: "Ein KI-Agent nimmt Anrufe an, fragt Name, Adresse und Anliegen ab – jeder Anruf erscheint als Bon-Karte unter „Anrufe“ (Neu → In Arbeit → Erledigt).",
       variablen: ["TELEFON_WEBHOOK_SECRET"],
-      schritte: ["Telefonanbieter mit Webhook-Funktion wählen, z. B. sipgate team (Push-API).", "Ein langes Zufallswort als TELEFON_WEBHOOK_SECRET in die .env eintragen.", `Im Anbieter als Webhook eintragen: https://${domain}/api/telefon/<TELEFON_WEBHOOK_SECRET>`, "Für einen KI-Telefonassistenten (z. B. ein Voice-Agent-Dienst mit EU-Servern) dieselbe URL als „Webhook nach Gesprächsende“ eintragen."],
+      schritte: ["Telefonagent-Dienst wählen: deutsche Stimme, EU-Server, AVV, „Webhook nach Gesprächsende“ (z. B. zeeg oder fonio).", "Gesprächsleitfaden hinterlegen (Vorschlag in docs/INTEGRATIONEN.md).", "Ein langes Zufallswort als TELEFON_WEBHOOK_SECRET in die .env eintragen.", `Im Dienst als Webhook eintragen: https://${domain}/api/telefon/<TELEFON_WEBHOOK_SECRET>`, "Ohne KI-Agent: sipgate team mit derselben URL → verpasste Anrufe werden automatisch zu Bons."],
     },
     {
-      titel: "Lexware Office", icon: "📒", aktiv: true,
-      nutzen: "Monatlicher Export: alle Rechnungen als Dateien in beschrifteten Ordnern + Belegliste.",
+      titel: "Anfragen von der Webseite (Leads)", icon: "🌐", aktiv: true,
+      nutzen: "Das Kontaktformular landet im Posteingang unter „Leads“ – mit einem Klick als Kunde übernehmen.",
       variablen: [],
-      schritte: ["Finanzen → Ausgaben → „Export für Lexware“ klicken.", "ZIP entpacken, in Lexware Office unter „Belege hochladen“ hineinziehen."],
-      extra: "Läuft ohne Einrichtung.",
+      schritte: [],
+      extra: `Auf der Webseite einen Knopf „Anfrage stellen“ auf https://${domain}/anfrage verlinken – oder ein vorhandenes Formular an https://${domain}/api/lead senden lassen.`,
+    },
+    {
+      titel: "Lexware Office", icon: "📒", aktiv: lexwareAktiv(),
+      nutzen: "Kunden, fertige Rechnungen und Eingangsbelege automatisch an Lexware Office senden; bezahlte Rechnungen kommen als „bezahlt“ zurück. Ohne Schlüssel: monatlicher ZIP-Export unter Finanzen → Ausgaben.",
+      variablen: ["LEXWARE_API_KEY"],
+      schritte: ["In Lexware Office anmelden → Einstellungen → Erweiterungen → „Public API“.", "Neuen API-Schlüssel erzeugen und kopieren (nur einmal sichtbar).", "Als LEXWARE_API_KEY in die .env eintragen und neu starten.", "Hier „Verbindung testen“ klicken."],
+      extra: lexwareAktiv() ? `${offeneLex.rechnungen} Rechnungen und ${offeneLex.ausgaben} Eingangsbelege noch nicht übertragen.` : undefined,
+      knoepfe: lexwareAktiv(),
     },
   ];
   return (
@@ -65,6 +80,13 @@ export default async function Integrationen() {
             </div>
             <p className="mb-3 text-sm text-slate-600">{x.nutzen}</p>
             {x.extra && <p className="mb-3 text-sm text-oz-700">{x.extra}</p>}
+            {x.knoepfe && (
+              <div className="mb-3 flex flex-wrap gap-2">
+                <Formular action={lexwareTesten} className="contents"><Absenden className="btn-zweit text-sm">Verbindung testen</Absenden></Formular>
+                <Formular action={lexwareSenden} className="contents"><Absenden className="btn-primaer text-sm">Jetzt übertragen</Absenden></Formular>
+                <Formular action={lexwareZahlungen} className="contents"><Absenden className="btn-zweit text-sm">Zahlungen abgleichen</Absenden></Formular>
+              </div>
+            )}
             {!x.aktiv && (
               <>
                 <ol className="mb-3 list-decimal space-y-1 pl-5 text-sm">{x.schritte.map((s) => <li key={s}>{s}</li>)}</ol>

@@ -18,19 +18,20 @@ const zeit = (d: Date) => d.toLocaleString("de-DE", { timeZone: "Europe/Berlin",
 export default async function Posteingang({ searchParams }: { searchParams: Promise<{ alle?: string; quelle?: string }> }) {
   const b = await requireBenutzer(DARF_BEARBEITEN);
   const sp = await searchParams;
-  const quelle = ["EMAIL", "WHATSAPP", "TELEFON", "MANUELL"].includes(sp.quelle ?? "") ? (sp.quelle as Quelle) : undefined;
+  const quelle = ["EMAIL", "WHATSAPP", "TELEFON", "MANUELL", "WEBSEITE"].includes(sp.quelle ?? "") ? (sp.quelle as Quelle) : undefined;
   const liste = await db.posteingang.findMany({
     where: { ...(sp.alle ? {} : { status: "NEU" }), ...(quelle ? { quelle } : {}), ...(sp.alle ? {} : { OR: [{ kategorie: null }, { kategorie: { not: "WERBUNG" } }] }) },
     orderBy: [{ dringend: "desc" }, { empfangenAm: "desc" }],
     take: 200,
   });
+  const leadsNeu = await db.posteingang.count({ where: { quelle: "WEBSEITE", status: "NEU" } });
   const kunden = await db.kunde.findMany({ where: { id: { in: liste.map((p) => p.kundeId).filter((x): x is string => !!x) } } });
   const kName = new Map(kunden.map((k) => [k.id, kundenName(k)]));
   const outlook = outlookAktiv();
   const tab = (href: string, t: string, aktiv: boolean) => <Link href={href} className={`rounded-full px-3 py-1 text-sm ${aktiv ? "bg-oz-600 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>{t}</Link>;
   return (
     <>
-      <Kopf titel="Posteingang" unter={<>E-Mails, WhatsApp und Telefonnotizen an einem Ort{kiAktiv() ? " – von der KI vorsortiert" : ""}.</>}>
+      <Kopf titel="Posteingang" unter={<>Webseiten-Anfragen, E-Mails, WhatsApp und Telefonnotizen an einem Ort{kiAktiv() ? " – von der KI vorsortiert" : ""}.</>}>
         {outlook && (
           <Formular action={postAbrufen} className="flex flex-wrap items-center gap-2">
             <Absenden className="btn-primaer">✉ E-Mails abrufen</Absenden>
@@ -40,8 +41,14 @@ export default async function Posteingang({ searchParams }: { searchParams: Prom
       {!outlook && b.rolle === "ADMIN" && (
         <div className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Outlook ist noch nicht verbunden. <Link href="/integrationen" className="font-medium underline">Integrationen ansehen →</Link></div>
       )}
+      {quelle === "WEBSEITE" && (
+        <div className="mb-4 rounded-lg bg-oz-50 p-3 text-sm text-oz-900">
+          Anfragen aus dem Formular Ihrer Webseite. Auf der Webseite einfach einen Knopf „Anfrage stellen“ auf <a href="/anfrage" target="_blank" className="font-medium underline">{process.env.DOMAIN ? `https://${process.env.DOMAIN}` : ""}/anfrage</a> verlinken – oder das vorhandene Formular an <code className="rounded bg-white px-1">/api/lead</code> senden lassen.
+        </div>
+      )}
       <div className="mb-4 flex flex-wrap gap-2">
         {tab("/posteingang", "Offen", !sp.alle && !quelle)}
+        {tab("/posteingang?quelle=WEBSEITE", `🌐 Leads${leadsNeu ? ` (${leadsNeu})` : ""}`, quelle === "WEBSEITE")}
         {tab("/posteingang?quelle=EMAIL", "✉ E-Mail", quelle === "EMAIL")}
         {tab("/posteingang?quelle=WHATSAPP", "💬 WhatsApp", quelle === "WHATSAPP")}
         {tab("/posteingang?quelle=TELEFON", "📞 Telefon", quelle === "TELEFON")}

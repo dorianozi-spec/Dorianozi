@@ -17,7 +17,7 @@ function bild(fd: FormData, name: string): string | null {
   return v;
 }
 
-export async function protokollSpeichern(standortId: string, anlageId: string | null, typ: ProtokollTyp, _: FormZustand, fd: FormData): Promise<FormZustand> {
+export async function protokollSpeichern(standortId: string, anlageId: string | null, typ: ProtokollTyp, projektId: string | null, _: FormZustand, fd: FormData): Promise<FormZustand> {
   const b = await requireBenutzer();
   const def = DEFINITIONEN[typ];
   if (!def) return { fehler: "Unbekannter Protokolltyp." };
@@ -53,6 +53,7 @@ export async function protokollSpeichern(standortId: string, anlageId: string | 
         unterschriftKunde: encrypt(bild(fd, "unterschriftKunde")),
         unterschriftMonteur: encrypt(unterschriftMonteur),
         unterzeichner: text(fd, "unterzeichner"),
+        projektId,
       },
     });
 
@@ -61,6 +62,7 @@ export async function protokollSpeichern(standortId: string, anlageId: string | 
       const basis = { anlageId: anlage.id, datum: am, protokollNr: p.nummer, kaeltemittel: anlage.kaeltemittel, ...person };
       if (dicht) eintraege.push({ ...basis, art: "PRUEFUNG", text: `Dichtheitsprüfung: ${dicht}${daten.methode ? ` (${daten.methode})` : ""}${daten.leckstelle ? ` – Leckstelle: ${daten.leckstelle}` : ""}` });
       if (typ === "WARTUNG_KLIMA" || typ === "WARTUNG_KAELTE") eintraege.push({ ...basis, art: "WARTUNG", text: `Wartung durchgeführt – ${ergebnis}` });
+      if (typ === "INBETRIEBNAHME") eintraege.push({ ...basis, art: "SONSTIGES", mengeKg: typeof daten.gesamtfuellungKg === "number" ? daten.gesamtfuellungKg : null, text: `Inbetriebnahme – ${ergebnis}${daten.pruefdruck ? `, Druckprüfung ${daten.pruefdruck} bar` : ""}${daten.endvakuum ? `, Vakuum ${daten.endvakuum} mbar` : ""}` });
       if (typeof daten.nachgefuelltKg === "number" && daten.nachgefuelltKg > 0)
         eintraege.push({ ...basis, art: "NACHFUELLUNG", mengeKg: daten.nachgefuelltKg, text: "Kältemittel nachgefüllt" });
       if (typeof daten.zurueckgewonnenKg === "number" && daten.zurueckgewonnenKg > 0)
@@ -71,6 +73,10 @@ export async function protokollSpeichern(standortId: string, anlageId: string | 
       const update: Prisma.AnlageUpdateInput = {};
       if (dicht && (!anlage.letzteDichtheitspruefung || anlage.letzteDichtheitspruefung < am)) update.letzteDichtheitspruefung = am;
       if ((typ === "WARTUNG_KLIMA" || typ === "WARTUNG_KAELTE") && (!anlage.letzteWartung || anlage.letzteWartung < am)) update.letzteWartung = am;
+      if (typ === "INBETRIEBNAHME") {
+        if (!anlage.inbetriebnahme) update.inbetriebnahme = am;
+        if (typeof daten.gesamtfuellungKg === "number" && daten.gesamtfuellungKg > 0) update.fuellmengeKg = daten.gesamtfuellungKg;
+      }
       if (Object.keys(update).length) await tx.anlage.update({ where: { id: anlage.id }, data: update });
     }
     return p;
@@ -78,6 +84,7 @@ export async function protokollSpeichern(standortId: string, anlageId: string | 
 
   await protokoll(b.id, "erstellt", "Protokoll", neu.id, `${def.kurz} Nr. ${neu.nummer}`);
   revalidatePath("/");
+  if (projektId) revalidatePath(`/projekte/${projektId}`);
   redirect(`/protokolle/${neu.id}?neu=1`);
 }
 

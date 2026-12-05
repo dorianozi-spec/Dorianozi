@@ -2,6 +2,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
+import { kundeAusKontakt } from "@/lib/eingang";
 import { requireBenutzer, DARF_BEARBEITEN, NUR_ADMIN } from "@/lib/auth";
 import { datum, text, zahl } from "@/lib/formdaten";
 import { protokoll } from "@/lib/protokoll";
@@ -19,6 +20,25 @@ const ARTEN: BelegArt[] = ["ANGEBOT", "RECHNUNG", "ABSCHLAG", "SCHLUSS"];
 const abzugFuer = abzugNetto;
 
 /** Neuer Entwurf. Aus einer Vorlage (Angebot) werden Positionen übernommen. */
+/** Neuer Kunde direkt aus dem Angebots-/Rechnungsformular. Gleicher Name + PLZ (oder E-Mail) → bestehenden Kunden nehmen. */
+async function kundeAusFormular(fd: FormData, benutzerId: string): Promise<string | null> {
+  const g = (k: string) => text(fd, `neu_${k}`) ?? undefined;
+  const typ = g("typ") === "GEWERBE" ? "GEWERBE" : "PRIVAT";
+  const firma = typ === "GEWERBE" ? g("firma") : undefined;
+  const nachname = g("nachname");
+  if (!firma && !nachname) return null;
+  const vorhanden = await db.kunde.findFirst({
+    where: { ...(firma ? { firma: { equals: firma, mode: "insensitive" as const } } : { nachname: { equals: nachname, mode: "insensitive" as const }, vorname: g("vorname") ? { equals: g("vorname"), mode: "insensitive" as const } : undefined }), ...(g("plz") ? { plz: g("plz") } : {}) },
+  });
+  if (vorhanden && g("plz")) return vorhanden.id;
+  const k = await kundeAusKontakt({ art: typ, firma, vorname: g("vorname"), nachname, strasse: g("strasse"), plz: g("plz"), ort: g("ort"), email: g("email"), telefon: g("telefon") });
+  const anrede = g("anrede");
+  if (anrede) await db.kunde.update({ where: { id: k.id }, data: { anrede } });
+  if (typ === "GEWERBE" && !nachname) await db.kunde.update({ where: { id: k.id }, data: { nachname: null } });
+  await protokoll(benutzerId, "angelegt (aus Angebot/Rechnung)", "Kunde", k.id, `Kd-Nr. ${k.kundennummer}`);
+  return k.id;
+}
+
 export async function belegNeu(fd: FormData) {
   const b = await requireBenutzer(DARF_BEARBEITEN);
   const art = String(fd.get("art")) as BelegArt;
@@ -26,7 +46,8 @@ export async function belegNeu(fd: FormData) {
   const protokollId = text(fd, "protokollId");
   const prot = protokollId ? await ladeProtokoll(protokollId) : null;
   const vorlage = vorlageId ? await db.beleg.findUnique({ where: { id: vorlageId }, include: { positionen: { orderBy: { reihenfolge: "asc" } } } }) : null;
-  const kundeId = vorlage?.kundeId ?? prot?.standort.kundeId ?? text(fd, "kundeId");
+  let kundeId = vorlage?.kundeId ?? prot?.standort.kundeId ?? text(fd, "kundeId");
+  if (!kundeId && fd.get("neuerKunde") === "1") kundeId = await kundeAusFormular(fd, b.id);
   if (!ARTEN.includes(art) || !kundeId) redirect("/belege?fehler=kunde");
   const firma = await firmendaten();
   const heute = new Date();

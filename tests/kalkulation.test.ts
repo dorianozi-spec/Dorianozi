@@ -3,11 +3,19 @@ import { stundensatz, belegSummen, auswertung, positionenAusProtokoll, STUNDENSA
 
 describe("Stundensatz", () => {
   it("rechnet Lohn + Gemeinkosten + Gewinn", () => {
-    const r = stundensatz({ ...STUNDENSATZ_STANDARD, lohnStunde: 20, lohnnebenkostenProzent: 100, monteure: 1, produktiveStundenJahr: 1000, miete: 10000, fahrzeuge: 0, versicherungen: 0, buero: 0, werkzeug: 0, unternehmerlohn: 0, sonstiges: 0, wagnisGewinnProzent: 10 });
-    expect(r.lohnkosten).toBe(40);
+    // 40 h × 52 = 2080 bezahlt; 0 Ausfall; 50 % produktiv → 1040 h; Jahreslohn 20 × 2080 = 41.600 + 25 % AG = 52.000
+    const r = stundensatz({ ...STUNDENSATZ_STANDARD, lohnStunde: 20, wochenstunden: 40, urlaubstage: 0, feiertage: 0, krankheitstage: 0, produktivquote: 50, sonderzahlungenProzent: 0, svAgProzent: 20, bgProzent: 3, umlagenProzent: 2, monteure: 1, miete: 10400, fahrzeuge: 0, versicherungen: 0, buero: 0, werkzeug: 0, unternehmerlohn: 0, sonstiges: 0, wagnisGewinnProzent: 10 });
+    expect(r.produktiveStunden).toBe(1040);
+    expect(r.lohnkosten).toBe(50);
+    expect(r.lohnnebenkostenProzent).toBe(150);
     expect(r.gemeinkosten).toBe(10);
-    expect(r.selbstkosten).toBe(50);
-    expect(r.verrechnungssatz).toBe(55);
+    expect(r.selbstkosten).toBe(60);
+    expect(r.verrechnungssatz).toBe(66);
+  });
+  it("Urlaub, Feiertage und Krankheit verringern die verkaufbaren Stunden", () => {
+    const r = stundensatz({ ...STUNDENSATZ_STANDARD, wochenstunden: 40, urlaubstage: 30, feiertage: 10, krankheitstage: 10, produktivquote: 100 });
+    expect(r.ausfallStunden).toBe(400);
+    expect(r.produktiveStunden).toBe(1680);
   });
 });
 
