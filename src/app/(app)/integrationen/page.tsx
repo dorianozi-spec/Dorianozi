@@ -36,10 +36,17 @@ export default async function Integrationen() {
       extra: whatsappAktiv() ? `${teamNummern().length} Team-Nummer(n) freigeschaltet.` : undefined,
     },
     {
-      titel: "Telefon & KI-Telefonassistent", icon: "📞", aktiv: tel,
-      nutzen: "Verpasste Anrufe erscheinen automatisch als Rückruf, ein KI-Telefonassistent kann Gespräche annehmen und die Zusammenfassung schicken.",
+      titel: "Eigene Rufnummer mit KI-Telefonagent", icon: "📞", aktiv: tel,
+      nutzen: "Ein KI-Agent nimmt Anrufe an, fragt Name, Adresse und Anliegen ab – jeder Anruf erscheint als Bon-Karte unter „Anrufe“ (Neu → In Arbeit → Erledigt).",
       variablen: ["TELEFON_WEBHOOK_SECRET"],
-      schritte: ["Telefonanbieter mit Webhook-Funktion wählen, z. B. sipgate team (Push-API).", "Ein langes Zufallswort als TELEFON_WEBHOOK_SECRET in die .env eintragen.", `Im Anbieter als Webhook eintragen: https://${domain}/api/telefon/<TELEFON_WEBHOOK_SECRET>`, "Für einen KI-Telefonassistenten (z. B. ein Voice-Agent-Dienst mit EU-Servern) dieselbe URL als „Webhook nach Gesprächsende“ eintragen."],
+      schritte: ["Telefonagent-Dienst wählen: deutsche Stimme, EU-Server, AVV, „Webhook nach Gesprächsende“ (z. B. zeeg oder fonio).", "Gesprächsleitfaden hinterlegen (Vorschlag in docs/INTEGRATIONEN.md).", "Ein langes Zufallswort als TELEFON_WEBHOOK_SECRET in die .env eintragen.", `Im Dienst als Webhook eintragen: https://${domain}/api/telefon/<TELEFON_WEBHOOK_SECRET>`, "Ohne KI-Agent: sipgate team mit derselben URL → verpasste Anrufe werden automatisch zu Bons."],
+    },
+    {
+      titel: "Anfragen von der Webseite (Leads)", icon: "🌐", aktiv: true,
+      nutzen: "Das Kontaktformular landet im Posteingang unter „Leads“ – mit einem Klick als Kunde übernehmen.",
+      variablen: [],
+      schritte: [],
+      extra: `Auf der Webseite einen Knopf „Anfrage stellen“ auf https://${domain}/anfrage verlinken – oder ein vorhandenes Formular an https://${domain}/api/lead senden lassen.`,
     },
     {
       titel: "Lexware Office", icon: "📒", aktiv: true,

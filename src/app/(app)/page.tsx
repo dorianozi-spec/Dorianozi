@@ -31,7 +31,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     db.mitarbeiter.findMany({ where: { aktiv: true }, select: { id: true, vorname: true, nachname: true, geburtstag: true, probezeitBis: true } }),
   ]);
   const [rueckrufe, postNeu, postDringend] = await Promise.all([
-    db.anruf.count({ where: { rueckruf: true, erledigt: false, ...(b.rolle === "MONTEUR" ? { benutzerId: b.id } : {}) } }),
+    db.anruf.count({ where: { status: "NEU", ...(b.rolle === "MONTEUR" ? { benutzerId: b.id } : {}) } }),
     b.rolle === "MONTEUR" ? 0 : db.posteingang.count({ where: { status: "NEU", OR: [{ kategorie: null }, { kategorie: { not: "WERBUNG" } }] } }),
     b.rolle === "MONTEUR" ? 0 : db.posteingang.count({ where: { status: "NEU", dringend: true } }),
   ]);
@@ -86,7 +86,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <div className="mb-6 flex flex-wrap gap-2">
           {postDringend > 0 && <Link href="/posteingang" className="rounded-full bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700">⚠ {postDringend} dringende Nachricht{postDringend > 1 ? "en" : ""}</Link>}
           {postNeu > 0 && <Link href="/posteingang" className="rounded-full bg-oz-50 px-4 py-2 text-sm font-medium text-oz-700 ring-1 ring-oz-100 hover:bg-oz-100">📥 {postNeu} neu im Posteingang</Link>}
-          {rueckrufe > 0 && <Link href="/anrufe" className="rounded-full bg-amber-50 px-4 py-2 text-sm font-medium text-amber-900 ring-1 ring-amber-200 hover:bg-amber-100">📞 {rueckrufe} Rückruf{rueckrufe > 1 ? "e" : ""} offen</Link>}
+          {rueckrufe > 0 && <Link href="/anrufe" className="rounded-full bg-amber-50 px-4 py-2 text-sm font-medium text-amber-900 ring-1 ring-amber-200 hover:bg-amber-100">📞 {rueckrufe} neue{rueckrufe > 1 ? "" : "r"} Anruf{rueckrufe > 1 ? "e" : ""}</Link>}
         </div>
       )}
 

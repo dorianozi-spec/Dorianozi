@@ -5,8 +5,10 @@
 //   • JSON von einem KI-Telefonassistenten (z. B. nach Gesprächsende):
 //     { "id": "...", "nummer": "+49...", "name": "...", "richtung": "ein", "dauerSek": 95,
 //       "zusammenfassung": "...", "transkript": "...", "rueckruf": true }
-//     (englische Feldnamen from/summary/transcript/callback/duration gehen auch)
-import { NextResponse } from "next/server";
+//     optional: "anliegen", "dringend", "email", "strasse", "plz", "ort", "firma"
+//     (englische Feldnamen from/summary/transcript/callback/duration/urgent/street/zip/city/company gehen auch)
+import { NextResponse, after } from "next/server";
+import { anrufEinordnen } from "@/lib/anrufe";
 import { timingSafeEqual } from "node:crypto";
 import { db } from "@/lib/db";
 import { encrypt } from "@/lib/crypto";
@@ -40,7 +42,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ geheim:
       const a = await db.anruf.findUnique({ where: { externeId: `sipgate:${callId}` } });
       if (a) {
         const angenommen = f.get("cause") === "normalClearing" && a.richtung === "EIN";
-        await db.anruf.update({ where: { id: a.id }, data: { dauerSek: Math.round((Date.now() - a.zeit.getTime()) / 1000), rueckruf: a.richtung === "EIN" && !angenommen } });
+        await db.anruf.update({ where: { id: a.id }, data: { dauerSek: Math.round((Date.now() - a.zeit.getTime()) / 1000), rueckruf: a.richtung === "EIN" && !angenommen, ...(a.richtung === "AUS" || angenommen ? { status: "ERLEDIGT" as const, erledigt: true } : { anliegen: encrypt("Verpasster Anruf – bitte zurückrufen") }) } });
       }
     }
     return new NextResponse("", { status: 200 });
@@ -59,7 +61,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ geheim:
     zusammenfassung: encrypt(t(j.zusammenfassung) ?? t(j.summary)),
     transkript: encrypt((t(j.transkript) ?? t(j.transcript))?.slice(0, 100000)),
     rueckruf: Boolean(j.rueckruf ?? j.callback ?? true),
+    anliegen: encrypt((t(j.anliegen) ?? t(j.betreff) ?? t(j.title))?.slice(0, 120)),
+    dringend: Boolean(j.dringend ?? j.urgent ?? false),
+    kontakt: encrypt(JSON.stringify({ email: t(j.email), strasse: t(j.strasse) ?? t(j.street), plz: t(j.plz) ?? t(j.zip), ort: t(j.ort) ?? t(j.city), firma: t(j.firma) ?? t(j.company) })),
   };
   const a = id ? await db.anruf.upsert({ where: { externeId: `agent:${id}` }, create: { ...daten, externeId: `agent:${id}` }, update: daten }) : await db.anruf.create({ data: daten });
+  after(() => anrufEinordnen(a.id));
   return NextResponse.json({ ok: true, id: a.id });
 }

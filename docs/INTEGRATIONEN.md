@@ -88,23 +88,59 @@ kann sie nichts. Nachrichten von Kunden landen im Posteingang (optional mit auto
    - Verify-Token: dasselbe Wort wie `WHATSAPP_VERIFY_TOKEN`
    - Webhook-Feld **messages** abonnieren.
 
-## 4. Telefon & KI-Telefonassistent
+## 4. Eigene Rufnummer mit KI-Telefonagent → Anrufe als Bon-Karten
 
-Wofür: Verpasste Anrufe erscheinen automatisch als offener **Rückruf** (Übersicht + Anrufe).
-Ein KI-Telefonassistent kann Anrufe annehmen und nach dem Gespräch Zusammenfassung und Protokoll
-schicken. Telefonnotizen können auch ohne Anbieter im CRM von Hand erfasst werden.
+So funktioniert es: Kunden rufen eine eigene Nummer an (z. B. Ihre Service-Nummer). Ein KI-Telefonagent
+nimmt ab, führt ein kurzes Gespräch (Name, Adresse, Anliegen, wie dringend, Rückrufzeit) und schickt
+nach dem Auflegen **Zusammenfassung + Gesprächsprotokoll** an das CRM. Dort erscheint jeder Anruf als
+**Bon-Karte** unter **Anrufe** – Spalten *Neu → In Arbeit → Erledigt*, Störungen rot markiert.
+Auf der Karte: übernehmen, Kunde anlegen, Projekt/Angebot, Einsatz planen, erledigt.
 
-1. Zufallswort erzeugen: `openssl rand -hex 24` → in die `.env` als `TELEFON_WEBHOOK_SECRET="…"`.
-2. Webhook-Adresse: `https://crm.oz-kaelte.de/api/telefon/<TELEFON_WEBHOOK_SECRET>`
-3. **sipgate team**: Einstellungen → Webhooks → URL für eingehende **und** ausgehende Anrufe eintragen.
-4. **KI-Telefonassistent** (Dienst mit EU-Servern und AV-Vertrag wählen): als „Webhook nach Gesprächsende“
-   dieselbe URL eintragen. Erwartetes Format (JSON):
+**Schritt 1 – Telefonagent-Dienst wählen.** Wichtig bei der Auswahl:
+- deutsche Stimme, Server in der EU, Auftragsverarbeitungsvertrag (AVV) möglich
+- eigene deutsche Rufnummer oder Weiterleitung von Ihrer bestehenden Nummer
+- **„Webhook nach Gesprächsende“** (sendet die Anrufdaten an eine Internetadresse)
+- Beispiele für den deutschsprachigen Markt: zeeg, fonio (Funktionen und Preise vorher prüfen)
+
+**Schritt 2 – Gesprächsleitfaden im Dienst hinterlegen** (Vorschlag):
+> „OZ Kälte & Klimatechnik, guten Tag, hier ist der digitale Assistent. Worum geht es?“
+> Erfragen: Name, Firma (falls gewerblich), Adresse der Anlage, Rückrufnummer, Anliegen,
+> bei Kälte-/Kühlzellen-Ausfall: Temperatur und ob Ware gefährdet ist → als dringend markieren.
+> Keine Preise oder festen Termine zusagen – „Wir rufen Sie schnellstmöglich zurück.“
+
+**Schritt 3 – Verbindung zum CRM:**
+1. Zufallswort erzeugen: `openssl rand -hex 24` → in die `.env` als `TELEFON_WEBHOOK_SECRET="…"` → `docker compose up -d`.
+2. Im Telefon-Dienst als Webhook eintragen: `https://crm.oz-kaelte.de/api/telefon/<TELEFON_WEBHOOK_SECRET>`
+3. Die Felder so zuordnen (JSON); andere/englische Namen werden teils auch erkannt:
    ```json
    { "id": "abc123", "nummer": "+4917612345678", "name": "Herr Meier",
-     "dauerSek": 95, "zusammenfassung": "Kühlzelle fällt aus, bittet um Rückruf",
-     "transkript": "…", "rueckruf": true }
+     "firma": "Metzgerei Meier", "strasse": "Hauptstr. 5", "plz": "80331", "ort": "München",
+     "email": "meier@example.de", "anliegen": "Kühlzelle zu warm",
+     "dringend": true, "dauerSek": 95,
+     "zusammenfassung": "Kühlzelle zeigt +9 °C, Ware gefährdet. Bittet um Techniker heute.",
+     "transkript": "…" }
    ```
-   (`from`, `summary`, `transcript`, `duration`, `callback` werden auch verstanden.)
+   Fehlt etwas (z. B. Kategorie oder „dringend“), ergänzt die Claude-KI es automatisch, wenn der
+   `ANTHROPIC_API_KEY` eingetragen ist.
+
+**Ohne KI-Agent:** Mit **sipgate team** (Einstellungen → Webhooks, gleiche URL) erscheint jeder
+verpasste Anruf automatisch als Bon „bitte zurückrufen“. Telefonnotizen kann man auch von Hand anlegen.
+
+## 4b. Anfragen von der Webseite (Leads)
+
+Anfragen aus dem Kontaktformular landen im **Posteingang → 🌐 Leads**. Dort mit einem Klick
+„Als neuen Kunden übernehmen“ → Projekt oder Angebot.
+
+- **Einfachster Weg:** Auf der Webseite einen Knopf „Anfrage stellen“ auf
+  `https://crm.oz-kaelte.de/anfrage` verlinken – fertiges Formular im OZ-Design, mit Spamschutz.
+  Mit `?anliegen=Wärmepumpe` ist das Anliegen schon vorausgewählt.
+- **Vorhandenes Formular der Webseite** (z. B. IONOS-Baukasten, WordPress): Ziel-Adresse
+  `https://crm.oz-kaelte.de/api/lead`, Methode POST. Verstandene Feldnamen: `vorname`, `nachname`
+  (oder `name`), `firma`, `email`, `telefon`, `strasse`, `plz`, `ort`, `anliegen`, `nachricht`.
+  Optional `_weiter` = Danke-Seite auf Ihrer Webseite. In `LEAD_WEBSEITEN` stehen die Webseiten,
+  die per JavaScript senden dürfen.
+- Hinweis Datenschutz: Das Formular in die Datenschutzerklärung der Webseite aufnehmen
+  (Zweck: Bearbeitung der Anfrage; Speicherort: eigener Server bei Hetzner in Deutschland).
 
 ## 5. Lexware Office
 

@@ -25,3 +25,20 @@ body { @apply bg-slate-50 text-slate-900 antialiased; }
   .tabelle th { @apply border-b border-slate-200 px-3 py-2 font-medium text-slate-500; }
   .tabelle td { @apply border-b border-slate-100 px-3 py-3; }
 }
+
+/* Bon-Karte (Anrufe): wie ein Küchenbon mit gezackter Abrisskante */
+.bon {
+  position: relative;
+  background: #fff;
+  border-radius: 6px 6px 0 0;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.08), 0 4px 12px rgb(15 23 42 / 0.05);
+  margin-bottom: 10px;
+}
+.bon::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: -8px; height: 8px;
+  background: linear-gradient(-45deg, transparent 6px, #fff 0) 0 0 / 12px 8px repeat-x, linear-gradient(45deg, transparent 6px, #fff 0) 0 0 / 12px 8px repeat-x;
+  filter: drop-shadow(0 2px 1px rgb(15 23 42 / 0.06));
+}
+.bon-dringend { box-shadow: inset 4px 0 0 #dc2626, 0 1px 2px rgb(15 23 42 / 0.08), 0 4px 12px rgb(15 23 42 / 0.05); }

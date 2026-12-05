@@ -6,9 +6,11 @@ import { requireBenutzer, DARF_BEARBEITEN } from "@/lib/auth";
 import { encrypt, decrypt } from "@/lib/crypto";
 import { text } from "@/lib/formdaten";
 import { protokoll } from "@/lib/protokoll";
-import { mailsAbrufen, anhangAlsAusgabe, kundeFinden, nachrichtAblegen } from "@/lib/eingang";
+import { mailsAbrufen, anhangAlsAusgabe, kundeFinden, nachrichtAblegen, leadLesen, kundeAusKontakt } from "@/lib/eingang";
 import { mailSenden, outlookAktiv } from "@/lib/graph";
 import type { FormZustand } from "@/components/formular";
+import type { AnrufStatus } from "@prisma/client";
+import { kontaktLesen } from "@/lib/anrufe";
 
 // ───────── Posteingang ─────────
 
@@ -33,6 +35,19 @@ export async function eingangKunde(id: string, fd: FormData) {
   await requireBenutzer(DARF_BEARBEITEN);
   await db.posteingang.update({ where: { id }, data: { kundeId: text(fd, "kundeId") } });
   revalidatePath(`/posteingang/${id}`);
+}
+
+/** Lead von der Webseite als neuen Kunden übernehmen. */
+export async function leadAlsKunde(id: string) {
+  const b = await requireBenutzer(DARF_BEARBEITEN);
+  const p = await db.posteingang.findUnique({ where: { id } });
+  const l = leadLesen(p?.lead ?? null);
+  if (!p || !l || p.kundeId) redirect(`/posteingang/${id}`);
+  const k = await kundeAusKontakt({ ...l, notiz: `Über Webseite (${l.anliegen ?? "Anfrage"}) am ${p.empfangenAm.toLocaleDateString("de-DE")}` });
+  await db.posteingang.update({ where: { id }, data: { kundeId: k.id } });
+  await protokoll(b.id, "angelegt (Webseiten-Lead)", "Kunde", k.id, `Kd-Nr. ${k.kundennummer}`);
+  revalidatePath(`/posteingang/${id}`);
+  redirect(`/posteingang/${id}?kunde=neu`);
 }
 
 export async function eingangZuProjekt(id: string) {
@@ -80,17 +95,43 @@ export async function anrufSpeichern(_: FormZustand, fd: FormData): Promise<Form
   const notiz = text(fd, "notiz");
   if (!nummer && !name && !notiz) return { fehler: "Bitte mindestens Name, Nummer oder Notiz eingeben." };
   const kundeId = text(fd, "kundeId") ?? (nummer ? await kundeFinden(nummer) : null);
-  await db.anruf.create({ data: { nummer, name, kundeId, notiz: encrypt(notiz), richtung: fd.get("richtung") === "AUS" ? "AUS" : "EIN", rueckruf: fd.get("rueckruf") === "on", benutzerId: b.id } });
+  const anliegen = text(fd, "anliegen") ?? notiz?.split(/[.\n]/)[0].slice(0, 120) ?? null;
+  await db.anruf.create({ data: { nummer, name, kundeId, notiz: encrypt(notiz), anliegen: encrypt(anliegen), dringend: fd.get("dringend") === "on", richtung: fd.get("richtung") === "AUS" ? "AUS" : "EIN", rueckruf: fd.get("rueckruf") === "on", benutzerId: b.id } });
   revalidatePath("/anrufe");
   revalidatePath("/");
   return { ok: "Gespeichert." };
 }
 
-export async function anrufErledigt(id: string) {
-  await requireBenutzer();
-  await db.anruf.update({ where: { id }, data: { erledigt: true } });
+export async function anrufStatus(id: string, status: AnrufStatus) {
+  const b = await requireBenutzer();
+  await db.anruf.update({ where: { id }, data: { status, erledigt: status === "ERLEDIGT", ...(status === "IN_ARBEIT" ? { bearbeiterId: b.id } : {}) } });
   revalidatePath("/anrufe");
   revalidatePath("/");
+}
+
+/** Anrufer als neuen Kunden anlegen (mit Daten, die der KI-Telefonagent erfragt hat). */
+export async function anrufAlsKunde(id: string) {
+  const b = await requireBenutzer(DARF_BEARBEITEN);
+  const a = await db.anruf.findUnique({ where: { id } });
+  if (!a || a.kundeId) return;
+  const kt = kontaktLesen(a.kontakt) ?? {};
+  const teile = (a.name ?? "").replace(/\(.*\)/, "").trim().split(/\s+/).filter(Boolean);
+  const k = await kundeAusKontakt({ ...kt, vorname: teile.length > 1 ? teile.slice(0, -1).join(" ").replace(/^(Herr|Frau)\s*/, "") || undefined : undefined, nachname: teile.at(-1), telefon: a.nummer ?? undefined, notiz: `Über Telefon am ${a.zeit.toLocaleDateString("de-DE")}` });
+  await db.anruf.update({ where: { id }, data: { kundeId: k.id, status: a.status === "NEU" ? "IN_ARBEIT" : a.status, bearbeiterId: a.bearbeiterId ?? b.id } });
+  await protokoll(b.id, "angelegt (aus Anruf)", "Kunde", k.id, `Kd-Nr. ${k.kundennummer}`);
+  revalidatePath("/anrufe");
+}
+
+export async function anrufZuProjekt(id: string) {
+  const b = await requireBenutzer(DARF_BEARBEITEN);
+  const a = await db.anruf.findUnique({ where: { id } });
+  if (!a?.kundeId) return;
+  if (a.projektId) redirect(`/projekte/${a.projektId}`);
+  const titel = (decrypt(a.anliegen) ?? decrypt(a.zusammenfassung) ?? "Telefonanfrage").slice(0, 100);
+  const pr = await db.projekt.create({ data: { titel, kundeId: a.kundeId, status: "ANFRAGE", beschreibung: encrypt([decrypt(a.zusammenfassung), decrypt(a.notiz), `Anruf von ${[a.name, a.nummer].filter(Boolean).join(" ")} am ${a.zeit.toLocaleString("de-DE", { timeZone: "Europe/Berlin" })}`].filter(Boolean).join("\n\n")) } });
+  await db.anruf.update({ where: { id }, data: { projektId: pr.id, status: a.status === "NEU" ? "IN_ARBEIT" : a.status } });
+  await protokoll(b.id, "angelegt (aus Anruf)", "Projekt", pr.id);
+  redirect(`/projekte/${pr.id}`);
 }
 
 export async function anrufLoeschen(id: string) {
