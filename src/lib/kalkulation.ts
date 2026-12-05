@@ -1,26 +1,45 @@
 // Etappe 4: Rechenkern für Stundensatz, Positionen und Belegsummen (rein, ohne Datenbank – gut testbar).
 
 export type StundensatzEingabe = {
-  lohnStunde: number; // Ø Bruttolohn Monteur €/Std
-  lohnnebenkostenProzent: number; // AG-Anteil SV, BG, Urlaub/Krankheit/Feiertage … typ. 70–100 %
-  produktiveStundenJahr: number; // je Monteur verrechenbare Stunden/Jahr, typ. 1.300–1.500
-  monteure: number;
-  miete: number; // Gemeinkosten pro Jahr
+  // Lohn
+  lohnStunde: number; // Ø Bruttostundenlohn der Monteure
+  monteure: number; // Anzahl produktiver Monteure (Chef nur, wenn er selbst verrechenbar mitarbeitet)
+  sonderzahlungenProzent: number; // Urlaubs-/Weihnachtsgeld, VWL, Prämien – in % vom Jahreslohn
+  // Arbeitszeit → verkaufbare Stunden
+  wochenstunden: number;
+  urlaubstage: number;
+  feiertage: number;
+  krankheitstage: number;
+  produktivquote: number; // Anteil der Anwesenheit, der beim Kunden abgerechnet wird (Rest: Fahrt, Lager, Werkstatt, Schulung)
+  // Arbeitgeberkosten in % vom Bruttolohn
+  svAgProzent: number; // AG-Anteil Renten-, Kranken-, Pflege-, Arbeitslosenversicherung
+  bgProzent: number; // Berufsgenossenschaft
+  umlagenProzent: number; // U1/U2, Insolvenzgeldumlage, sonstige
+  // Gemeinkosten pro Jahr
+  miete: number;
   fahrzeuge: number;
   versicherungen: number;
-  buero: number; // Büro, Telefon, Software, Steuerberater
-  werkzeug: number; // Werkzeug, Messgeräte, Abschreibung
-  unternehmerlohn: number; // kalkulatorischer Unternehmerlohn (Chef, nicht produktiv)
+  buero: number;
+  werkzeug: number;
+  unternehmerlohn: number;
   sonstiges: number;
+  // Zuschläge
   wagnisGewinnProzent: number;
   materialAufschlagProzent: number;
 };
 
 export const STUNDENSATZ_STANDARD: StundensatzEingabe = {
   lohnStunde: 21,
-  lohnnebenkostenProzent: 80,
-  produktiveStundenJahr: 1400,
   monteure: 2,
+  sonderzahlungenProzent: 5,
+  wochenstunden: 38,
+  urlaubstage: 30,
+  feiertage: 10,
+  krankheitstage: 10,
+  produktivquote: 80,
+  svAgProzent: 21.2,
+  bgProzent: 3,
+  umlagenProzent: 2.5,
   miete: 9600,
   fahrzeuge: 0,
   versicherungen: 0,
@@ -28,18 +47,38 @@ export const STUNDENSATZ_STANDARD: StundensatzEingabe = {
   werkzeug: 4000,
   unternehmerlohn: 30000,
   sonstiges: 3000,
-  wagnisGewinnProzent: 15,
+  wagnisGewinnProzent: 10,
   materialAufschlagProzent: 25,
 };
 
+/** Stundenverrechnungssatz Schritt für Schritt (alle Werte netto). */
 export function stundensatz(e: StundensatzEingabe) {
-  const lohnkosten = e.lohnStunde * (1 + e.lohnnebenkostenProzent / 100);
+  const bezahlteStunden = e.wochenstunden * 52;
+  const tag = e.wochenstunden / 5;
+  const ausfallStunden = Math.min(bezahlteStunden, (e.urlaubstage + e.feiertage + e.krankheitstage) * tag);
+  const anwesend = bezahlteStunden - ausfallStunden;
+  const produktiveStunden = Math.max(1, anwesend * Math.min(1, Math.max(0.05, e.produktivquote / 100)));
+  const jahreslohn = e.lohnStunde * bezahlteStunden * (1 + e.sonderzahlungenProzent / 100);
+  const agKosten = jahreslohn * ((e.svAgProzent + e.bgProzent + e.umlagenProzent) / 100);
+  const personalJahr = jahreslohn + agKosten; // je Monteur
+  const lohnkosten = personalJahr / produktiveStunden;
   const gemeinkostenJahr = e.miete + e.fahrzeuge + e.versicherungen + e.buero + e.werkzeug + e.unternehmerlohn + e.sonstiges;
-  const stundenGesamt = Math.max(1, e.produktiveStundenJahr * Math.max(1, e.monteure));
+  const stundenGesamt = produktiveStunden * Math.max(1, e.monteure);
   const gemeinkosten = gemeinkostenJahr / stundenGesamt;
   const selbstkosten = lohnkosten + gemeinkosten;
   const verrechnungssatz = selbstkosten * (1 + e.wagnisGewinnProzent / 100);
   return {
+    bezahlteStunden: Math.round(bezahlteStunden),
+    ausfallStunden: Math.round(ausfallStunden),
+    anwesend: Math.round(anwesend),
+    produktiveStunden: Math.round(produktiveStunden),
+    stundenGesamt: Math.round(stundenGesamt),
+    jahreslohn: rund(jahreslohn),
+    agKosten: rund(agKosten),
+    personalJahr: rund(personalJahr),
+    direktlohn: rund(e.lohnStunde),
+    lohnnebenkosten: rund(lohnkosten - e.lohnStunde), // AG-Anteile, Sonderzahlungen, bezahlte Ausfall- und Nebenzeiten
+    lohnnebenkostenProzent: rund(((lohnkosten - e.lohnStunde) / e.lohnStunde) * 100),
     lohnkosten: rund(lohnkosten),
     gemeinkostenJahr: rund(gemeinkostenJahr),
     gemeinkosten: rund(gemeinkosten),
@@ -47,6 +86,7 @@ export function stundensatz(e: StundensatzEingabe) {
     gewinn: rund(verrechnungssatz - selbstkosten),
     verrechnungssatz: rund(verrechnungssatz),
     zuschlagProzent: rund(((verrechnungssatz - e.lohnStunde) / e.lohnStunde) * 100),
+    umsatzZiel: rund(verrechnungssatz * stundenGesamt), // nötiger Lohn-Umsatz pro Jahr
   };
 }
 
