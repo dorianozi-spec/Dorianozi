@@ -49,11 +49,11 @@ export default async function Integrationen() {
       schritte: ["Telefonagent-Dienst wählen: deutsche Stimme, EU-Server, AVV, „Webhook nach Gesprächsende“ (z. B. zeeg oder fonio).", "Gesprächsleitfaden hinterlegen (Vorschlag in docs/INTEGRATIONEN.md).", "Ein langes Zufallswort als TELEFON_WEBHOOK_SECRET in die .env eintragen.", `Im Dienst als Webhook eintragen: https://${domain}/api/telefon/<TELEFON_WEBHOOK_SECRET>`, "Ohne KI-Agent: sipgate team mit derselben URL → verpasste Anrufe werden automatisch zu Bons."],
     },
     {
-      titel: "Anfragen von der Webseite (Leads)", icon: "🌐", aktiv: true,
-      nutzen: "Das Kontaktformular landet im Posteingang unter „Leads“ – mit einem Klick als Kunde übernehmen.",
-      variablen: [],
-      schritte: [],
-      extra: `Auf der Webseite einen Knopf „Anfrage stellen“ auf https://${domain}/anfrage verlinken – oder ein vorhandenes Formular an https://${domain}/api/lead senden lassen.`,
+      titel: "Firmen-Webseite (Anfragen & Bewerbungen)", icon: "🌐", aktiv: true,
+      nutzen: "Anfragen von oz-kaelte.de landen im Posteingang unter „Leads“ (24-Stunden-Uhr), Bewerbungen unter Verwaltung → Bewerbungen (nur für Sie).",
+      variablen: ["LEAD_WEBSEITEN"],
+      schritte: ["Die Webseite liegt im Ordner webseite/ und läuft auf demselben Server (Anleitung: docs/WEBSEITE.md).", "LEAD_WEBSEITEN = Adressen der Webseite, die senden dürfen (Standard: https://oz-kaelte.de,https://www.oz-kaelte.de)."],
+      extra: `Schnittstellen: https://${domain}/api/lead (Anfragen) und https://${domain}/api/bewerbung (Bewerbungen mit Lebenslauf). Ohne eigene Webseite: Knopf auf https://${domain}/anfrage verlinken.`,
     },
     {
       titel: "Lexware Office", icon: "📒", aktiv: lexwareAktiv(),

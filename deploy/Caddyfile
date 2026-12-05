@@ -1,4 +1,21 @@
+{
+	# Für die interne Platzhalter-Adresse (webseite.localhost) kein Zertifikat ins System eintragen
+	skip_install_trust
+}
+
+# CRM, z. B. crm.oz-kaelte.de
 {$DOMAIN} {
 	encode gzip
 	reverse_proxy app:3000
+}
+
+# Firmen-Webseite, z. B. oz-kaelte.de (WEBSEITE_DOMAIN in der .env, siehe docs/WEBSEITE.md)
+{$WEBSEITE_DOMAIN} {
+	encode gzip
+	reverse_proxy webseite:80
+}
+
+# www.oz-kaelte.de → oz-kaelte.de
+www.{$WEBSEITE_DOMAIN} {
+	redir https://{$WEBSEITE_DOMAIN}{uri} permanent
 }

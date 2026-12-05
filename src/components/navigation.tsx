@@ -8,6 +8,7 @@ import { ThemaUmschalter } from "./thema";
 const BALD: [string, string][] = [];
 
 function aktiv(pfad: string, href: string) {
+  if (href === "/personal" && pfad.startsWith("/personal/bewerbungen")) return false;
   return href === "/" ? pfad === "/" : pfad.startsWith(href);
 }
 

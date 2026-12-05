@@ -28,6 +28,12 @@ bash <(curl -fsSL https://raw.githubusercontent.com/dorianozi-spec/Dorianozi/mai
 
 Ausführliche Schritt-für-Schritt-Anleitung: [docs/HETZNER-EINRICHTUNG.md](docs/HETZNER-EINRICHTUNG.md)
 
+## Firmen-Webseite
+
+Der Ordner `webseite/` enthält die öffentliche Webseite oz-kaelte.de als reine HTML-Dateien (kein Build-Schritt).
+Sie läuft auf demselben Server neben dem CRM; Anfragen und Bewerbungen landen direkt im CRM.
+Online stellen, Inhalte ändern, Fotos einbauen: [docs/WEBSEITE.md](docs/WEBSEITE.md)
+
 ## Für Entwickler
 
 Technik: Next.js (React) + TypeScript, PostgreSQL mit Prisma, Tailwind CSS, Docker Compose mit Caddy (automatisches HTTPS).
