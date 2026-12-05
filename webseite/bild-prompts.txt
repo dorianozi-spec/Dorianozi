@@ -1,0 +1,29 @@
+BILD-TEXTE FÜR DEN BILDGENERATOR (OZ Kälte & Klimatechnik)
+
+So geht's: Einen Text unten komplett kopieren, in einen Bildgenerator wie ChatGPT einfügen,
+das fertige Bild speichern und einfach in den Chat ziehen. Ich baue es dann an der richtigen Stelle ein.
+Alle Texte haben denselben Stil, damit die Bilder zusammenpassen.
+
+Für: Startseite und Über uns: Porträt des Chefs (Seitenverhältnis 4:5)
+Kein KI-Bild: Hier gehört ein echtes Foto hin. Ein erfundenes Gesicht würde Kunden täuschen. Ein gutes Handyfoto bei Tageslicht reicht.
+
+Für: Leistungsseite Klimaanlagen (Seitenverhältnis 4:3)
+A modern white wall-mounted split air conditioner installed high on the wall of a bright, calm bedroom, neatly concealed piping, soft morning light. Documentary-style professional photograph, natural daylight, realistic, clean and tidy, cool color palette of white, light grey and ice blue with deep navy accents, subtle shallow depth of field, no text, no logos, no brand names, German residential or commercial setting in the Ruhr area. Aspect ratio 4:3.
+
+Für: Leistungsseite Wärmepumpen (Seitenverhältnis 4:3)
+An air-to-water heat pump outdoor unit standing on a clean concrete base next to a modern German single-family house with light plaster walls, neatly installed pipes, garden in the background. Documentary-style professional photograph, natural daylight, realistic, clean and tidy, cool color palette of white, light grey and ice blue with deep navy accents, subtle shallow depth of field, no text, no logos, no brand names, German residential or commercial setting in the Ruhr area. Aspect ratio 4:3.
+
+Für: Leistungsseite Kälteanlagen & Kühlzellen (Seitenverhältnis 4:3)
+A stainless steel walk-in cold room with the insulated door slightly open in a professional commercial kitchen, cool light inside, shelves with neatly stored crates, evaporator unit visible on the ceiling. Documentary-style professional photograph, natural daylight, realistic, clean and tidy, cool color palette of white, light grey and ice blue with deep navy accents, subtle shallow depth of field, no text, no logos, no brand names, German residential or commercial setting in the Ruhr area. Aspect ratio 4:3.
+
+Für: Leistungsseite Wartung & Dichtheitsprüfung (Seitenverhältnis 4:3)
+Close-up of a refrigeration technician's hands in work gloves connecting a digital manifold gauge to the service valves of an air conditioning outdoor unit, focus on the gauge display, no face visible. Documentary-style professional photograph, natural daylight, realistic, clean and tidy, cool color palette of white, light grey and ice blue with deep navy accents, subtle shallow depth of field, no text, no logos, no brand names, German residential or commercial setting in the Ruhr area. Aspect ratio 4:3.
+
+Für: Leistungsseite Reparatur & Störungen (Seitenverhältnis 4:3)
+An opened air conditioning outdoor unit during troubleshooting, front cover removed showing compressor and wiring, professional tools and a multimeter laid out neatly on a mat beside it, no person visible. Documentary-style professional photograph, natural daylight, realistic, clean and tidy, cool color palette of white, light grey and ice blue with deep navy accents, subtle shallow depth of field, no text, no logos, no brand names, German residential or commercial setting in the Ruhr area. Aspect ratio 4:3.
+
+Für: Über uns: Firmenwagen (Seitenverhältnis 16:9)
+A clean white service van parked in front of a typical Ruhr area brick house on a quiet residential street, plain van without any lettering or logo, open side door showing an organized tool shelving system. Documentary-style professional photograph, natural daylight, realistic, clean and tidy, cool color palette of white, light grey and ice blue with deep navy accents, subtle shallow depth of field, no text, no logos, no brand names, German residential or commercial setting in the Ruhr area. Aspect ratio 16:9.
+
+Für: Stellenanzeigen: Arbeitsalltag (Seitenverhältnis 16:9)
+A refrigeration technician in navy work clothes seen from behind on a ladder, mounting the indoor unit of a split air conditioner in a bright office, toolbox on the floor, face not visible. Documentary-style professional photograph, natural daylight, realistic, clean and tidy, cool color palette of white, light grey and ice blue with deep navy accents, subtle shallow depth of field, no text, no logos, no brand names, German residential or commercial setting in the Ruhr area. Aspect ratio 16:9.

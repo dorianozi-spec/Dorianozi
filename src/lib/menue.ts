@@ -20,6 +20,7 @@ export function menue(rolle: Rolle): Punkt[] {
     chef && { href: "/finanzen", text: "Finanzen", icon: "📊", gruppe: "Büro" },
     chef && { href: "/kalkulation", text: "Kalkulation", icon: "🧮", gruppe: "Büro" },
     chef && { href: "/personal", text: "Personal", icon: "🧑‍🔧", gruppe: "Verwaltung" },
+    chef && { href: "/personal/bewerbungen", text: "Bewerbungen", icon: "📨", gruppe: "Verwaltung" },
     { href: "/fahrzeuge", text: "Fahrzeuge", icon: "🚐", gruppe: "Verwaltung" },
     chef && { href: "/versicherungen", text: "Versicherungen", icon: "🛡", gruppe: "Verwaltung" },
     buero && { href: "/material", text: "Material & Preise", icon: "🧰", gruppe: "Verwaltung" },

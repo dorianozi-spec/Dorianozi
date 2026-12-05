@@ -1,0 +1,77 @@
+# Firmen-Webseite oz-kaelte.de
+
+Der Ordner `webseite/` **ist** die fertige Webseite: reine HTML-Dateien, ein Stylesheet, ein kleines
+JavaScript, Schriften und Bilder. Es gibt keinen Build-Schritt, kein Node.js und kein npm.
+Was in diesem Ordner liegt, sehen die Besucher genau so.
+
+| Datei / Ordner | Wofür |
+| --- | --- |
+| `index.html`, `kontakt.html`, … | je eine Seite (Adresse ohne `.html`, z. B. `oz-kaelte.de/kontakt`) |
+| `klimaanlage.html`, `waermepumpe.html`, … | die 5 Leistungsseiten |
+| `klimaanlage-<ort>.html` | 10 Ortsseiten für Google (Castrop-Rauxel, Waltrop, Dortmund, …) |
+| `karriere-<stelle>.html` | 3 Stellenanzeigen (mit Google-for-Jobs-Daten) |
+| `assets/css/style.css` | das ganze Design (Farben und Schriften stehen oben in der Datei) |
+| `assets/js/main.js` | Formulare, sanftes Einblenden, Selbsttest Dichtheitsprüfung, Start-Hinweis |
+| `assets/fonts/` | Archivo (Überschriften) und Source Sans 3 (Text), selbst gehostet |
+| `assets/img/` | Logo, Favicon, Vorschaubild fürs Teilen (`og-bild.png`) |
+| `bild-prompts.txt` | Texte für einen KI-Bildgenerator, eine pro Bildstelle |
+| `.htaccess` | gleiche Regeln für einen Apache-Server (falls die Seite einmal umzieht) |
+| `Caddyfile`, `Dockerfile` | kleiner Webserver für die Seite auf dem Hetzner-Server |
+
+## Formulare
+
+Anfrage- und Bewerbungsformular schicken direkt an das CRM (`https://crm.oz-kaelte.de/api/lead` und
+`/api/bewerbung`). Anfragen landen im **Posteingang** (mit 24-Stunden-Uhr), Bewerbungen verschlüsselt
+unter **Personal → Bewerbungen**. Schutz: unsichtbares Honigtopf-Feld, Mindestzeit von 3 Sekunden,
+Begrenzung pro Absender und Stunde, Zeilenumbrüche und Steuerzeichen werden aus Einzelfeldern entfernt,
+Lebensläufe werden am Inhalt geprüft (nur PDF, JPG, PNG, WebP, höchstens 10 MB).
+Das CRM nimmt nur Anfragen von `https://oz-kaelte.de` und `https://www.oz-kaelte.de` an
+(änderbar mit `LEAD_WEBSEITEN` in der `.env`).
+
+Die Formulare funktionieren erst, wenn die Seite unter oz-kaelte.de online ist.
+
+## Online stellen (einmalig, zusammen mit Dorian)
+
+1. **IONOS → Domains → oz-kaelte.de → DNS**
+   - A-Eintrag `@` auf `116.203.54.22`
+   - A-Eintrag `www` auf `116.203.54.22`
+   - vorhandene AAAA-Einträge für `@` und `www` löschen (sie zeigen sonst auf die IONOS-Parkseite)
+   - Der Eintrag `crm` bleibt wie er ist.
+2. **Auf dem Server** in `/opt/oz-crm/.env` eine Zeile ergänzen: `WEBSEITE_DOMAIN="oz-kaelte.de"`
+3. **Aktualisieren:** `cd /opt/oz-crm && git pull && docker compose up -d --build`
+4. **Prüfen:** `https://oz-kaelte.de` aufrufen, eine Testanfrage schicken, im CRM-Posteingang nachsehen.
+
+Wenn etwas nicht startet: `docker compose run --rm caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile`
+zeigt Fehler im Caddyfile. Solange `WEBSEITE_DOMAIN` fehlt, läuft die Webseite nur intern
+(`webseite.localhost`) und ändert nichts an der öffentlichen Adresse.
+
+## Nach dem Start: bei Google sichtbar werden
+
+1. **Google Search Console**: Domain `oz-kaelte.de` hinzufügen (Bestätigung per TXT-Eintrag bei IONOS),
+   dann unter „Sitemaps“ `https://oz-kaelte.de/sitemap.xml` einreichen.
+2. **Google-Unternehmensprofil** anlegen: gleicher Name, gleiche Anschrift und Telefonnummer wie im
+   Impressum, Kategorie „Klimaanlagenservice“ bzw. „Kältetechniker“, Einsatzgebiet 25 km.
+   Danach die Adresse des Profils in den Google-Daten jeder Seite ergänzen (`"sameAs": ["…"]` im JSON-LD-Block `HVACBusiness`).
+3. Nach jedem Auftrag um eine **Google-Bewertung** bitten. Bewertungen sind im Umkreis der wichtigste Hebel.
+4. Optional: Bing Webmaster Tools (übernimmt die Daten aus der Search Console).
+
+## Inhalte ändern
+
+- Texte direkt in der jeweiligen HTML-Datei ändern. Kopf- und Fußzeile sind in jeder Datei gleich:
+  Eine Änderung am Menü oder an der Fußzeile muss in **allen** HTML-Dateien gemacht werden.
+- Nach einer Änderung an `style.css` oder `main.js` die Zahl hinter `?v=` in allen HTML-Dateien
+  um eins erhöhen, damit Browser die neue Datei laden.
+- Neue Seite: vorhandene Seite kopieren, Titel, Beschreibung, `canonical` und `og:url` (ohne `.html`)
+  anpassen, in `sitemap.xml` eintragen und im Menü bzw. in der Fußzeile verlinken.
+- **Fotos:** Datei auf Webgröße bringen (max. 1600 px breit, WebP oder JPG), nach `assets/img/fotos/`
+  legen und den Platzhalter ersetzen. Jede Bildstelle ist im HTML mit einem Kommentar markiert
+  (`<!-- Bildstelle "…": … Geplanter Alt-Text: … -->`); der Platzhalter `<div class="bildstelle" …>`
+  wird ersetzt durch `<img class="bild" src="/assets/img/fotos/<datei>" alt="<Alt-Text>" width="…" height="…" loading="lazy">`
+  mit demselben `style="--verhaeltnis: …"`.
+- **Impressum:** Sobald die GmbH eingetragen ist, Registergericht, HRB-Nummer und USt-IdNr. ergänzen
+  und „in Gründung“ entfernen (Impressum, Datenschutz, Fußzeile, `legalName` in den Google-Daten).
+
+## Start am 1. April 2027
+
+Alle Hinweise „Ab 1. April 2027 …“ tragen das Merkmal `data-bis-start` und werden ab diesem Tag
+automatisch ausgeblendet (`assets/js/main.js`). Danach können sie auch ganz aus dem HTML gelöscht werden.

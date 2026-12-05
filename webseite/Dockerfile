@@ -1,0 +1,6 @@
+# Firmen-Webseite oz-kaelte.de: reine HTML-Dateien, ausgeliefert von einem kleinen Webserver.
+# Kein Build-Schritt: Die Dateien in diesem Ordner sind genau das, was Besucher sehen.
+FROM caddy:2-alpine
+COPY . /srv
+RUN mv /srv/Caddyfile /etc/caddy/Caddyfile \
+ && rm -f /srv/Dockerfile /srv/.dockerignore /srv/.htaccess /srv/bild-prompts.txt /srv/LIESMICH.md

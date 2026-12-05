@@ -27,6 +27,13 @@ services:
       - ./backups:/backups
       - ./daten:/app/daten # hochgeladene Belege (Eingangsrechnungen, Anhänge)
 
+  webseite:
+    # Firmen-Webseite (oz-kaelte.de): reine HTML-Dateien aus dem Ordner webseite/, Anleitung: docs/WEBSEITE.md
+    build: ./webseite
+    restart: unless-stopped
+    environment:
+      CRM_URL: https://${DOMAIN}
+
   caddy:
     # Webserver mit automatischem HTTPS-Zertifikat (Let's Encrypt)
     image: caddy:2
@@ -36,11 +43,14 @@ services:
       - "443:443"
     environment:
       DOMAIN: ${DOMAIN}
+      # Solange WEBSEITE_DOMAIN leer ist, läuft die Webseite nur intern (keine Zertifikatsanfrage)
+      WEBSEITE_DOMAIN: ${WEBSEITE_DOMAIN:-webseite.localhost}
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddydaten:/data
     depends_on:
       - app
+      - webseite
 
 volumes:
   dbdaten:

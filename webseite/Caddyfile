@@ -1,0 +1,50 @@
+# Interner Webserver der Firmen-Webseite (hinter dem Haupt-Caddy, der HTTPS macht).
+# Keine Zugriffsprotokolle (kein "log"), damit keine IP-Adressen gespeichert werden.
+# Gleiche Regeln wie in der .htaccess: saubere Adressen ohne .html.
+{
+	admin off
+}
+
+:80 {
+	root * /srv
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), interest-cohort=()"
+		Strict-Transport-Security "max-age=31536000"
+		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-qOhFsq0QMV2REqNwk5hGH5bZE9SkX6gt6yeyKdYPv+U='; font-src 'self'; connect-src 'self' {$CRM_URL}; form-action 'self' {$CRM_URL}; frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+		-Server
+	}
+
+	# Alte Adressen mit .html dauerhaft auf die saubere Adresse umleiten
+	@startHtml path /index.html /index
+	redir @startHtml / permanent
+	@mitEndung path_regexp endung ^/(.+)\.html$
+	redir @mitEndung /{re.endung.1} permanent
+
+	# Saubere Adresse: /ueber-uns liefert die Datei ueber-uns.html
+	try_files {path} {path}.html
+
+	# Schriften und Bilder ändern sich selten, CSS und JavaScript haben ?v= im Link
+	@schriften path /assets/fonts/*
+	header @schriften Cache-Control "public, max-age=31536000, immutable"
+	@dateien path /assets/*
+	header @dateien Cache-Control "public, max-age=604800"
+	@seiten not path /assets/*
+	header @seiten Cache-Control "public, max-age=600"
+
+	file_server
+
+	handle_errors {
+		@fehlt expression {err.status_code} == 404
+		handle @fehlt {
+			rewrite * /404.html
+			file_server {
+				status 404
+			}
+		}
+	}
+}
