@@ -7,17 +7,75 @@
   --color-oz-600: #0077d6;
   --color-oz-700: #0061b0;
   --color-oz-900: #0b2a45;
+  --color-flaeche: #ffffff; /* Karten, Felder, Leisten */
 }
+
+/* ── Dunkelmodus ───────────────────────────────────────────────
+   Umschalten über die Klasse "dark" am <html>. Statt jede Seite anzupassen,
+   werden die Farbtöne selbst getauscht: Grautöne umgedreht, helle Farbflächen
+   zu dunklen Tönungen, dunkle Schrift-Farben zu hellen. Drucken bleibt immer hell. */
+@custom-variant dark (&:where(.dark, .dark *));
+@media screen {
+  html.dark {
+    color-scheme: dark;
+    --color-flaeche: #121b2d;
+    --color-slate-50: #0a1120;
+    --color-slate-100: #18233a;
+    --color-slate-200: #26334e;
+    --color-slate-300: #374766;
+    --color-slate-400: #6b7c99;
+    --color-slate-500: #96a4bb;
+    --color-slate-600: #aebbd0;
+    --color-slate-700: #cbd5e1;
+    --color-slate-800: #e2e8f0;
+    --color-slate-900: #f1f5f9;
+    --color-slate-950: #f8fafc;
+    --color-oz-50: color-mix(in oklab, #0077d6 18%, #121b2d);
+    --color-oz-100: color-mix(in oklab, #0077d6 30%, #121b2d);
+    --color-oz-700: #6cb8ff;
+    --color-oz-900: #d6ecff;
+    --color-red-50: color-mix(in oklab, oklch(57.7% 0.245 27.325) 16%, #121b2d);
+    --color-red-100: color-mix(in oklab, oklch(57.7% 0.245 27.325) 26%, #121b2d);
+    --color-red-200: color-mix(in oklab, oklch(57.7% 0.245 27.325) 38%, #121b2d);
+    --color-red-300: color-mix(in oklab, oklch(57.7% 0.245 27.325) 50%, #121b2d);
+    --color-red-700: oklch(80.8% 0.114 19.571);
+    --color-red-800: oklch(88.5% 0.062 18.334);
+    --color-red-900: oklch(93.6% 0.032 17.717);
+    --color-emerald-50: color-mix(in oklab, oklch(59.6% 0.145 163.225) 16%, #121b2d);
+    --color-emerald-100: color-mix(in oklab, oklch(59.6% 0.145 163.225) 26%, #121b2d);
+    --color-emerald-200: color-mix(in oklab, oklch(59.6% 0.145 163.225) 38%, #121b2d);
+    --color-emerald-300: color-mix(in oklab, oklch(59.6% 0.145 163.225) 50%, #121b2d);
+    --color-emerald-700: oklch(84.5% 0.143 164.978);
+    --color-emerald-800: oklch(90.5% 0.093 164.15);
+    --color-emerald-900: oklch(95% 0.052 163.051);
+    --color-amber-50: color-mix(in oklab, oklch(66.6% 0.179 58.318) 16%, #121b2d);
+    --color-amber-100: color-mix(in oklab, oklch(66.6% 0.179 58.318) 26%, #121b2d);
+    --color-amber-200: color-mix(in oklab, oklch(66.6% 0.179 58.318) 38%, #121b2d);
+    --color-amber-300: color-mix(in oklab, oklch(66.6% 0.179 58.318) 50%, #121b2d);
+    --color-amber-700: oklch(87.9% 0.169 91.605);
+    --color-amber-800: oklch(92.4% 0.12 95.746);
+    --color-amber-900: oklch(96.2% 0.059 95.617);
+    --color-violet-50: color-mix(in oklab, oklch(54.1% 0.281 293.009) 16%, #121b2d);
+    --color-violet-100: color-mix(in oklab, oklch(54.1% 0.281 293.009) 26%, #121b2d);
+    --color-violet-200: color-mix(in oklab, oklch(54.1% 0.281 293.009) 38%, #121b2d);
+    --color-violet-300: color-mix(in oklab, oklch(54.1% 0.281 293.009) 50%, #121b2d);
+    --color-violet-700: oklch(81.1% 0.111 293.571);
+    --color-violet-800: oklch(89.4% 0.057 293.283);
+    --color-violet-900: oklch(94.3% 0.029 294.588);
+  }
+  html.dark img[src$="logo-hell.png"] { content: url("/logo-dunkel.png"); }
+}
+
 
 html { -webkit-text-size-adjust: 100%; }
 body { @apply bg-slate-50 text-slate-900 antialiased; }
 
-@utility karte { @apply rounded-xl border border-slate-200 bg-white p-5 shadow-sm; }
+@utility karte { @apply rounded-xl border border-slate-200 bg-flaeche p-5 shadow-sm; }
 @utility btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-base font-medium transition-colors disabled:opacity-50; }
-@utility btn-primaer { @apply btn bg-oz-600 text-white hover:bg-oz-700; }
-@utility btn-zweit { @apply btn border border-slate-300 bg-white text-slate-800 hover:bg-slate-100; }
-@utility btn-gefahr { @apply btn border border-red-300 bg-white text-red-700 hover:bg-red-50; }
-@utility feld { @apply block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base focus:border-oz-500 focus:outline-none focus:ring-2 focus:ring-oz-100; }
+@utility btn-primaer { @apply btn bg-oz-600 text-white hover:bg-oz-500; }
+@utility btn-zweit { @apply btn border border-slate-300 bg-flaeche text-slate-800 hover:bg-slate-100; }
+@utility btn-gefahr { @apply btn border border-red-300 bg-flaeche text-red-700 hover:bg-red-50; }
+@utility feld { @apply block w-full rounded-lg border border-slate-300 bg-flaeche px-3 py-2.5 text-base focus:border-oz-500 focus:outline-none focus:ring-2 focus:ring-oz-100; }
 @utility label { @apply mb-1 block text-sm font-medium text-slate-700; }
 
 @layer components {
@@ -29,7 +87,7 @@ body { @apply bg-slate-50 text-slate-900 antialiased; }
 /* Bon-Karte (Anrufe): wie ein Küchenbon mit gezackter Abrisskante */
 .bon {
   position: relative;
-  background: #fff;
+  background: var(--color-flaeche);
   border-radius: 6px 6px 0 0;
   box-shadow: 0 1px 2px rgb(15 23 42 / 0.08), 0 4px 12px rgb(15 23 42 / 0.05);
   margin-bottom: 10px;
@@ -38,7 +96,7 @@ body { @apply bg-slate-50 text-slate-900 antialiased; }
   content: "";
   position: absolute;
   left: 0; right: 0; bottom: -8px; height: 8px;
-  background: linear-gradient(-45deg, transparent 6px, #fff 0) 0 0 / 12px 8px repeat-x, linear-gradient(45deg, transparent 6px, #fff 0) 0 0 / 12px 8px repeat-x;
+  background: linear-gradient(-45deg, transparent 6px, var(--color-flaeche) 0) 0 0 / 12px 8px repeat-x, linear-gradient(45deg, transparent 6px, var(--color-flaeche) 0) 0 0 / 12px 8px repeat-x;
   filter: drop-shadow(0 2px 1px rgb(15 23 42 / 0.06));
 }
 .bon-dringend { box-shadow: inset 4px 0 0 #dc2626, 0 1px 2px rgb(15 23 42 / 0.08), 0 4px 12px rgb(15 23 42 / 0.05); }

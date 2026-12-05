@@ -5,6 +5,8 @@ import { EINSATZ_TEXT, berlinTag, berlinZeit } from "@/lib/team";
 import { einsatzSpeichern } from "@/lib/aktionen/team";
 import { Formular, Absenden } from "@/components/formular";
 import type { Einsatz } from "@prisma/client";
+import { DEFINITIONEN, TYP_REIHENFOLGE } from "@/lib/protokolle";
+import { standardProtokolle } from "@/lib/mappe";
 
 type Vorgabe = { tag?: string; mitarbeiter?: string[]; anlageId?: string; standortId?: string; art?: string; projektId?: string };
 
@@ -20,6 +22,9 @@ export async function EinsatzFormular({ einsatz, vorgabe = {} }: { einsatz?: Ein
   const bisTag = einsatz ? berlinTag(einsatz.ende) : "";
   const anlageId = einsatz?.anlageId ?? vorgabe.anlageId ?? "";
   const standortId = einsatz?.standortId ?? vorgabe.standortId ?? "";
+  const vorProjekt = vorgabe.projektId ? await db.projekt.findUnique({ where: { id: vorgabe.projektId }, select: { pflichtProtokolle: true } }) : null;
+  const vorAnlage = anlageId ? standorte.flatMap((s) => s.anlagen).find((a) => a.id === anlageId) : null;
+  const protokolle = new Set(einsatz ? einsatz.protokolle : standardProtokolle(vorgabe.art ?? "WARTUNG", vorAnlage?.art, vorProjekt?.pflichtProtokolle));
 
   if (ma.length === 0)
     return <div className="rounded-lg bg-amber-50 p-4 text-amber-800">Bitte zuerst unter <a href="/personal/neu" className="underline">Personal</a> Mitarbeiter anlegen (auch sich selbst) – dann können Sie Einsätze planen.</div>;
@@ -92,6 +97,18 @@ export async function EinsatzFormular({ einsatz, vorgabe = {} }: { einsatz?: Ein
             </label>
           )}
           <label className="sm:col-span-2"><span className="label">Notiz für den Monteur 🔒</span><textarea name="notiz" rows={3} defaultValue={decrypt(einsatz?.notiz) ?? ""} placeholder="z. B. Schlüssel beim Hausmeister, Kältemittel R410A mitnehmen" className="feld" /></label>
+        </div>
+      </section>
+      <section className="karte">
+        <h2 className="text-lg font-semibold">Welche Protokolle muss der Techniker ausfüllen?</h2>
+        <p className="mb-3 text-sm text-slate-500">Der Techniker sieht diese Liste als Auftragsmappe, arbeitet sie ab – und der Kunde unterschreibt am Ende <b>einmal für alles</b>. Pflichtprotokolle des Projekts kommen automatisch dazu.</p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {TYP_REIHENFOLGE.map((t) => (
+            <label key={t} className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 p-3 has-[:checked]:border-oz-500 has-[:checked]:bg-oz-50">
+              <input type="checkbox" name="protokolle" value={t} defaultChecked={protokolle.has(t)} className="mt-0.5 h-5 w-5" />
+              <span><span className="font-medium">{DEFINITIONEN[t].kurz}</span>{DEFINITIONEN[t].braucheAnlage && <span className="block text-xs text-slate-500">je Anlage</span>}</span>
+            </label>
+          ))}
         </div>
       </section>
       <div className="sticky bottom-20 z-[5] md:bottom-4"><Absenden className="btn-primaer w-full shadow-lg sm:w-auto">{einsatz ? "Speichern" : "Einsatz einplanen"}</Absenden></div>

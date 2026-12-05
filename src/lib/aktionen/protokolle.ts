@@ -17,7 +17,7 @@ function bild(fd: FormData, name: string): string | null {
   return v;
 }
 
-export async function protokollSpeichern(standortId: string, anlageId: string | null, typ: ProtokollTyp, projektId: string | null, _: FormZustand, fd: FormData): Promise<FormZustand> {
+export async function protokollSpeichern(standortId: string, anlageId: string | null, typ: ProtokollTyp, projektIdVorgabe: string | null, einsatzId: string | null, _: FormZustand, fd: FormData): Promise<FormZustand> {
   const b = await requireBenutzer();
   const def = DEFINITIONEN[typ];
   if (!def) return { fehler: "Unbekannter Protokolltyp." };
@@ -28,11 +28,17 @@ export async function protokollSpeichern(standortId: string, anlageId: string | 
   const anlage = anlageId ? await db.anlage.findFirst({ where: { id: anlageId, standortId } }) : null;
   if (anlageId && !anlage) return { fehler: "Anlage nicht gefunden." };
 
+  // Auftragsmappe eines Einsatzes: unterschrieben wird am Ende einmal für alle Protokolle
+  const einsatz = einsatzId ? await db.einsatz.findUnique({ where: { id: einsatzId }, select: { id: true, projektId: true, abgeschlossenAm: true } }) : null;
+  if (einsatzId && !einsatz) return { fehler: "Einsatz nicht gefunden." };
+  if (einsatz?.abgeschlossenAm) return { fehler: "Dieser Einsatz ist bereits vom Kunden unterschrieben und abgeschlossen." };
+  const projektId = projektIdVorgabe ?? einsatz?.projektId ?? null;
+
   const { daten, fehler } = datenAusForm(def, fd);
   if (fehler) return { fehler };
   const am = datumAus(fd, "datum") ?? new Date();
   const unterschriftMonteur = bild(fd, "unterschriftMonteur");
-  if (!unterschriftMonteur) return { fehler: "Bitte als Monteur unterschreiben." };
+  if (!unterschriftMonteur && !einsatz) return { fehler: "Bitte als Monteur unterschreiben." };
 
   const dicht = dichtheitAus(typ, daten);
   const ergebnis = ergebnisVon(typ, daten);
@@ -54,6 +60,7 @@ export async function protokollSpeichern(standortId: string, anlageId: string | 
         unterschriftMonteur: encrypt(unterschriftMonteur),
         unterzeichner: text(fd, "unterzeichner"),
         projektId,
+        einsatzId: einsatz?.id ?? null,
       },
     });
 
@@ -85,6 +92,10 @@ export async function protokollSpeichern(standortId: string, anlageId: string | 
   await protokoll(b.id, "erstellt", "Protokoll", neu.id, `${def.kurz} Nr. ${neu.nummer}`);
   revalidatePath("/");
   if (projektId) revalidatePath(`/projekte/${projektId}`);
+  if (einsatz) {
+    revalidatePath(`/plantafel/${einsatz.id}`);
+    redirect(`/plantafel/${einsatz.id}?gespeichert=${typ}`);
+  }
   redirect(`/protokolle/${neu.id}?neu=1`);
 }
 

@@ -7,8 +7,8 @@ import { protokollSpeichern } from "@/lib/aktionen/protokolle";
 import { ProtokollFormular } from "@/components/protokoll-formular";
 import { Kopf, Zurueck } from "@/components/ui";
 
-export default async function ArbeitsberichtStandort({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ projekt?: string }> }) {
-  const { projekt } = await searchParams;
+export default async function ArbeitsberichtStandort({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ projekt?: string; einsatz?: string }> }) {
+  const { projekt, einsatz } = await searchParams;
   const b = await requireBenutzer();
   const { id } = await params;
   const s = await db.standort.findUnique({ where: { id }, include: { kunde: true } });
@@ -16,9 +16,9 @@ export default async function ArbeitsberichtStandort({ params, searchParams }: {
   if (!s) notFound();
   return (
     <div className="max-w-3xl">
-      <Zurueck href={`/standorte/${id}`} text={s.bezeichnung} />
+      <Zurueck href={einsatz ? `/plantafel/${einsatz}` : `/standorte/${id}`} text={einsatz ? "Auftragsmappe" : s.bezeichnung} />
       <Kopf titel="Arbeitsbericht" unter={`${kundenName(s.kunde)} · ${s.bezeichnung}`} />
-      <ProtokollFormular def={DEFINITIONEN.ARBEITSBERICHT} action={protokollSpeichern.bind(null, id, null, "ARBEITSBERICHT", projekt ?? null)} heute={datumInput(new Date())} monteurName={b.name} sachkundeNr={b.sachkundeNr} katalog={katalog} />
+      <ProtokollFormular def={DEFINITIONEN.ARBEITSBERICHT} action={protokollSpeichern.bind(null, id, null, "ARBEITSBERICHT", projekt ?? null, einsatz ?? null)} heute={datumInput(new Date())} monteurName={b.name} sachkundeNr={b.sachkundeNr} katalog={katalog} sammel={!!einsatz} />
     </div>
   );
 }

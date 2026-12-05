@@ -43,7 +43,7 @@ export function Unterschrift({ name, label }: { name: string; label: string }) {
         ref={canvas}
         width={600}
         height={200}
-        className="h-[140px] w-full touch-none rounded-lg border-2 border-dashed border-slate-300 bg-white"
+        className="h-[140px] w-full touch-none rounded-lg border-2 border-dashed border-slate-300 bg-[#fff]"
         onPointerDown={(e) => {
           malt.current = true;
           letzter.current = punkt(e);

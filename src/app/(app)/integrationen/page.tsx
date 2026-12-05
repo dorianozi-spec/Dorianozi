@@ -63,12 +63,19 @@ export default async function Integrationen() {
       extra: lexwareAktiv() ? `${offeneLex.rechnungen} Rechnungen und ${offeneLex.ausgaben} Eingangsbelege noch nicht übertragen.` : undefined,
       knoepfe: lexwareAktiv(),
     },
+    {
+      titel: "GPS-Tracker & UTA-Tankkarte", icon: "🛰", aktiv: (process.env.TELEMATIK_WEBHOOK_SECRET ?? "").length >= 16,
+      nutzen: "Fahrten außerhalb der Arbeitszeit werden am Fahrzeug erfasst, Tankvorgänge der UTA-Karte automatisch geprüft (privates Tanken fällt auf). Nur der Chef sieht die Daten, Löschung automatisch.",
+      variablen: ["TELEMATIK_WEBHOOK_SECRET"],
+      schritte: ["Mitarbeiter vorher schriftlich informieren (Vorlage unter Fahrzeuge → Fahrten & Tanken).", "Tracker einbauen und im Tracker-Portal die Weiterleitung auf die Adresse unten stellen.", "Geräte-ID und UTA-Kartennummer beim Fahrzeug eintragen.", "UTA-Transaktionen als CSV unter Fahrzeuge → Fahrten & Tanken hochladen."],
+      extra: `Weiterleitungs-Adresse: https://${domain}/api/telematik/<TELEMATIK_WEBHOOK_SECRET>`,
+    },
   ];
   return (
     <>
       <Kopf titel="Integrationen" unter="Zusatzfunktionen, die eigene Zugänge brauchen. Alles ist freiwillig – das CRM funktioniert auch ohne." />
       <div className="mb-6 rounded-lg bg-slate-50 p-4 text-sm text-slate-600">
-        Zugangsdaten gehören <b>nur</b> in die Datei <code className="rounded bg-white px-1">/opt/oz-crm/.env</code> auf dem Server – niemals in E-Mails oder Chats. Danach einmal neu starten: <code className="rounded bg-white px-1">cd /opt/oz-crm && docker compose up -d</code>
+        Zugangsdaten gehören <b>nur</b> in die Datei <code className="rounded bg-flaeche px-1">/opt/oz-crm/.env</code> auf dem Server – niemals in E-Mails oder Chats. Danach einmal neu starten: <code className="rounded bg-flaeche px-1">cd /opt/oz-crm && docker compose up -d</code>
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         {bausteine.map((x) => (

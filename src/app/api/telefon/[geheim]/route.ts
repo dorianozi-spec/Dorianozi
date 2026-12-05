@@ -42,7 +42,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ geheim:
       const a = await db.anruf.findUnique({ where: { externeId: `sipgate:${callId}` } });
       if (a) {
         const angenommen = f.get("cause") === "normalClearing" && a.richtung === "EIN";
-        await db.anruf.update({ where: { id: a.id }, data: { dauerSek: Math.round((Date.now() - a.zeit.getTime()) / 1000), rueckruf: a.richtung === "EIN" && !angenommen, ...(a.richtung === "AUS" || angenommen ? { status: "ERLEDIGT" as const, erledigt: true } : { anliegen: encrypt("Verpasster Anruf – bitte zurückrufen") }) } });
+        await db.anruf.update({ where: { id: a.id }, data: { dauerSek: Math.round((Date.now() - a.zeit.getTime()) / 1000), rueckruf: a.richtung === "EIN" && !angenommen, ...(a.richtung === "AUS" || angenommen ? { status: "ERLEDIGT" as const, erledigt: true, erledigtAm: new Date() } : { anliegen: encrypt("Verpasster Anruf – bitte zurückrufen") }) } });
       }
     }
     return new NextResponse("", { status: 200 });

@@ -8,6 +8,7 @@ import { Kopf, Leer, StatusPunkt } from "@/components/ui";
 import { FristChip } from "@/components/frist";
 import { Saeulen, Balken, Ring } from "@/components/diagramme";
 import { PROJEKT_STATUS_TEXT } from "@/lib/kalkulation";
+import { antwortUebersicht, zufriedenheit, restText, ZIEL_STUNDEN } from "@/lib/antwortzeit";
 import { fahrzeugFristen, versicherungFrist, naechsterGeburtstag, tageBis, berlinTag, berlinZeit, kalenderwoche, EINSATZ_TEXT, type Frist } from "@/lib/team";
 
 export const dynamic = "force-dynamic";
@@ -89,6 +90,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     for (const a of anlagen) { const t = anlageTermine(a); for (const d of [t.naechsteDichtheit, t.naechsteWartung]) if (d && d >= w.von && d < w.bis) n++; }
     return { label: w.label, wert: n, text: `${n} Termin${n === 1 ? "" : "e"}` };
   });
+  const [antwort, zufrieden] = buero ? await Promise.all([antwortUebersicht(jetzt), zufriedenheit(jetzt)]) : [null, null];
   const eur0 = (n: number) => n.toLocaleString("de-DE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 
   const stunde = new Date().toLocaleString("de-DE", { hour: "numeric", hour12: false, timeZone: "Europe/Berlin" });
@@ -107,18 +109,77 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
       {(rueckrufe > 0 || postNeu > 0) && (
         <div className="mb-6 flex flex-wrap gap-2">
-          {postDringend > 0 && <Link href="/posteingang" className="rounded-full bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700">⚠ {postDringend} dringende Nachricht{postDringend > 1 ? "en" : ""}</Link>}
+          {postDringend > 0 && <Link href="/posteingang" className="rounded-full bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-500">⚠ {postDringend} dringende Nachricht{postDringend > 1 ? "en" : ""}</Link>}
           {postNeu > 0 && <Link href="/posteingang" className="rounded-full bg-oz-50 px-4 py-2 text-sm font-medium text-oz-700 ring-1 ring-oz-100 hover:bg-oz-100">📥 {postNeu} neu im Posteingang</Link>}
           {rueckrufe > 0 && <Link href="/anrufe" className="rounded-full bg-amber-50 px-4 py-2 text-sm font-medium text-amber-900 ring-1 ring-amber-200 hover:bg-amber-100">📞 {rueckrufe} neue{rueckrufe > 1 ? "" : "r"} Anruf{rueckrufe > 1 ? "e" : ""}</Link>}
         </div>
       )}
 
-      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {antwort && zufrieden ? (
+        <>
+          <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <Kachel zahl={antwort.monat.quote === null ? "–" : `${antwort.monat.quote} %`} text={`Antwort in ${ZIEL_STUNDEN} h (30 Tage)`} href="/posteingang" warnung={antwort.monat.quote !== null && antwort.monat.quote < 90} gut={antwort.monat.quote !== null && antwort.monat.quote >= 90} />
+            <Kachel zahl={antwort.median === null ? "–" : antwort.median < 1 ? `${Math.max(1, Math.round(antwort.median * 60))} min` : `${antwort.median.toFixed(antwort.median < 10 ? 1 : 0).replace(".", ",")} h`} text="Typische Antwortzeit" href="/posteingang" />
+            <Kachel zahl={antwort.offen.length} text={antwort.ueberfaellig ? `Warten auf Antwort · ${antwort.ueberfaellig} über 24 h` : "Warten auf Antwort"} href="/posteingang" warnung={antwort.ueberfaellig > 0} />
+            <Kachel zahl={zufrieden.schnitt === null ? "–" : `${zufrieden.schnitt.toFixed(1).replace(".", ",")} ★`} text={`Kundenzufriedenheit${zufrieden.n ? ` (${zufrieden.n} Bewertungen)` : ""}`} href="/plantafel" gut={zufrieden.schnitt !== null && zufrieden.schnitt >= 4.5} warnung={zufrieden.schnitt !== null && zufrieden.schnitt < 3.5} />
+          </div>
+          <div className="mb-6 grid gap-6 [&>*]:min-w-0 lg:grid-cols-3">
+            <section className={`karte lg:col-span-2 ${antwort.ueberfaellig ? "border-red-200" : ""}`}>
+              <div className="mb-1 flex items-baseline justify-between gap-2"><h2 className="text-lg font-semibold">Kunden warten auf Antwort</h2><span className="text-xs text-slate-500">Ziel: jede Anfrage in {ZIEL_STUNDEN} h</span></div>
+              <p className="mb-3 text-sm text-slate-500">Älteste zuerst. Eine kurze Rückmeldung („Wir kümmern uns, Termin folgt“) zählt schon als Antwort.</p>
+              {antwort.offen.length === 0 ? <Leer>Alle Kunden haben eine Antwort. 👍</Leer> : (
+                <ul className="divide-y divide-slate-100">
+                  {antwort.offen.slice(0, 8).map((x) => {
+                    const anteil = Math.min(100, Math.max(0, ((ZIEL_STUNDEN - x.restStunden) / ZIEL_STUNDEN) * 100));
+                    const farbe = x.restStunden < 0 ? "#ec4647" : x.restStunden < 6 ? "#f2a600" : "#00b894";
+                    return (
+                      <li key={x.art + x.id}>
+                        <Link href={x.href} className="flex items-center gap-3 py-2.5 hover:bg-slate-50">
+                          <span className="w-6 shrink-0 text-center text-lg">{x.art === "anruf" ? "📞" : x.quelle === "WEBSEITE" ? "🌐" : x.quelle === "WHATSAPP" ? "💬" : "✉"}</span>
+                          <div className="min-w-0 flex-1">
+                            <div className="truncate font-medium">{x.dringend && <span className="mr-1 text-red-600">⚠</span>}{x.titel}</div>
+                            <div className="truncate text-sm text-slate-500">{x.von}</div>
+                            <div className="mt-1 h-1.5 rounded-full bg-slate-100"><div className="h-1.5 rounded-full" style={{ width: `${anteil}%`, background: farbe }} /></div>
+                          </div>
+                          <span className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${x.restStunden < 0 ? "bg-red-100 text-red-800" : x.restStunden < 6 ? "bg-amber-100 text-amber-900" : "bg-emerald-50 text-emerald-800"}`}>{restText(x.restStunden)}</span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              {antwort.offen.length > 8 && <p className="mt-2 text-sm text-slate-500">… und {antwort.offen.length - 8} weitere</p>}
+              <div className="mt-5 border-t border-slate-100 pt-4">
+                <div className="mb-2 flex items-baseline justify-between"><h3 className="text-sm font-semibold text-slate-700">Antwort in {ZIEL_STUNDEN} h je Woche</h3><span className="text-xs text-slate-500">Anteil in %</span></div>
+                <Saeulen daten={antwort.wochen} titel="Anteil der in 24 Stunden beantworteten Anfragen je Woche" format={(n) => `${n} %`} hoehe={80} farbe="#00b894" />
+              </div>
+            </section>
+            <section className="karte">
+              <div className="mb-3 flex items-baseline justify-between"><h2 className="text-lg font-semibold">Kundenzufriedenheit</h2><span className="text-xs text-slate-500">90 Tage</span></div>
+              {zufrieden.n === 0 ? <Leer>Noch keine Bewertungen. Kunden bewerten beim Unterschreiben am Ende eines Einsatzes.</Leer> : (
+                <>
+                  <div className="mb-4 flex items-end gap-3"><span className="text-4xl font-semibold">{zufrieden.schnitt!.toFixed(1).replace(".", ",")}</span><span className="pb-1 text-xl text-amber-500">{"★".repeat(Math.round(zufrieden.schnitt!))}<span className="text-slate-300">{"★".repeat(5 - Math.round(zufrieden.schnitt!))}</span></span></div>
+                  <Balken daten={zufrieden.verteilung.map((v) => ({ label: `${v.sterne} ★`, wert: v.anzahl, farbe: v.sterne >= 4 ? "#00b894" : v.sterne === 3 ? "#f2a600" : "#ec4647" }))} titel="Verteilung der Bewertungen" />
+                  {zufrieden.stimmen.length > 0 && (
+                    <ul className="mt-4 space-y-3 border-t border-slate-100 pt-3">
+                      {zufrieden.stimmen.map((st) => <li key={st.id} className="text-sm"><Link href={`/plantafel/${st.id}`} className="hover:underline">„{st.text}“</Link><div className="text-xs text-slate-500">{"★".repeat(st.sterne)} · {st.wer} · {datum(st.am)}</div></li>)}
+                    </ul>
+                  )}
+                  {zufrieden.kritisch.length > 0 && <p className="mt-3 rounded-lg bg-red-50 p-2 text-sm text-red-800">{zufrieden.kritisch.length} unzufriedene{zufrieden.kritisch.length > 1 ? "" : "r"} Kunde{zufrieden.kritisch.length > 1 ? "n" : ""} – am besten heute anrufen.</p>}
+                </>
+              )}
+            </section>
+          </div>
+        </>
+      ) : (
+        <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kachel zahl={kundenAnzahl} text="Kunden" href="/kunden" />
         <Kachel zahl={standortAnzahl} text="Standorte" href="/kunden" />
         <Kachel zahl={anlagen.length} text="Anlagen" href="/anlagen" />
         <Kachel zahl={ueberfaellig} text="Überfällige Termine" href="/anlagen?filter=faellig" warnung={ueberfaellig > 0} />
       </div>
+
+      )}
 
       {buero && (
         <div className="mb-6 grid gap-6 [&>*]:min-w-0 md:grid-cols-2">
@@ -142,7 +203,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       )}
 
       {(heute.length > 0 || fristen.length > 0) && (
-        <div className="mb-6 grid gap-6 lg:grid-cols-3">
+        <div className="mb-6 grid gap-6 [&>*]:min-w-0 lg:grid-cols-3">
           <section className="karte lg:col-span-2">
             <div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-semibold">Heute im Einsatz</h2><Link href="/plantafel" className="text-sm text-oz-600 hover:underline">Plantafel →</Link></div>
             {heute.length === 0 ? <Leer>Heute ist nichts eingeplant.</Leer> : (
@@ -174,9 +235,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid gap-6 [&>*]:min-w-0 lg:grid-cols-3">
         <section className="karte lg:col-span-2">
-          <h2 className="mb-3 text-lg font-semibold">Fällige Prüfungen & Wartungen (nächste 30 Tage)</h2>
+          <h2 className="mb-3 text-lg font-semibold">Fällige Prüfungen & Wartungen (nächste 30 Tage){ueberfaellig > 0 && <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 align-middle text-xs font-medium text-red-800">{ueberfaellig} überfällig</span>}</h2>
           {faellig.length === 0 ? (
             <Leer>Alles erledigt – keine fälligen Termine. 👍</Leer>
           ) : (
@@ -239,10 +300,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   );
 }
 
-function Kachel({ zahl, text, href, warnung }: { zahl: number; text: string; href: string; warnung?: boolean }) {
+function Kachel({ zahl, text, href, warnung, gut }: { zahl: number | string; text: string; href: string; warnung?: boolean; gut?: boolean }) {
   return (
-    <Link href={href} className={`karte block hover:border-oz-500 ${warnung ? "border-red-200 bg-red-50" : ""}`}>
-      <div className={`text-3xl font-semibold ${warnung ? "text-red-700" : ""}`}>{zahl}</div>
+    <Link href={href} className={`karte block hover:border-oz-500 ${warnung ? "border-red-200 bg-red-50" : gut ? "border-emerald-200" : ""}`}>
+      <div className={`text-3xl font-semibold ${warnung ? "text-red-700" : gut ? "text-emerald-700" : ""}`}>{zahl}</div>
       <div className="text-sm text-slate-500">{text}</div>
     </Link>
   );

@@ -27,10 +27,10 @@ export async function PflichtListe({ projektId, standortId, kompakt }: { projekt
               ) : !standortId ? (
                 <span className="text-xs text-slate-500">Zuerst einen Standort im Auftrag hinterlegen.</span>
               ) : def.braucheAnlage ? (
-                anlagen.length ? anlagen.map((a) => <Link key={a.id} href={`/anlagen/${a.id}/protokoll?typ=${typ}&projekt=${projektId}`} className="rounded-md bg-oz-600 px-2 py-0.5 text-xs font-medium text-white hover:bg-oz-700">ausfüllen{anlagen.length > 1 ? `: ${a.bezeichnung}` : ""}</Link>)
+                anlagen.length ? anlagen.map((a) => <Link key={a.id} href={`/anlagen/${a.id}/protokoll?typ=${typ}&projekt=${projektId}`} className="rounded-md bg-oz-600 px-2 py-0.5 text-xs font-medium text-white hover:bg-oz-500">ausfüllen{anlagen.length > 1 ? `: ${a.bezeichnung}` : ""}</Link>)
                   : <Link href={`/standorte/${standortId}/anlagen/neu`} className="text-xs text-oz-600 hover:underline">zuerst Anlage anlegen →</Link>
               ) : (
-                <Link href={`/standorte/${standortId}/arbeitsbericht?projekt=${projektId}`} className="rounded-md bg-oz-600 px-2 py-0.5 text-xs font-medium text-white hover:bg-oz-700">ausfüllen</Link>
+                <Link href={`/standorte/${standortId}/arbeitsbericht?projekt=${projektId}`} className="rounded-md bg-oz-600 px-2 py-0.5 text-xs font-medium text-white hover:bg-oz-500">ausfüllen</Link>
               )}
             </li>
           );

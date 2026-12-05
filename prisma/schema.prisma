@@ -193,12 +193,14 @@ model Protokolleintrag {
   unterschriftMonteur String? // verschlüsselt: Bild (data:image/png)
   unterzeichner       String? // Name des Kunden, der unterschrieben hat
   projektId           String? // Pflichtprotokoll eines Auftrags
+  einsatzId           String? // gehört zur Auftragsmappe eines Einsatzes (Sammelunterschrift)
   erstelltAm          DateTime     @default(now())
 
   @@index([anlageId])
   @@index([standortId])
   @@index([datum])
   @@index([projektId])
+  @@index([einsatzId])
 }
 
 enum LogbuchArt {
@@ -353,25 +355,33 @@ enum EinsatzArt {
 
 // Plantafel: wer ist wann wo
 model Einsatz {
-  id          String        @id @default(cuid())
-  titel       String
-  art         EinsatzArt    @default(WARTUNG)
-  beginn      DateTime
-  ende        DateTime
-  standortId  String?
-  standort    Standort?     @relation(fields: [standortId], references: [id], onDelete: SetNull)
-  anlageId    String?
-  anlage      Anlage?       @relation(fields: [anlageId], references: [id], onDelete: SetNull)
-  fahrzeugId  String?
-  fahrzeug    Fahrzeug?     @relation(fields: [fahrzeugId], references: [id], onDelete: SetNull)
-  notiz       String? // verschlüsselt
-  erledigt    Boolean       @default(false)
-  projektId   String?
-  projekt     Projekt?      @relation(fields: [projektId], references: [id], onDelete: SetNull)
-  mitarbeiter Mitarbeiter[]
-  erstelltAm  DateTime      @default(now())
+  id                String         @id @default(cuid())
+  titel             String
+  art               EinsatzArt     @default(WARTUNG)
+  beginn            DateTime
+  ende              DateTime
+  standortId        String?
+  standort          Standort?      @relation(fields: [standortId], references: [id], onDelete: SetNull)
+  anlageId          String?
+  anlage            Anlage?        @relation(fields: [anlageId], references: [id], onDelete: SetNull)
+  fahrzeugId        String?
+  fahrzeug          Fahrzeug?      @relation(fields: [fahrzeugId], references: [id], onDelete: SetNull)
+  notiz             String? // verschlüsselt
+  erledigt          Boolean        @default(false)
+  projektId         String?
+  projekt           Projekt?       @relation(fields: [projektId], references: [id], onDelete: SetNull)
+  mitarbeiter       Mitarbeiter[]
+  erstelltAm        DateTime       @default(now())
+  // Auftragsmappe: vom Büro vorgegebene Protokolle, am Ende eine Unterschrift für alles
+  protokolle        ProtokollTyp[] @default([])
+  abgeschlossenAm   DateTime?
+  unterzeichner     String?
+  unterschriftKunde String? // verschlüsselt
+  bewertung         Int? // Kundenzufriedenheit 1–5
+  bewertungText     String? // verschlüsselt
 
   @@index([beginn])
+  @@index([abgeschlossenAm])
 }
 
 enum Besitzart {
@@ -382,14 +392,14 @@ enum Besitzart {
 }
 
 model Fahrzeug {
-  id             String         @id @default(cuid())
-  kennzeichen    String         @unique
+  id             String             @id @default(cuid())
+  kennzeichen    String             @unique
   marke          String?
   modell         String?
   typ            String? // Transporter, PKW …
   fin            String?
   erstzulassung  DateTime?
-  besitzart      Besitzart      @default(KAUF)
+  besitzart      Besitzart          @default(KAUF)
   rateMonat      Float?
   vertragEnde    DateTime? // Leasing-/Finanzierungsende
   geber          String? // Leasinggeber / Bank
@@ -401,13 +411,95 @@ model Fahrzeug {
   serviceKm      Int?
   reifen         String? // Sommer/Winter, Größe
   mitarbeiterId  String? // fester Fahrer
-  mitarbeiter    Mitarbeiter?   @relation(fields: [mitarbeiterId], references: [id], onDelete: SetNull)
-  aktiv          Boolean        @default(true)
+  mitarbeiter    Mitarbeiter?       @relation(fields: [mitarbeiterId], references: [id], onDelete: SetNull)
+  aktiv          Boolean            @default(true)
   notizen        String? // verschlüsselt
-  erstelltAm     DateTime       @default(now())
-  geaendertAm    DateTime       @updatedAt
+  erstelltAm     DateTime           @default(now())
+  geaendertAm    DateTime           @updatedAt
   einsaetze      Einsatz[]
   versicherungen Versicherung[]
+  // Telematik & Tankkarte
+  gpsGeraet      String?            @unique // Geräte-ID des GPS-Trackers
+  tankkarte      String? // Kartennummer (oder letzte Stellen) der UTA-Karte
+  kraftstoff     String? // DIESEL, BENZIN, ELEKTRO …
+  tankLiter      Int? // Tankinhalt
+  positionen     FahrzeugPosition[]
+  fahrten        Fahrt[]
+  tankvorgaenge  Tankvorgang[]
+}
+
+// Rohdaten des GPS-Trackers – werden nach 30 Tagen automatisch gelöscht (Datensparsamkeit)
+model FahrzeugPosition {
+  id         String   @id @default(cuid())
+  fahrzeugId String
+  fahrzeug   Fahrzeug @relation(fields: [fahrzeugId], references: [id], onDelete: Cascade)
+  zeit       DateTime
+  lat        Float
+  lon        Float
+  zuendung   Boolean?
+  kmh        Float?
+  kmGesamt   Float?
+
+  @@index([fahrzeugId, zeit])
+  @@index([zeit])
+}
+
+enum FahrtPruefung {
+  OFFEN // außerhalb der Arbeitszeit, noch nicht geklärt
+  DIENSTLICH
+  PRIVAT
+  OK // innerhalb der Arbeitszeit
+}
+
+// Eine Fahrt (Zündung an → aus). Wird nach 12 Monaten gelöscht.
+model Fahrt {
+  id          String        @id @default(cuid())
+  fahrzeugId  String
+  fahrzeug    Fahrzeug      @relation(fields: [fahrzeugId], references: [id], onDelete: Cascade)
+  beginn      DateTime
+  ende        DateTime?
+  startLat    Float?
+  startLon    Float?
+  zielLat     Float?
+  zielLon     Float?
+  km          Float?
+  ausserhalb  Boolean       @default(false)
+  pruefung    FahrtPruefung @default(OK)
+  grund       String? // verschlüsselt
+  geprueftVon String?
+  externeId   String?       @unique
+
+  @@index([fahrzeugId, beginn])
+  @@index([pruefung])
+}
+
+enum TankPruefung {
+  OK
+  AUFFAELLIG
+  GEKLAERT
+}
+
+// Tankvorgang aus der UTA-Tankkarte (Import)
+model Tankvorgang {
+  id           String       @id @default(cuid())
+  fahrzeugId   String?
+  fahrzeug     Fahrzeug?    @relation(fields: [fahrzeugId], references: [id], onDelete: SetNull)
+  karte        String?
+  zeit         DateTime
+  station      String?
+  ort          String?
+  produkt      String?
+  liter        Float?
+  betrag       Float? // brutto
+  kmStand      Int?
+  hinweise     String[]     @default([])
+  pruefung     TankPruefung @default(OK)
+  notiz        String? // verschlüsselt
+  schluessel   String       @unique // gegen Doppel-Import
+  importiertAm DateTime     @default(now())
+
+  @@index([zeit])
+  @@index([pruefung])
 }
 
 model Versicherung {
@@ -654,6 +746,7 @@ model Posteingang {
   anhaenge        Json? // [{name, pfad, typ}]
   lead            String? // verschlüsselt: JSON mit Kontaktdaten aus dem Webseiten-Formular
   status          EingangStatus @default(NEU)
+  beantwortetAm   DateTime? // für die 24-Stunden-Antwortzeit
   empfangenAm     DateTime      @default(now())
   erstelltAm      DateTime      @default(now())
 
@@ -685,6 +778,7 @@ model Anruf {
   rueckruf        Boolean     @default(false)
   erledigt        Boolean     @default(false)
   status          AnrufStatus @default(NEU) // Bon-Karte: Neu → In Arbeit → Erledigt
+  erledigtAm      DateTime? // für die 24-Stunden-Antwortzeit
   anliegen        String? // verschlüsselt: Kurztitel ("Kühlzelle zu warm")
   kategorie       String? // ANFRAGE, STOERUNG, TERMIN, …
   dringend        Boolean     @default(false)

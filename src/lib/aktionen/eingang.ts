@@ -28,6 +28,7 @@ export async function postAbrufen(_: FormZustand): Promise<FormZustand> {
 export async function eingangStatus(id: string, erledigt: boolean) {
   await requireBenutzer(DARF_BEARBEITEN);
   await db.posteingang.update({ where: { id }, data: { status: erledigt ? "ERLEDIGT" : "NEU" } });
+  if (erledigt) await beantwortet(id);
   revalidatePath("/posteingang");
 }
 
@@ -57,6 +58,7 @@ export async function eingangZuProjekt(id: string) {
   const titel = (p.betreff || decrypt(p.zusammenfassung) || "Anfrage").slice(0, 100);
   const pr = await db.projekt.create({ data: { titel, kundeId: p.kundeId, status: "ANFRAGE", beschreibung: encrypt([decrypt(p.zusammenfassung), "", `Von: ${p.von}`, decrypt(p.text)].filter((x) => x !== null).join("\n").slice(0, 8000)) } });
   await db.posteingang.update({ where: { id }, data: { status: "ERLEDIGT" } });
+  await beantwortet(id);
   await protokoll(b.id, "angelegt (aus Posteingang)", "Projekt", pr.id);
   redirect(`/projekte/${pr.id}`);
 }
@@ -81,6 +83,7 @@ export async function eingangAntworten(id: string, _: FormZustand, fd: FormData)
     return { fehler: e instanceof Error ? e.message : "Senden fehlgeschlagen." };
   }
   await db.posteingang.update({ where: { id }, data: { status: "ERLEDIGT" } });
+  await beantwortet(id);
   await protokoll(b.id, "E-Mail beantwortet", "Posteingang", id);
   revalidatePath(`/posteingang/${id}`);
   return { ok: `Antwort an ${adresse} gesendet.` };
@@ -105,6 +108,7 @@ export async function anrufSpeichern(_: FormZustand, fd: FormData): Promise<Form
 export async function anrufStatus(id: string, status: AnrufStatus) {
   const b = await requireBenutzer();
   await db.anruf.update({ where: { id }, data: { status, erledigt: status === "ERLEDIGT", ...(status === "IN_ARBEIT" ? { bearbeiterId: b.id } : {}) } });
+  if (status !== "NEU") await db.anruf.updateMany({ where: { id, erledigtAm: null }, data: { erledigtAm: new Date() } });
   revalidatePath("/anrufe");
   revalidatePath("/");
 }
@@ -117,7 +121,7 @@ export async function anrufAlsKunde(id: string) {
   const kt = kontaktLesen(a.kontakt) ?? {};
   const teile = (a.name ?? "").replace(/\(.*\)/, "").trim().split(/\s+/).filter(Boolean);
   const k = await kundeAusKontakt({ ...kt, vorname: teile.length > 1 ? teile.slice(0, -1).join(" ").replace(/^(Herr|Frau)\s*/, "") || undefined : undefined, nachname: teile.at(-1), telefon: a.nummer ?? undefined, notiz: `Über Telefon am ${a.zeit.toLocaleDateString("de-DE")}` });
-  await db.anruf.update({ where: { id }, data: { kundeId: k.id, status: a.status === "NEU" ? "IN_ARBEIT" : a.status, bearbeiterId: a.bearbeiterId ?? b.id } });
+  await db.anruf.update({ where: { id }, data: { kundeId: k.id, status: a.status === "NEU" ? "IN_ARBEIT" : a.status, bearbeiterId: a.bearbeiterId ?? b.id, erledigtAm: a.erledigtAm ?? new Date() } });
   await protokoll(b.id, "angelegt (aus Anruf)", "Kunde", k.id, `Kd-Nr. ${k.kundennummer}`);
   revalidatePath("/anrufe");
 }
@@ -129,7 +133,7 @@ export async function anrufZuProjekt(id: string) {
   if (a.projektId) redirect(`/projekte/${a.projektId}`);
   const titel = (decrypt(a.anliegen) ?? decrypt(a.zusammenfassung) ?? "Telefonanfrage").slice(0, 100);
   const pr = await db.projekt.create({ data: { titel, kundeId: a.kundeId, status: "ANFRAGE", beschreibung: encrypt([decrypt(a.zusammenfassung), decrypt(a.notiz), `Anruf von ${[a.name, a.nummer].filter(Boolean).join(" ")} am ${a.zeit.toLocaleString("de-DE", { timeZone: "Europe/Berlin" })}`].filter(Boolean).join("\n\n")) } });
-  await db.anruf.update({ where: { id }, data: { projektId: pr.id, status: a.status === "NEU" ? "IN_ARBEIT" : a.status } });
+  await db.anruf.update({ where: { id }, data: { projektId: pr.id, status: a.status === "NEU" ? "IN_ARBEIT" : a.status, erledigtAm: a.erledigtAm ?? new Date() } });
   await protokoll(b.id, "angelegt (aus Anruf)", "Projekt", pr.id);
   redirect(`/projekte/${pr.id}`);
 }
@@ -149,4 +153,9 @@ export async function anrufInPosteingang(id: string) {
   if (p && a.kundeId && !p.kundeId) await db.posteingang.update({ where: { id: p.id }, data: { kundeId: a.kundeId } });
   const ziel = p ?? (await db.posteingang.findUnique({ where: { externeId: `anruf:${a.id}` } }));
   redirect(ziel ? `/posteingang/${ziel.id}` : "/posteingang");
+}
+
+/** Erste Reaktion merken (für die 24-Stunden-Antwortzeit). Wird beim Wiederöffnen nicht zurückgesetzt. */
+async function beantwortet(id: string) {
+  await db.posteingang.updateMany({ where: { id, beantwortetAm: null }, data: { beantwortetAm: new Date() } });
 }

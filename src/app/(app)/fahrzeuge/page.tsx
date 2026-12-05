@@ -11,10 +11,12 @@ export const dynamic = "force-dynamic";
 export default async function Fahrzeuge() {
   const b = await requireBenutzer();
   const liste = await db.fahrzeug.findMany({ orderBy: [{ aktiv: "desc" }, { kennzeichen: "asc" }], include: { mitarbeiter: true } });
+  const offen = b.rolle === "ADMIN" ? (await db.fahrt.count({ where: { pruefung: "OFFEN" } })) + (await db.tankvorgang.count({ where: { pruefung: "AUFFAELLIG" } })) : 0;
   const raten = liste.filter((f) => f.aktiv).reduce((s, f) => s + (f.rateMonat ?? 0), 0);
   return (
     <>
       <Kopf titel="Fahrzeuge" unter={liste.length > 0 ? `${liste.filter((f) => f.aktiv).length} im Einsatz · Raten gesamt ${euro(raten)} / Monat` : undefined}>
+        {b.rolle === "ADMIN" && <Link href="/fahrzeuge/fahrten" className="btn-zweit">🛰 Fahrten & Tanken{offen ? ` (${offen})` : ""}</Link>}
         {DARF_BEARBEITEN.includes(b.rolle) && <Link href="/fahrzeuge/neu" className="btn-primaer">+ Fahrzeug</Link>}
       </Kopf>
       {liste.length === 0 ? <Leer>Noch keine Fahrzeuge angelegt.</Leer> : (

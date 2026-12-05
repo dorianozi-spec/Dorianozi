@@ -57,7 +57,7 @@ export function MaterialAuswahl({ name, katalog }: { name: string; katalog: Kata
           className="feld"
         />
         {offen && (
-          <div className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-lg">
+          <div className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-lg border border-slate-200 bg-flaeche shadow-lg">
             {kategorien.map((k) => (
               <div key={k}>
                 <div className="sticky top-0 bg-slate-50 px-3 py-1 text-xs font-medium uppercase tracking-wide text-slate-500">{k}</div>

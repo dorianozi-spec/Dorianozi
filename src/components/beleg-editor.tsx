@@ -95,7 +95,7 @@ export function BelegEditor({ art, kopf, positionen, katalog, satz, selbstkosten
             <p className="mb-3 text-sm text-slate-500">Beschreiben Sie in eigenen Worten (oder diktieren Sie am Handy), was gemacht werden soll. Die KI nutzt Ihren Materialkatalog und Ihren Stundensatz. Sie prüfen und ändern danach alles.</p>
             <textarea value={kiText} onChange={(e) => setKiText(e.target.value)} rows={3} placeholder="z. B. Split-Klimaanlage 3,5 kW fürs Schlafzimmer im 1. OG, Außengerät auf Wandkonsole, 6 m Leitung, Kondensatpumpe, Wanddurchbruch" className="feld" />
             <div className="mt-2 flex flex-wrap items-center gap-3">
-              <button type="button" onClick={kiFragen} disabled={kiLaeuft || kiText.trim().length < 10} className="btn-primaer bg-violet-600 hover:bg-violet-700 disabled:opacity-50">{kiLaeuft ? "KI denkt nach …" : "✨ Vorschlag einfügen"}</button>
+              <button type="button" onClick={kiFragen} disabled={kiLaeuft || kiText.trim().length < 10} className="btn-primaer bg-violet-600 hover:bg-violet-500 disabled:opacity-50">{kiLaeuft ? "KI denkt nach …" : "✨ Vorschlag einfügen"}</button>
               {kiInfo?.fehler && <span className="text-sm text-red-700">{kiInfo.fehler}</span>}
               {kiInfo?.hinweis && <span className="text-sm text-violet-800">💡 {kiInfo.hinweis}</span>}
             </div>
@@ -155,7 +155,7 @@ export function BelegEditor({ art, kopf, positionen, katalog, satz, selbstkosten
               <input value={suche} onChange={(e) => { setSuche(e.target.value); setOffen(true); }} onFocus={() => setOffen(true)} onBlur={() => setTimeout(() => setOffen(false), 200)}
                 placeholder="📦 Material aus Katalog suchen …" className="feld" />
               {offen && (
-                <div className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-lg">
+                <div className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-lg border border-slate-200 bg-flaeche shadow-lg">
                   {treffer.map((k) => (
                     <button key={k.id} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => ausKatalog(k)} className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left hover:bg-oz-50">
                       <span className="min-w-0 truncate">{k.bezeichnung}<span className="ml-2 text-xs text-slate-400">{k.kategorie}</span></span>
@@ -209,7 +209,7 @@ export function BelegEditor({ art, kopf, positionen, katalog, satz, selbstkosten
           </div>
         </section>
       </div>
-      <div className="sticky bottom-20 z-[5] flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white/95 p-3 shadow-lg ring-1 ring-slate-200 backdrop-blur md:bottom-4">
+      <div className="sticky bottom-20 z-[5] flex flex-wrap items-center justify-between gap-3 rounded-xl bg-flaeche/95 p-3 shadow-lg ring-1 ring-slate-200 backdrop-blur md:bottom-4">
         <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1 tabular-nums">
           <span className="text-sm text-slate-500">Netto <b className="text-slate-900">{eur(s.netto)}</b></span>
           <span className="text-lg font-semibold">Gesamt {eur(s.brutto)}</span>

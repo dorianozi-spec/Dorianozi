@@ -40,7 +40,7 @@ export default async function Belege({ searchParams }: { searchParams: Promise<{
       </Kopf>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {REITER.map(([k, t]) => (
-          <Link key={k} href={`/belege?r=${k}`} className={`rounded-full px-4 py-1.5 text-sm ${r === k ? "bg-oz-600 text-white" : "bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"}`}>{t}</Link>
+          <Link key={k} href={`/belege?r=${k}`} className={`rounded-full px-4 py-1.5 text-sm ${r === k ? "bg-oz-600 text-white" : "bg-flaeche text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50"}`}>{t}</Link>
         ))}
         <form className="ml-auto"><input type="hidden" name="r" value={r} /><input name="q" defaultValue={q} placeholder="Suchen …" className="feld w-56" /></form>
       </div>

@@ -67,7 +67,7 @@ export default async function Zeiten({ searchParams }: { searchParams: Promise<{
                     <label><span className="text-sm opacity-90">Pause (Min.)</span><input name="pauseMin" inputMode="numeric" defaultValue={laeuft.pauseMin || ""} placeholder="0" className="feld text-slate-900" /></label>
                     <label><span className="text-sm opacity-90">Notiz</span><input name="notiz" defaultValue={laeuft.notiz ?? ""} className="feld text-slate-900" /></label>
                   </div>
-                  <Absenden className="w-full rounded-xl bg-white py-4 text-lg font-semibold text-emerald-700 shadow">■ Stopp</Absenden>
+                  <Absenden className="w-full rounded-xl bg-flaeche py-4 text-lg font-semibold text-emerald-700 shadow">■ Stopp</Absenden>
                 </Formular>
               </>
             ) : (
@@ -82,7 +82,7 @@ export default async function Zeiten({ searchParams }: { searchParams: Promise<{
                   ))}
                 </div>
                 {projektAuswahl}
-                <Absenden className="w-full rounded-xl bg-emerald-600 py-4 text-lg font-semibold text-white shadow hover:bg-emerald-700">▶ Start</Absenden>
+                <Absenden className="w-full rounded-xl bg-emerald-600 py-4 text-lg font-semibold text-white shadow hover:bg-emerald-500">▶ Start</Absenden>
               </Formular>
             )}
           </section>

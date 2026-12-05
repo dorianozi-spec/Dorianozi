@@ -156,7 +156,7 @@ export default async function ProjektSeite({ params, searchParams }: { params: P
               <ol className="relative space-y-3 border-l border-slate-200 pl-4">
                 {verlauf.slice(0, 80).map((v, i) => (
                   <li key={i} className="text-sm">
-                    <span className="absolute -left-[9px] flex h-[18px] w-[18px] items-center justify-center rounded-full bg-white text-[11px] ring-1 ring-slate-200" aria-hidden>{v.icon}</span>
+                    <span className="absolute -left-[9px] flex h-[18px] w-[18px] items-center justify-center rounded-full bg-flaeche text-[11px] ring-1 ring-slate-200" aria-hidden>{v.icon}</span>
                     <div className="text-slate-800">{v.text}</div>
                     <div className="text-xs text-slate-400">{v.wer} · {wann(v.zeit)}</div>
                   </li>

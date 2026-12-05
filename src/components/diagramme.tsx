@@ -13,7 +13,7 @@ export function Saeulen({ daten, hoehe = 140, format = (n: number) => String(n),
       <div className="flex items-end gap-2" style={{ height: hoehe }} role="img" aria-label={`${titel}: ${daten.map((d) => `${d.label} ${format(d.wert)}`).join(", ")}`}>
         {daten.map((d) => (
           <div key={d.label} className="group relative flex h-full flex-1 flex-col justify-end">
-            <div className="pointer-events-none absolute -top-1 left-1/2 z-10 hidden -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-xs text-white shadow group-hover:block">{d.label}: {d.text ?? format(d.wert)}</div>
+            <div className="pointer-events-none absolute -top-1 left-1/2 z-10 hidden -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-xs text-slate-50 shadow group-hover:block">{d.label}: {d.text ?? format(d.wert)}</div>
             <div className="mx-auto w-full max-w-10 rounded-t-[4px] transition-opacity group-hover:opacity-80" style={{ height: `${Math.max(d.wert > 0 ? 2 : 0, (d.wert / max) * 100)}%`, background: d.farbe ?? farbe }} />
           </div>
         ))}
@@ -52,7 +52,7 @@ export function Ring({ teile, mitte, unter }: { teile: { label: string; wert: nu
   return (
     <div className="flex items-center gap-4">
       <svg viewBox="0 0 100 100" className="h-28 w-28 shrink-0 -rotate-90" role="img" aria-label={teile.map((t) => `${t.label} ${Math.round((t.wert / summe) * 100)} %`).join(", ")}>
-        <circle cx="50" cy="50" r={r} fill="none" stroke="#f1f5f9" strokeWidth="12" />
+        <circle cx="50" cy="50" r={r} fill="none" stroke="var(--color-slate-100)" strokeWidth="12" />
         {teile.map((t) => {
           const len = (t.wert / summe) * u;
           const el = <circle key={t.label} cx="50" cy="50" r={r} fill="none" stroke={t.farbe} strokeWidth="12" strokeDasharray={`${Math.max(0, len - 1.5)} ${u}`} strokeDashoffset={-start}><title>{t.label}</title></circle>;

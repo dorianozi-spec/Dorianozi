@@ -26,7 +26,7 @@ export default async function AnlagenListe({ searchParams }: { searchParams: Pro
     if (a) p.set("art", a);
     return `/anlagen${p.size ? `?${p}` : ""}`;
   };
-  const chip = (aktiv: boolean) => `rounded-full px-3 py-1 text-sm ${aktiv ? "bg-oz-600 text-white" : "bg-white border border-slate-300"}`;
+  const chip = (aktiv: boolean) => `rounded-full px-3 py-1 text-sm ${aktiv ? "bg-oz-600 text-white" : "bg-flaeche border border-slate-300"}`;
 
   return (
     <>

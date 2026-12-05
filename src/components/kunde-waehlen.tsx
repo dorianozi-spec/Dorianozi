@@ -60,7 +60,7 @@ export function KundeWaehlen({ kunden, start }: { kunden: KundeKurz[]; start?: s
           <button type="button" onClick={() => setNeu(false)} className="text-sm text-oz-600 hover:underline">← doch suchen</button>
         </div>
         <div className="inline-flex rounded-lg bg-slate-100 p-1 text-sm">
-          {(["PRIVAT", "GEWERBE"] as const).map((t) => <button key={t} type="button" onClick={() => setTyp(t)} className={`rounded-md px-3 py-1 ${typ === t ? "bg-white font-medium shadow-sm" : "text-slate-600"}`}>{t === "PRIVAT" ? "Privat" : "Gewerbe"}</button>)}
+          {(["PRIVAT", "GEWERBE"] as const).map((t) => <button key={t} type="button" onClick={() => setTyp(t)} className={`rounded-md px-3 py-1 ${typ === t ? "bg-flaeche font-medium shadow-sm" : "text-slate-600"}`}>{t === "PRIVAT" ? "Privat" : "Gewerbe"}</button>)}
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {typ === "GEWERBE" && f("firma", "Firma *", { required: true }, true)}
@@ -94,7 +94,7 @@ export function KundeWaehlen({ kunden, start }: { kunden: KundeKurz[]; start?: s
     <div>
       <input value={suche} onChange={(e) => setSuche(e.target.value)} placeholder="Name, Firma, Ort oder Kundennummer …" className="feld" autoComplete="off" />
       {treffer.length > 0 && (
-        <ul className="mt-1 divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200 bg-white">
+        <ul className="mt-1 divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200 bg-flaeche">
           {treffer.map((k) => (
             <li key={k.id}><button type="button" onClick={() => setGewaehlt(k)} className="w-full px-3 py-2 text-left hover:bg-oz-50">{k.name} <span className="text-sm text-slate-500">· {k.nr}{k.ort ? ` · ${k.ort}` : ""}</span></button></li>
           ))}

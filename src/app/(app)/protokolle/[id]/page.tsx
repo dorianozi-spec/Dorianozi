@@ -61,7 +61,7 @@ export default async function ProtokollAnsicht({ params, searchParams }: { param
           <div>
             <div className="label">Unterschrift Kunde{p.unterzeichner ? `: ${p.unterzeichner}` : ""}</div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {p.sigKunde ? <img src={p.sigKunde} alt="Unterschrift Kunde" className="h-20 rounded border" /> : <span className="text-slate-400">nicht unterschrieben</span>}
+            {p.sigKunde ? <img src={p.sigKunde} alt="Unterschrift Kunde" className="h-20 rounded border" /> : p.einsatzId ? <a href={`/plantafel/${p.einsatzId}`} className="text-amber-700 hover:underline">folgt beim Abschluss des Einsatzes →</a> : <span className="text-slate-400">nicht unterschrieben</span>}
           </div>
           <div>
             <div className="label">Unterschrift Monteur: {p.monteurName}{p.sachkundeNr ? ` (SK-Nr. ${p.sachkundeNr})` : ""}</div>
