@@ -9,6 +9,9 @@ import { protokoll } from "@/lib/protokoll";
 import { stammAuslesen, stammFehlt } from "@/lib/stamm";
 import { MITARBEITER_GRUPPEN, FAHRZEUG_GRUPPEN, VERSICHERUNG_GRUPPEN, arbeitstage } from "@/lib/team";
 import type { FormZustand } from "@/components/formular";
+import type { ProtokollTyp } from "@prisma/client";
+import { DEFINITIONEN, TYP_REIHENFOLGE } from "@/lib/protokolle";
+import { mappenStand } from "@/lib/mappe";
 import type { Prisma } from "@prisma/client";
 
 // ───────── Personal (nur Chef) ─────────
@@ -198,6 +201,7 @@ export async function einsatzSpeichern(id: string | null, _: FormZustand, fd: Fo
     fahrzeugId: text(fd, "fahrzeugId"),
     projektId: text(fd, "projektId"),
     notiz: encrypt(text(fd, "notiz")),
+    protokolle: await vorgegebeneProtokolle(fd, text(fd, "projektId")),
   };
   const verbinden = mitarbeiter.map((mid) => ({ id: mid }));
   const e = id
@@ -205,6 +209,53 @@ export async function einsatzSpeichern(id: string | null, _: FormZustand, fd: Fo
     : await db.einsatz.create({ data: { ...daten, mitarbeiter: { connect: verbinden } } });
   await protokoll(b.id, id ? "geändert" : "angelegt", "Einsatz", e.id);
   redirect(`/plantafel?woche=${tag.toISOString().slice(0, 10)}&neu=${e.id}`);
+}
+
+/** Vom Büro gewählte Protokolle + Pflichtprotokolle des Projekts (die kann man nicht vergessen). */
+async function vorgegebeneProtokolle(fd: FormData, projektId: string | null): Promise<ProtokollTyp[]> {
+  const s = new Set(fd.getAll("protokolle").map(String));
+  if (projektId) {
+    const p = await db.projekt.findUnique({ where: { id: projektId }, select: { pflichtProtokolle: true } });
+    p?.pflichtProtokolle.forEach((t) => s.add(t));
+  }
+  return TYP_REIHENFOLGE.filter((t) => s.has(t));
+}
+
+function bild(fd: FormData, name: string): string | null {
+  const v = fd.get(name);
+  if (typeof v !== "string" || !v.startsWith("data:image/png;base64,") || v.length > 400_000) return null;
+  return v;
+}
+
+/** Abschluss vor Ort: Kunde und Monteur unterschreiben einmal – die Unterschrift gilt für alle Protokolle des Einsatzes. */
+export async function einsatzAbschliessen(id: string, _: FormZustand, fd: FormData): Promise<FormZustand> {
+  const b = await requireBenutzer();
+  const e = await db.einsatz.findUnique({ where: { id } });
+  if (!e) return { fehler: "Einsatz nicht gefunden." };
+  if (e.abgeschlossenAm) return { fehler: "Der Einsatz ist schon abgeschlossen." };
+  const stand = await mappenStand(id, e.protokolle);
+  if (stand.offen.length) return { fehler: `Es fehlen noch Protokolle: ${stand.offen.map((p) => DEFINITIONEN[p.typ].kurz).join(", ")}.` };
+  if (!stand.protokolle.length) return { fehler: "Es wurde noch kein Protokoll ausgefüllt." };
+  const unterzeichner = text(fd, "unterzeichner");
+  const kunde = bild(fd, "unterschriftKunde");
+  const monteur = bild(fd, "unterschriftMonteur");
+  if (!unterzeichner) return { fehler: "Bitte den Namen des Kunden eintragen." };
+  if (!kunde) return { fehler: "Bitte den Kunden unterschreiben lassen." };
+  if (!monteur) return { fehler: "Bitte auch als Monteur unterschreiben." };
+  const bewertung = Number(fd.get("bewertung"));
+  await db.$transaction([
+    db.protokolleintrag.updateMany({ where: { einsatzId: id, unterschriftKunde: null }, data: { unterschriftKunde: encrypt(kunde), unterzeichner } }),
+    db.protokolleintrag.updateMany({ where: { einsatzId: id, unterschriftMonteur: null }, data: { unterschriftMonteur: encrypt(monteur) } }),
+    db.einsatz.update({
+      where: { id },
+      data: { erledigt: true, abgeschlossenAm: new Date(), unterzeichner, unterschriftKunde: encrypt(kunde), bewertung: bewertung >= 1 && bewertung <= 5 ? bewertung : null, bewertungText: encrypt(text(fd, "bewertungText")) },
+    }),
+  ]);
+  await protokoll(b.id, "vom Kunden unterschrieben", "Einsatz", id, `${stand.protokolle.length} Protokolle, unterzeichnet von ${unterzeichner}${bewertung ? `, Bewertung ${bewertung}/5` : ""}`);
+  revalidatePath("/");
+  revalidatePath("/plantafel");
+  if (e.projektId) revalidatePath(`/projekte/${e.projektId}`);
+  redirect(`/plantafel/${id}?abgeschlossen=1`);
 }
 
 export async function einsatzLoeschen(id: string) {

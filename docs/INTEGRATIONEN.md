@@ -162,6 +162,29 @@ in Lexware Office unter **Belege → Belege hochladen** hineinziehen. Die `Beleg
 
 ---
 
+## 6. GPS-Tracker & UTA-Tankkarte (Fahrzeuge → Fahrten & Tanken)
+
+**Wozu:** Fahrten außerhalb der Arbeitszeit werden am Fahrzeug notiert und müssen als „dienstlich“ oder „privat“ eingestuft werden. Tankvorgänge der UTA-Karte werden automatisch geprüft:
+außerhalb der Arbeitszeit, falscher Kraftstoff, Shop-Einkäufe, mehr Liter als der Tank fasst, zweimal in 6 Stunden, km-Stand rückwärts und – mit GPS – ob das Fahrzeug zur Tankzeit überhaupt unterwegs war.
+
+**Datenschutz (wichtig, vor dem Einbau):**
+1. Jeden Fahrer schriftlich informieren – Vorlage unter *Fahrzeuge → Fahrten & Tanken → Mitarbeiter-Info* (Art. 13 DSGVO). Bei Betriebsrat: Zustimmung nötig (§ 87 Abs. 1 Nr. 6 BetrVG).
+2. Private Nutzung der Fahrzeuge sollte schriftlich ausgeschlossen sein (Dienstwagen-/Tankkartenregelung). Ist Privatnutzung erlaubt, darf in der Freizeit nicht geortet werden.
+3. Das CRM löscht automatisch: Positionen nach 30 Tagen, Fahrten nach 12 Monaten, Tankdaten nach 24 Monaten. Nur ADMIN sieht die Daten, jeder Aufruf steht im Protokoll.
+4. Mit dem Tracker-Anbieter einen AV-Vertrag (Art. 28 DSGVO) abschließen.
+
+**GPS-Tracker:** Jeder Tracker mit Zündungs-Erkennung, dessen Portal Positionen per Webhook weiterleiten kann (z. B. Teltonika-Geräte über Traccar, eigener Traccar-Server oder Tracker-Portal mit „Forward URL“).
+- `TELEMATIK_WEBHOOK_SECRET` in die `.env` (mind. 16 Zeichen), neu starten.
+- Weiterleitung auf `https://crm.oz-kaelte.de/api/telematik/<TELEMATIK_WEBHOOK_SECRET>` stellen.
+- Verstanden werden: Traccar-JSON (`position` + `device`), OsmAnd-Parameter (`?id=…&lat=…&lon=…&timestamp=…&ignition=true`) und einfaches JSON `{ "geraet", "lat", "lon", "zeit", "zuendung", "kmh", "km" }`, fertige Fahrten mit `"typ": "fahrt"`.
+- Geräte-ID (IMEI) beim Fahrzeug unter *Bearbeiten → GPS-Tracker & Tankkarte* eintragen.
+
+**UTA-Tankkarte:** UTA bietet keinen offenen Webhook für Kleinbetriebe; die Transaktionen kommen als Datei-Export (UTA-Portal / App, für Großkunden auch per FTP).
+- Im UTA-Portal die Transaktionen als **CSV** exportieren und unter *Fahrzeuge → Fahrten & Tanken* hochladen. Spalten (Datum, Uhrzeit, Kartennummer, Kennzeichen, Tankstelle, Produkt, Menge, Betrag, km-Stand) werden automatisch erkannt, doppelte übersprungen.
+- Automatisch geht es über denselben Webhook mit `"typ": "tank"` (z. B. von einem Fuhrpark-Dienstleister mit UTA-Anbindung).
+- Tipp: In der UTA-Kartenverwaltung zusätzlich Produkt-Beschränkung (nur Diesel/AdBlue) und Tageslimits setzen – dann geht privates Tanken gar nicht erst durch.
+- Die monatliche UTA-Rechnung bleibt der Buchungsbeleg (Finanzen → Ausgaben).
+
 ## Kosten (ungefähr, Stand Dezember 2026 – bitte beim Anbieter prüfen)
 
 | Dienst | Kosten |

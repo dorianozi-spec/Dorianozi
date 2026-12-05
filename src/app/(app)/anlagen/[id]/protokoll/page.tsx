@@ -7,10 +7,10 @@ import { protokollSpeichern } from "@/lib/aktionen/protokolle";
 import { ProtokollFormular } from "@/components/protokoll-formular";
 import { Kopf, Zurueck } from "@/components/ui";
 
-export default async function NeuesProtokoll({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ typ?: string; projekt?: string }> }) {
+export default async function NeuesProtokoll({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ typ?: string; projekt?: string; einsatz?: string }> }) {
   const b = await requireBenutzer();
   const { id } = await params;
-  const { typ: t, projekt } = await searchParams;
+  const { typ: t, projekt, einsatz } = await searchParams;
   const typ = t as ProtokollTyp;
   const def = DEFINITIONEN[typ];
   if (!def) notFound();
@@ -19,9 +19,9 @@ export default async function NeuesProtokoll({ params, searchParams }: { params:
   const katalog = typ === "ARBEITSBERICHT" ? await db.material.findMany({ where: { aktiv: true }, orderBy: [{ kategorie: "asc" }, { bezeichnung: "asc" }], select: { bezeichnung: true, einheit: true, kategorie: true } }) : [];
   return (
     <div className="max-w-3xl">
-      <Zurueck href={`/anlagen/${id}`} text={a.bezeichnung} />
+      <Zurueck href={einsatz ? `/plantafel/${einsatz}` : `/anlagen/${id}`} text={einsatz ? "Auftragsmappe" : a.bezeichnung} />
       <Kopf titel={def.titel} unter={`${kundenName(a.standort.kunde)} · ${a.standort.bezeichnung} · ${a.bezeichnung}${a.kaeltemittel ? ` · ${a.kaeltemittel}` : ""}`} />
-      <ProtokollFormular def={def} action={protokollSpeichern.bind(null, a.standortId, a.id, typ, projekt ?? null)} heute={datumInput(new Date())} monteurName={b.name} sachkundeNr={b.sachkundeNr} katalog={katalog} />
+      <ProtokollFormular def={def} action={protokollSpeichern.bind(null, a.standortId, a.id, typ, projekt ?? null, einsatz ?? null)} heute={datumInput(new Date())} monteurName={b.name} sachkundeNr={b.sachkundeNr} katalog={katalog} sammel={!!einsatz} />
     </div>
   );
 }

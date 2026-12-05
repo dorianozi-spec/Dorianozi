@@ -80,6 +80,16 @@ export const FAHRZEUG_GRUPPEN: StammGruppe[] = [
       { name: "notizen", label: "Notizen", typ: "lang", geheim: true },
     ],
   },
+  {
+    titel: "GPS-Tracker & Tankkarte",
+    hinweis: "Für Fahrtenerfassung und Tankkarten-Prüfung (siehe Fahrzeuge → Fahrten & Tanken). Nur der Chef sieht diese Daten.",
+    felder: [
+      { name: "gpsGeraet", label: "GPS-Tracker Geräte-ID", hinweis: "IMEI bzw. Kennung aus dem Tracker-Portal" },
+      { name: "tankkarte", label: "UTA-Kartennummer", hinweis: "ganz oder die letzten 4–6 Ziffern" },
+      { name: "kraftstoff", label: "Kraftstoff", typ: "auswahl", optionen: [["DIESEL", "Diesel"], ["BENZIN", "Benzin"], ["ELEKTRO", "Elektro"], ["HYBRID", "Hybrid (Benzin)"]] },
+      { name: "tankLiter", label: "Tankinhalt (Liter)", typ: "ganzzahl" },
+    ],
+  },
 ];
 
 export const VERSICHERUNG_ARTEN = ["Betriebshaftpflicht", "KFZ-Versicherung", "Inhalts-/Geschäftsversicherung", "Elektronik/Werkzeug", "Rechtsschutz", "Cyber", "Berufsunfähigkeit", "Krankenversicherung", "Sonstige"];

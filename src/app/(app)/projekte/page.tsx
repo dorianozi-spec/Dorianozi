@@ -27,7 +27,7 @@ export default async function Projekte({ searchParams }: { searchParams: Promise
   const Karte = ({ p }: { p: (typeof liste)[number] }) => {
     const w = wert(p);
     return (
-      <Link href={`/projekte/${p.id}`} className="block rounded-lg bg-white p-3 shadow-sm ring-1 ring-slate-200 hover:ring-oz-500">
+      <Link href={`/projekte/${p.id}`} className="block rounded-lg bg-flaeche p-3 shadow-sm ring-1 ring-slate-200 hover:ring-oz-500">
         <div className="text-xs text-slate-400">#{p.nummer}</div>
         <div className="font-medium leading-snug">{p.titel}</div>
         <div className="mt-1 truncate text-sm text-slate-500">{kundenName(p.kunde)}{p.standort ? ` · ${p.standort.ort ?? p.standort.bezeichnung}` : ""}</div>

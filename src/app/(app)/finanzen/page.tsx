@@ -80,7 +80,7 @@ export default async function Finanzen({ searchParams }: { searchParams: Promise
                 <div key={m.name} className="group relative flex h-full flex-1 items-end justify-center gap-[2px]" title={`${m.name} ${jahr}: Umsatz ${euro(m.umsatz)} · Ausgaben ${euro(m.ausgaben)}`}>
                   <div className="w-[38%] max-w-5 rounded-t" style={{ height: `${(m.umsatz / oben) * 100}%`, background: FARBE_UMSATZ, minHeight: m.umsatz ? 2 : 0 }} />
                   <div className="w-[38%] max-w-5 rounded-t" style={{ height: `${(m.ausgaben / oben) * 100}%`, background: FARBE_AUSGABEN, minHeight: m.ausgaben ? 2 : 0 }} />
-                  <div className="pointer-events-none absolute bottom-full z-10 mb-1 hidden whitespace-nowrap rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs text-white shadow group-hover:block">
+                  <div className="pointer-events-none absolute bottom-full z-10 mb-1 hidden whitespace-nowrap rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs text-slate-50 shadow group-hover:block">
                     <b>{m.name}</b><br />Umsatz {euro(m.umsatz)}<br />Ausgaben {euro(m.ausgaben)}
                   </div>
                 </div>

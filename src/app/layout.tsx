@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { THEMA_SKRIPT } from "@/components/thema";
 
 export const metadata: Metadata = {
   title: "OZ Kälte CRM",
@@ -12,7 +13,8 @@ export const viewport: Viewport = { themeColor: "#0077d6", width: "device-width"
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="de">
+    <html lang="de" suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: THEMA_SKRIPT }} /></head>
       <body>{children}</body>
     </html>
   );

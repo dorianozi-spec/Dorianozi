@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireBenutzer } from "@/lib/auth";
 import { menue } from "@/lib/menue";
 import { abmeldenAktion } from "../../login/actions";
+import { ThemaUmschalter } from "@/components/thema";
 
 export default async function Mehr() {
   const b = await requireBenutzer();
@@ -16,7 +17,8 @@ export default async function Mehr() {
           </Link>
         ))}
       </div>
-      <form action={abmeldenAktion} className="mt-6"><button className="btn-zweit w-full">Abmelden ({b.name})</button></form>
+      <div className="mt-6 flex items-center justify-between rounded-xl border border-slate-200 bg-flaeche p-4"><span className="font-medium">Darstellung</span><ThemaUmschalter /></div>
+      <form action={abmeldenAktion} className="mt-4"><button className="btn-zweit w-full">Abmelden ({b.name})</button></form>
     </>
   );
 }

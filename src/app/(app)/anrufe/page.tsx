@@ -70,15 +70,15 @@ export default async function Anrufe() {
           </div>
         </div>
         <div className="flex flex-wrap gap-1.5 border-t border-slate-100 px-4 py-2.5">
-          {a.status === "NEU" && <form action={anrufStatus.bind(null, a.id, "IN_ARBEIT")}><button className="rounded-md bg-oz-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-oz-700">▶ Übernehmen</button></form>}
+          {a.status === "NEU" && <form action={anrufStatus.bind(null, a.id, "IN_ARBEIT")}><button className="rounded-md bg-oz-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-oz-500">▶ Übernehmen</button></form>}
           {a.status !== "ERLEDIGT" && <form action={anrufStatus.bind(null, a.id, "ERLEDIGT")}><button className="rounded-md bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-100">✓ Erledigt</button></form>}
           {a.status === "ERLEDIGT" && <form action={anrufStatus.bind(null, a.id, "IN_ARBEIT")}><button className="rounded-md px-2.5 py-1 text-xs text-slate-500 hover:bg-slate-100">↺ Wieder öffnen</button></form>}
           {buero && a.status !== "ERLEDIGT" && (
             <>
-              {!k && <form action={anrufAlsKunde.bind(null, a.id)}><button className="rounded-md bg-white px-2.5 py-1 text-xs ring-1 ring-slate-200 hover:bg-slate-50">👤 Kunde anlegen</button></form>}
-              {k && <form action={anrufZuProjekt.bind(null, a.id)}><button className="rounded-md bg-white px-2.5 py-1 text-xs ring-1 ring-slate-200 hover:bg-slate-50">🗂 {a.projektId ? "Projekt" : "Projekt anlegen"}</button></form>}
-              {k && <Link href={`/belege/neu?art=ANGEBOT&kunde=${k.id}`} className="rounded-md bg-white px-2.5 py-1 text-xs ring-1 ring-slate-200 hover:bg-slate-50">🧾 Angebot</Link>}
-              <Link href={`/plantafel/neu?${new URLSearchParams({ ...(k?.standorte[0] ? { standort: k.standorte[0].id } : {}), ...(a.projektId ? { projekt: a.projektId } : {}), ...(a.kategorie === "STOERUNG" ? { art: "REPARATUR" } : {}) })}`} className="rounded-md bg-white px-2.5 py-1 text-xs ring-1 ring-slate-200 hover:bg-slate-50">📅 Einsatz</Link>
+              {!k && <form action={anrufAlsKunde.bind(null, a.id)}><button className="rounded-md bg-flaeche px-2.5 py-1 text-xs ring-1 ring-slate-200 hover:bg-slate-50">👤 Kunde anlegen</button></form>}
+              {k && <form action={anrufZuProjekt.bind(null, a.id)}><button className="rounded-md bg-flaeche px-2.5 py-1 text-xs ring-1 ring-slate-200 hover:bg-slate-50">🗂 {a.projektId ? "Projekt" : "Projekt anlegen"}</button></form>}
+              {k && <Link href={`/belege/neu?art=ANGEBOT&kunde=${k.id}`} className="rounded-md bg-flaeche px-2.5 py-1 text-xs ring-1 ring-slate-200 hover:bg-slate-50">🧾 Angebot</Link>}
+              <Link href={`/plantafel/neu?${new URLSearchParams({ ...(k?.standorte[0] ? { standort: k.standorte[0].id } : {}), ...(a.projektId ? { projekt: a.projektId } : {}), ...(a.kategorie === "STOERUNG" ? { art: "REPARATUR" } : {}) })}`} className="rounded-md bg-flaeche px-2.5 py-1 text-xs ring-1 ring-slate-200 hover:bg-slate-50">📅 Einsatz</Link>
               <form action={anrufInPosteingang.bind(null, a.id)}><button className="rounded-md px-2 py-1 text-xs text-slate-400 hover:text-oz-600">→ Posteingang</button></form>
             </>
           )}
@@ -117,7 +117,7 @@ export default async function Anrufe() {
             <section key={s.status} className={`rounded-xl p-3 ${s.stil}`}>
               <h2 className="mb-3 flex items-center justify-between px-1 font-semibold">
                 <span>{s.titel}</span>
-                <span className="rounded-full bg-white px-2 text-sm text-slate-500">{bons.length}</span>
+                <span className="rounded-full bg-flaeche px-2 text-sm text-slate-500">{bons.length}</span>
               </h2>
               <div className="space-y-3">
                 {bons.length === 0 ? <p className="px-1 py-6 text-center text-sm text-slate-400">{s.status === "NEU" ? "Keine neuen Anrufe." : "–"}</p> : bons.map(bon)}

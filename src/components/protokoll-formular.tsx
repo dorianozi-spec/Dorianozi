@@ -20,7 +20,7 @@ function FeldEingabe({ f, katalog }: { f: Feld; katalog: KatalogEintrag[] }) {
                 <input type="radio" name={name} value={v} className="peer sr-only" />
                 <span className={`inline-block rounded-lg border px-3 py-2 text-sm peer-checked:text-white ${
                   v === "ok" ? "peer-checked:border-emerald-600 peer-checked:bg-emerald-600" : v === "mangel" ? "peer-checked:border-red-600 peer-checked:bg-red-600" : "peer-checked:border-slate-500 peer-checked:bg-slate-500"
-                } border-slate-300 bg-white`}>{t}</span>
+                } border-slate-300 bg-flaeche`}>{t}</span>
               </label>
             ))}
           </div>
@@ -100,15 +100,17 @@ function AbschnittBox({ ab, katalog }: { ab: Definition["abschnitte"][number]; k
   );
 }
 
-function Speichern() {
+function Speichern({ sammel }: { sammel?: boolean }) {
   const { pending } = useFormStatus();
-  return <button type="submit" disabled={pending} className="btn-primaer w-full py-3 text-lg">{pending ? "Wird gespeichert …" : "Protokoll abschließen"}</button>;
+  return <button type="submit" disabled={pending} className="btn-primaer w-full py-3 text-lg">{pending ? "Wird gespeichert …" : sammel ? "Speichern & zurück zur Auftragsmappe" : "Protokoll abschließen"}</button>;
 }
 
 export function ProtokollFormular({
-  def, action, heute, monteurName, sachkundeNr, katalog = [],
+  def, action, heute, monteurName, sachkundeNr, katalog = [], sammel,
 }: {
   katalog?: KatalogEintrag[];
+  /** Teil einer Auftragsmappe: keine Unterschrift hier, der Kunde unterschreibt am Ende einmal für alles. */
+  sammel?: boolean;
   def: Definition;
   action: (p: FormZustand, fd: FormData) => Promise<FormZustand>;
   heute: string;
@@ -130,6 +132,9 @@ export function ProtokollFormular({
 
       {def.abschnitte.map((ab) => <AbschnittBox key={ab.titel} ab={ab} katalog={katalog} />)}
 
+      {sammel ? (
+        <div className="rounded-lg bg-oz-50 p-3 text-sm text-oz-900">✍ Unterschrieben wird am Ende <b>einmal für alle Protokolle</b> dieses Einsatzes – vom Kunden und von dir.</div>
+      ) : (
       <section className="karte space-y-4">
         <h2 className="text-lg font-semibold">Unterschriften</h2>
         <label className="block">
@@ -139,9 +144,10 @@ export function ProtokollFormular({
         <Unterschrift name="unterschriftKunde" label="Unterschrift Kunde" />
         <Unterschrift name="unterschriftMonteur" label="Unterschrift Monteur" />
       </section>
+      )}
 
       {zustand?.fehler && <div className="rounded-lg bg-red-50 p-3 text-red-800">{zustand.fehler}</div>}
-      <Speichern />
+      <Speichern sammel={sammel} />
     </form>
   );
 }

@@ -28,7 +28,7 @@ export default async function Posteingang({ searchParams }: { searchParams: Prom
   const kunden = await db.kunde.findMany({ where: { id: { in: liste.map((p) => p.kundeId).filter((x): x is string => !!x) } } });
   const kName = new Map(kunden.map((k) => [k.id, kundenName(k)]));
   const outlook = outlookAktiv();
-  const tab = (href: string, t: string, aktiv: boolean) => <Link href={href} className={`rounded-full px-3 py-1 text-sm ${aktiv ? "bg-oz-600 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>{t}</Link>;
+  const tab = (href: string, t: string, aktiv: boolean) => <Link href={href} className={`rounded-full px-3 py-1 text-sm ${aktiv ? "bg-oz-600 text-white" : "bg-flaeche text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"}`}>{t}</Link>;
   return (
     <>
       <Kopf titel="Posteingang" unter={<>Webseiten-Anfragen, E-Mails, WhatsApp und Telefonnotizen an einem Ort{kiAktiv() ? " – von der KI vorsortiert" : ""}.</>}>
@@ -43,7 +43,7 @@ export default async function Posteingang({ searchParams }: { searchParams: Prom
       )}
       {quelle === "WEBSEITE" && (
         <div className="mb-4 rounded-lg bg-oz-50 p-3 text-sm text-oz-900">
-          Anfragen aus dem Formular Ihrer Webseite. Auf der Webseite einfach einen Knopf „Anfrage stellen“ auf <a href="/anfrage" target="_blank" className="font-medium underline">{process.env.DOMAIN ? `https://${process.env.DOMAIN}` : ""}/anfrage</a> verlinken – oder das vorhandene Formular an <code className="rounded bg-white px-1">/api/lead</code> senden lassen.
+          Anfragen aus dem Formular Ihrer Webseite. Auf der Webseite einfach einen Knopf „Anfrage stellen“ auf <a href="/anfrage" target="_blank" className="font-medium underline">{process.env.DOMAIN ? `https://${process.env.DOMAIN}` : ""}/anfrage</a> verlinken – oder das vorhandene Formular an <code className="rounded bg-flaeche px-1">/api/lead</code> senden lassen.
         </div>
       )}
       <div className="mb-4 flex flex-wrap gap-2">
@@ -55,7 +55,7 @@ export default async function Posteingang({ searchParams }: { searchParams: Prom
         {tab("/posteingang?alle=1", "Alle inkl. erledigt", !!sp.alle)}
       </div>
       {liste.length === 0 ? <Leer>Alles erledigt – keine offenen Nachrichten. 🎉</Leer> : (
-        <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-flaeche">
           {liste.map((p) => (
             <li key={p.id} className={`flex items-start gap-3 p-4 ${p.status === "ERLEDIGT" ? "opacity-60" : ""}`}>
               <span className="mt-0.5 text-xl" aria-hidden>{QUELLE_ICON[p.quelle]}</span>

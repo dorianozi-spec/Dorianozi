@@ -16,7 +16,7 @@ export default async function ProtokollListe({ searchParams }: { searchParams: P
     take: 200,
     include: { standort: { include: { kunde: true } }, anlage: true },
   });
-  const chip = (aktiv: boolean) => `rounded-full px-3 py-1 text-sm ${aktiv ? "bg-oz-600 text-white" : "bg-white border border-slate-300"}`;
+  const chip = (aktiv: boolean) => `rounded-full px-3 py-1 text-sm ${aktiv ? "bg-oz-600 text-white" : "bg-flaeche border border-slate-300"}`;
   return (
     <>
       <Kopf titel="Protokolle" unter="Neue Protokolle legst du bei der Anlage an (oder beim Standort für Arbeitsberichte)." />

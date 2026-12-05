@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import type { Punkt } from "@/lib/menue";
+import { ThemaUmschalter } from "./thema";
 
 const BALD: [string, string][] = [];
 
@@ -15,7 +16,7 @@ export function Navigation({ punkte, name, rolle, abmelden }: { punkte: Punkt[];
   return (
     <>
       {/* Desktop: Seitenleiste */}
-      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-slate-200 bg-white md:flex">
+      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-slate-200 bg-flaeche md:flex">
         <div className="border-b border-slate-200 px-5 py-5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo-hell.png" alt="OZ Kälte & Klimatechnik" className="h-9 w-auto" />
@@ -40,12 +41,15 @@ export function Navigation({ punkte, name, rolle, abmelden }: { punkte: Punkt[];
         <div className="border-t border-slate-200 p-4 text-sm">
           <div className="font-medium">{name}</div>
           <div className="mb-2 text-slate-500">{rolle}</div>
-          <form action={abmelden}><button className="text-oz-600 hover:underline">Abmelden</button></form>
+          <div className="flex items-center justify-between gap-2">
+            <form action={abmelden}><button className="text-oz-600 hover:underline">Abmelden</button></form>
+            <ThemaUmschalter kompakt />
+          </div>
         </div>
       </aside>
 
       {/* Handy: Leiste unten */}
-      <nav className="fixed inset-x-0 bottom-0 z-10 flex border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-10 flex border-t border-slate-200 bg-flaeche pb-[env(safe-area-inset-bottom)] md:hidden">
         {punkte.filter((p) => p.handy).map((p) => (
           <Link key={p.href} href={p.href}
             className={`flex flex-1 flex-col items-center py-2 text-xs ${aktiv(pfad, p.href) ? "text-oz-600" : "text-slate-500"}`}>
