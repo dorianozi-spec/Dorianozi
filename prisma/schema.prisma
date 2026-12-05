@@ -18,19 +18,23 @@ enum Rolle {
 }
 
 model Benutzer {
-  id           String      @id @default(cuid())
-  email        String      @unique
+  id           String             @id @default(cuid())
+  email        String             @unique
   name         String
-  rolle        Rolle       @default(MONTEUR)
+  rolle        Rolle              @default(MONTEUR)
   passwortHash String
   totpSecret   String? // verschlüsselt
-  totpAktiv    Boolean     @default(false)
-  aktiv        Boolean     @default(true)
-  fehlversuche Int         @default(0)
+  totpAktiv    Boolean            @default(false)
+  aktiv        Boolean            @default(true)
+  fehlversuche Int                @default(0)
   gesperrtBis  DateTime?
-  erstelltAm   DateTime    @default(now())
+  erstelltAm   DateTime           @default(now())
+  sachkundeNr  String? // Sachkundenachweis Kältetechnik (Kat. I), erscheint auf Protokollen
   sitzungen    Sitzung[]
   protokoll    Protokoll[]
+  protokolle   Protokolleintrag[] @relation("Monteur")
+  logbuch      LogbuchEintrag[]
+  mitarbeiter  Mitarbeiter?
 }
 
 model Sitzung {
@@ -69,6 +73,8 @@ model Kunde {
   geaendertAm     DateTime          @updatedAt
   ansprechpartner Ansprechpartner[]
   standorte       Standort[]
+  projekte        Projekt[]
+  belege          Beleg[]
 
   @@index([nachname])
   @@index([firma])
@@ -87,9 +93,9 @@ model Ansprechpartner {
 }
 
 model Standort {
-  id            String   @id @default(cuid())
+  id            String             @id @default(cuid())
   kundeId       String
-  kunde         Kunde    @relation(fields: [kundeId], references: [id], onDelete: Cascade)
+  kunde         Kunde              @relation(fields: [kundeId], references: [id], onDelete: Cascade)
   bezeichnung   String
   strasse       String?
   plz           String?
@@ -98,9 +104,12 @@ model Standort {
   telefonVorOrt String? // verschlüsselt
   zugangsinfo   String? // verschlüsselt (Schlüssel, Codes, Anfahrt)
   notizen       String? // verschlüsselt
-  erstelltAm    DateTime @default(now())
-  geaendertAm   DateTime @updatedAt
+  erstelltAm    DateTime           @default(now())
+  geaendertAm   DateTime           @updatedAt
   anlagen       Anlage[]
+  protokolle    Protokolleintrag[]
+  einsaetze     Einsatz[]
+  projekte      Projekt[]
 
   @@index([kundeId])
 }
@@ -112,11 +121,11 @@ enum AnlagenArt {
 }
 
 model Anlage {
-  id                       String     @id @default(cuid())
+  id                       String             @id @default(cuid())
   standortId               String
-  standort                 Standort   @relation(fields: [standortId], references: [id], onDelete: Cascade)
+  standort                 Standort           @relation(fields: [standortId], references: [id], onDelete: Cascade)
   bezeichnung              String
-  art                      AnlagenArt @default(KLIMA)
+  art                      AnlagenArt         @default(KLIMA)
   hersteller               String?
   modell                   String?
   seriennummer             String?
@@ -124,15 +133,18 @@ model Anlage {
   inbetriebnahme           DateTime?
   kaeltemittel             String?
   fuellmengeKg             Float?
-  hermetisch               Boolean    @default(false)
-  leckageerkennung         Boolean    @default(false)
+  hermetisch               Boolean            @default(false)
+  leckageerkennung         Boolean            @default(false)
   letzteDichtheitspruefung DateTime?
   letzteWartung            DateTime?
-  wartungsintervallMonate  Int        @default(12)
-  letzteErinnerung         DateTime?  // letzte E-Mail-Erinnerung an den Kunden
+  wartungsintervallMonate  Int                @default(12)
+  letzteErinnerung         DateTime? // letzte E-Mail-Erinnerung an den Kunden
+  protokolle               Protokolleintrag[]
+  logbuch                  LogbuchEintrag[]
+  einsaetze                Einsatz[]
   notizen                  String? // verschlüsselt
-  erstelltAm               DateTime   @default(now())
-  geaendertAm              DateTime   @updatedAt
+  erstelltAm               DateTime           @default(now())
+  geaendertAm              DateTime           @updatedAt
 
   @@index([standortId])
 }
@@ -149,4 +161,489 @@ model Protokoll {
   zeitpunkt  DateTime  @default(now())
 
   @@index([zeitpunkt])
+}
+
+enum ProtokollTyp {
+  ARBEITSBERICHT
+  WARTUNG_KLIMA
+  WARTUNG_KAELTE
+  DICHTHEIT
+}
+
+// Ein ausgefülltes Protokoll (Arbeitsbericht, Wartung, Dichtheitsprüfung)
+model Protokolleintrag {
+  id                  String       @id @default(cuid())
+  nummer              Int          @unique @default(autoincrement())
+  typ                 ProtokollTyp
+  standortId          String
+  standort            Standort     @relation(fields: [standortId], references: [id], onDelete: Cascade)
+  anlageId            String?
+  anlage              Anlage?      @relation(fields: [anlageId], references: [id], onDelete: Cascade)
+  monteurId           String?
+  monteur             Benutzer?    @relation("Monteur", fields: [monteurId], references: [id], onDelete: SetNull)
+  monteurName         String // Name zum Zeitpunkt des Protokolls
+  sachkundeNr         String?
+  datum               DateTime
+  daten               String // verschlüsselt: JSON mit allen Formularwerten
+  ergebnis            String? // z. B. "dicht" / "undicht" / "Mängel"
+  unterschriftKunde   String? // verschlüsselt: Bild (data:image/png)
+  unterschriftMonteur String? // verschlüsselt: Bild (data:image/png)
+  unterzeichner       String? // Name des Kunden, der unterschrieben hat
+  erstelltAm          DateTime     @default(now())
+
+  @@index([anlageId])
+  @@index([standortId])
+  @@index([datum])
+}
+
+enum LogbuchArt {
+  PRUEFUNG
+  WARTUNG
+  NACHFUELLUNG
+  RUECKGEWINNUNG
+  REPARATUR
+  SONSTIGES
+}
+
+// Anlagen-Logbuch nach F-Gas-Verordnung (Art. 6 VO (EU) 2024/573)
+model LogbuchEintrag {
+  id           String     @id @default(cuid())
+  anlageId     String
+  anlage       Anlage     @relation(fields: [anlageId], references: [id], onDelete: Cascade)
+  datum        DateTime
+  art          LogbuchArt
+  mengeKg      Float?
+  kaeltemittel String?
+  text         String
+  protokollNr  Int?
+  benutzerId   String?
+  benutzer     Benutzer?  @relation(fields: [benutzerId], references: [id], onDelete: SetNull)
+  personName   String
+  sachkundeNr  String?
+  erstelltAm   DateTime   @default(now())
+
+  @@index([anlageId, datum])
+}
+
+// Material-Katalog für Arbeitsberichte (im CRM pflegbar)
+model Material {
+  id          String   @id @default(cuid())
+  bezeichnung String   @unique
+  einheit     String   @default("Stk.")
+  kategorie   String   @default("Sonstiges")
+  aktiv       Boolean  @default(true)
+  ekPreis     Float? // Einkaufspreis netto je Einheit
+  vkPreis     Float? // Verkaufspreis netto; leer = EK + Standard-Aufschlag
+  artikelNr   String?
+  erstelltAm  DateTime @default(now())
+}
+
+// ───────────── Etappe 3: Team, Plantafel, Personal, Fahrzeuge, Versicherungen ─────────────
+
+// Personalakte. Persönliche Daten sind verschlüsselt; nur der Chef (ADMIN) sieht sie.
+model Mitarbeiter {
+  id             String             @id @default(cuid())
+  benutzerId     String?            @unique // Verknüpfung mit dem Login (für "Meine Einsätze")
+  benutzer       Benutzer?          @relation(fields: [benutzerId], references: [id], onDelete: SetNull)
+  vorname        String
+  nachname       String
+  position       String? // z. B. Monteur, Obermonteur, Azubi, Büro
+  farbe          String             @default("#0077d6") // Farbe in der Plantafel
+  aktiv          Boolean            @default(true)
+  eintritt       DateTime?
+  austritt       DateTime?
+  probezeitBis   DateTime?
+  geburtstag     DateTime?
+  wochenstunden  Float?
+  urlaubstage    Int                @default(30) // Anspruch pro Jahr
+  fuehrerschein  String? // Klassen, z. B. B, BE, C1
+  kleidergroesse String?
+  schuhgroesse   String?
+  sachkunde      String? // Sachkunde Kat. I, Elektrofachkraft …
+  adresse        String? // verschlüsselt
+  telefon        String? // verschlüsselt
+  email          String? // verschlüsselt
+  notfallkontakt String? // verschlüsselt
+  familie        String? // verschlüsselt (Familienstand, Kinder)
+  steuerSv       String? // verschlüsselt (Steuer-ID, SV-Nr., Krankenkasse)
+  bank           String? // verschlüsselt (IBAN)
+  lohn           String? // verschlüsselt (aktueller Lohn / Gehalt)
+  notizen        String? // verschlüsselt
+  erstelltAm     DateTime           @default(now())
+  geaendertAm    DateTime           @updatedAt
+  ereignisse     PersonalEreignis[]
+  abwesenheiten  Abwesenheit[]
+  ausruestung    Ausruestung[]
+  einsaetze      Einsatz[]
+  fahrzeuge      Fahrzeug[]
+  zeiten         Zeiteintrag[]
+}
+
+enum EreignisArt {
+  VERTRAG
+  LOHN
+  SCHULUNG
+  GESPRAECH
+  ABMAHNUNG
+  SONSTIGES
+}
+
+model PersonalEreignis {
+  id            String      @id @default(cuid())
+  mitarbeiterId String
+  mitarbeiter   Mitarbeiter @relation(fields: [mitarbeiterId], references: [id], onDelete: Cascade)
+  datum         DateTime
+  art           EreignisArt
+  text          String // verschlüsselt
+  erstelltAm    DateTime    @default(now())
+
+  @@index([mitarbeiterId])
+}
+
+enum AbwesenheitArt {
+  URLAUB
+  KRANK
+  SCHULUNG
+  BERUFSSCHULE
+  SONSTIGES
+}
+
+model Abwesenheit {
+  id            String         @id @default(cuid())
+  mitarbeiterId String
+  mitarbeiter   Mitarbeiter    @relation(fields: [mitarbeiterId], references: [id], onDelete: Cascade)
+  art           AbwesenheitArt
+  von           DateTime
+  bis           DateTime
+  tage          Float // Arbeitstage (Mo–Fr), halbe Tage möglich
+  notiz         String?
+  erstelltAm    DateTime       @default(now())
+
+  @@index([mitarbeiterId])
+  @@index([von, bis])
+}
+
+model Ausruestung {
+  id            String      @id @default(cuid())
+  mitarbeiterId String
+  mitarbeiter   Mitarbeiter @relation(fields: [mitarbeiterId], references: [id], onDelete: Cascade)
+  gegenstand    String
+  seriennummer  String?
+  ausgegebenAm  DateTime
+  zurueckAm     DateTime?
+  notiz         String?
+
+  @@index([mitarbeiterId])
+}
+
+enum EinsatzArt {
+  WARTUNG
+  DICHTHEIT
+  REPARATUR
+  MONTAGE
+  NOTDIENST
+  BESICHTIGUNG
+  SONSTIGES
+}
+
+// Plantafel: wer ist wann wo
+model Einsatz {
+  id          String        @id @default(cuid())
+  titel       String
+  art         EinsatzArt    @default(WARTUNG)
+  beginn      DateTime
+  ende        DateTime
+  standortId  String?
+  standort    Standort?     @relation(fields: [standortId], references: [id], onDelete: SetNull)
+  anlageId    String?
+  anlage      Anlage?       @relation(fields: [anlageId], references: [id], onDelete: SetNull)
+  fahrzeugId  String?
+  fahrzeug    Fahrzeug?     @relation(fields: [fahrzeugId], references: [id], onDelete: SetNull)
+  notiz       String? // verschlüsselt
+  erledigt    Boolean       @default(false)
+  projektId   String?
+  projekt     Projekt?      @relation(fields: [projektId], references: [id], onDelete: SetNull)
+  mitarbeiter Mitarbeiter[]
+  erstelltAm  DateTime      @default(now())
+
+  @@index([beginn])
+}
+
+enum Besitzart {
+  KAUF
+  LEASING
+  FINANZIERUNG
+  MIETE
+}
+
+model Fahrzeug {
+  id             String         @id @default(cuid())
+  kennzeichen    String         @unique
+  marke          String?
+  modell         String?
+  typ            String? // Transporter, PKW …
+  fin            String?
+  erstzulassung  DateTime?
+  besitzart      Besitzart      @default(KAUF)
+  rateMonat      Float?
+  vertragEnde    DateTime? // Leasing-/Finanzierungsende
+  geber          String? // Leasinggeber / Bank
+  kmStand        Int?
+  kmStandAm      DateTime?
+  tuevBis        DateTime? // HU fällig
+  uvvBis         DateTime? // UVV-Prüfung fällig
+  serviceFaellig DateTime?
+  serviceKm      Int?
+  reifen         String? // Sommer/Winter, Größe
+  mitarbeiterId  String? // fester Fahrer
+  mitarbeiter    Mitarbeiter?   @relation(fields: [mitarbeiterId], references: [id], onDelete: SetNull)
+  aktiv          Boolean        @default(true)
+  notizen        String? // verschlüsselt
+  erstelltAm     DateTime       @default(now())
+  geaendertAm    DateTime       @updatedAt
+  einsaetze      Einsatz[]
+  versicherungen Versicherung[]
+}
+
+model Versicherung {
+  id                     String    @id @default(cuid())
+  bezeichnung            String
+  art                    String? // Betriebshaftpflicht, KFZ, Inhalt, Rechtsschutz …
+  gesellschaft           String?
+  policeNr               String? // verschlüsselt
+  beitrag                Float?
+  zahlweise              String    @default("jährlich")
+  beginn                 DateTime?
+  ablauf                 DateTime? // Hauptfälligkeit / Vertragsende
+  kuendigungsfristMonate Int       @default(3)
+  deckung                String? // Deckungssumme / Selbstbeteiligung
+  ansprechpartner        String?
+  telefon                String? // verschlüsselt
+  email                  String? // verschlüsselt
+  fahrzeugId             String?
+  fahrzeug               Fahrzeug? @relation(fields: [fahrzeugId], references: [id], onDelete: SetNull)
+  aktiv                  Boolean   @default(true)
+  notizen                String? // verschlüsselt
+  erstelltAm             DateTime  @default(now())
+  geaendertAm            DateTime  @updatedAt
+}
+
+// ───────────── Etappe 4: Projekte, Kalkulation, Angebote, Rechnungen, Zeiten, Finanzen ─────────────
+
+// Einfache Einstellungen als Schlüssel/Wert (JSON), z. B. Firmendaten, Stundensatz-Kalkulation
+model Einstellung {
+  schluessel  String   @id
+  wert        Json
+  geaendertAm DateTime @updatedAt
+}
+
+enum ProjektStatus {
+  ANFRAGE
+  ANGEBOT
+  AUFTRAG
+  IN_ARBEIT
+  ERLEDIGT
+  ABGERECHNET
+  VERLOREN
+}
+
+// Projektmappe: alles zu einem Auftrag an einem Ort
+model Projekt {
+  id           String        @id @default(cuid())
+  nummer       Int           @unique @default(autoincrement())
+  titel        String
+  kundeId      String
+  kunde        Kunde         @relation(fields: [kundeId], references: [id], onDelete: Restrict)
+  standortId   String?
+  standort     Standort?     @relation(fields: [standortId], references: [id], onDelete: SetNull)
+  status       ProjektStatus @default(ANFRAGE)
+  beschreibung String? // verschlüsselt
+  erstelltAm   DateTime      @default(now())
+  geaendertAm  DateTime      @updatedAt
+  belege       Beleg[]
+  einsaetze    Einsatz[]
+  zeiten       Zeiteintrag[]
+  ausgaben     Ausgabe[]
+}
+
+enum BelegArt {
+  ANGEBOT
+  RECHNUNG
+  ABSCHLAG
+  SCHLUSS
+}
+
+enum BelegStatus {
+  ENTWURF
+  OFFEN // versendet / gestellt
+  ANGENOMMEN // nur Angebot
+  ABGELEHNT // nur Angebot
+  BEZAHLT
+  STORNIERT
+}
+
+model Beleg {
+  id              String          @id @default(cuid())
+  art             BelegArt
+  nummer          String?         @unique // wird beim Festschreiben vergeben (A-2026-0001, R-2026-0001)
+  kundeId         String
+  kunde           Kunde           @relation(fields: [kundeId], references: [id], onDelete: Restrict)
+  projektId       String?
+  projekt         Projekt?        @relation(fields: [projektId], references: [id], onDelete: SetNull)
+  vorlageId       String? // z. B. Angebot, aus dem die Rechnung entstand
+  vorlage         Beleg?          @relation("Folge", fields: [vorlageId], references: [id], onDelete: SetNull)
+  folgen          Beleg[]         @relation("Folge")
+  status          BelegStatus     @default(ENTWURF)
+  datum           DateTime        @default(now())
+  leistungVon     DateTime?
+  leistungBis     DateTime?
+  gueltigBis      DateTime? // Angebot
+  faelligAm       DateTime? // Rechnung
+  betreff         String
+  einleitung      String?
+  schluss         String?
+  mwstSatz        Float           @default(19)
+  rabattProzent   Float           @default(0)
+  abschlagProzent Float? // bei Abschlagsrechnung: % der Auftragssumme
+  netto           Float           @default(0)
+  mwst            Float           @default(0)
+  brutto          Float           @default(0)
+  lohnBrutto      Float           @default(0) // Arbeitskosten inkl. MwSt (für § 35a EStG)
+  bezahltAm       DateTime?
+  bezahltBetrag   Float?
+  mahnstufe       Int             @default(0)
+  erstelltAm      DateTime        @default(now())
+  geaendertAm     DateTime        @updatedAt
+  positionen      BelegPosition[]
+
+  @@index([kundeId])
+  @@index([art, status])
+}
+
+enum PositionArt {
+  MATERIAL
+  LOHN
+  PAUSCHAL
+  TEXT
+}
+
+model BelegPosition {
+  id           String      @id @default(cuid())
+  belegId      String
+  beleg        Beleg       @relation(fields: [belegId], references: [id], onDelete: Cascade)
+  reihenfolge  Int
+  art          PositionArt @default(MATERIAL)
+  bezeichnung  String
+  beschreibung String?
+  menge        Float       @default(1)
+  einheit      String      @default("Stk.")
+  ekPreis      Float? // intern, für die Kalkulation
+  einzelpreis  Float       @default(0) // netto
+  alternativ   Boolean     @default(false) // Alternativ-/Bedarfsposition, nicht in der Summe
+  materialId   String?
+
+  @@index([belegId])
+}
+
+enum ZeitArt {
+  ARBEIT
+  FAHRT
+  BUERO
+}
+
+model Zeiteintrag {
+  id            String      @id @default(cuid())
+  mitarbeiterId String
+  mitarbeiter   Mitarbeiter @relation(fields: [mitarbeiterId], references: [id], onDelete: Cascade)
+  beginn        DateTime
+  ende          DateTime? // leer = läuft gerade
+  pauseMin      Int         @default(0)
+  art           ZeitArt     @default(ARBEIT)
+  projektId     String?
+  projekt       Projekt?    @relation(fields: [projektId], references: [id], onDelete: SetNull)
+  einsatzId     String?
+  notiz         String?
+  erstelltAm    DateTime    @default(now())
+
+  @@index([mitarbeiterId, beginn])
+}
+
+model Ausgabe {
+  id           String    @id @default(cuid())
+  datum        DateTime
+  lieferant    String
+  rechnungsNr  String?
+  kategorie    String    @default("Material")
+  netto        Float
+  mwstSatz     Float     @default(19)
+  brutto       Float
+  bezahlt      Boolean   @default(false)
+  bezahltAm    DateTime?
+  projektId    String?
+  projekt      Projekt?  @relation(fields: [projektId], references: [id], onDelete: SetNull)
+  datei        String? // Pfad der Belegdatei (Etappe 5: KI-Erkennung)
+  notiz        String?
+  exportiertAm DateTime? // Lexware-Export
+  erstelltAm   DateTime  @default(now())
+}
+
+// ───────── Etappe 5/6: Posteingang (E-Mail, WhatsApp), Telefon ─────────
+
+enum Quelle {
+  EMAIL
+  WHATSAPP
+  TELEFON
+  MANUELL
+}
+
+enum EingangStatus {
+  NEU
+  ERLEDIGT
+}
+
+// Alles, was von außen hereinkommt und von der KI vorsortiert wird
+model Posteingang {
+  id              String        @id @default(cuid())
+  quelle          Quelle
+  externeId       String?       @unique // z. B. Graph-Message-ID
+  von             String // Absender (Name / Adresse / Nummer)
+  betreff         String?
+  text            String? // verschlüsselt
+  kategorie       String? // ANFRAGE, RECHNUNG, TERMIN, STOERUNG, SONSTIGES
+  zusammenfassung String? // verschlüsselt
+  vorschlag       String? // verschlüsselt: Antwortvorschlag der KI
+  dringend        Boolean       @default(false)
+  kundeId         String?
+  anhaenge        Json? // [{name, pfad, typ}]
+  status          EingangStatus @default(NEU)
+  empfangenAm     DateTime      @default(now())
+  erstelltAm      DateTime      @default(now())
+
+  @@index([status, empfangenAm])
+}
+
+enum Richtung {
+  EIN
+  AUS
+}
+
+model Anruf {
+  id              String   @id @default(cuid())
+  zeit            DateTime @default(now())
+  richtung        Richtung @default(EIN)
+  nummer          String?
+  name            String?
+  kundeId         String?
+  dauerSek        Int?
+  notiz           String? // verschlüsselt
+  zusammenfassung String? // verschlüsselt (KI-Telefonassistent)
+  transkript      String? // verschlüsselt
+  rueckruf        Boolean  @default(false)
+  erledigt        Boolean  @default(false)
+  quelle          String   @default("manuell") // manuell, sipgate, ki-agent
+  externeId       String?  @unique
+  benutzerId      String?
+  erstelltAm      DateTime @default(now())
+
+  @@index([zeit])
 }

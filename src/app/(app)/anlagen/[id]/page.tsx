@@ -8,25 +8,53 @@ import { anlageTermine } from "@/lib/termine";
 import { anlageLoeschen, pruefungErledigt } from "@/lib/aktionen/anlagen";
 import { Formular, Absenden, LoeschenKnopf } from "@/components/formular";
 import { Info, Kopf, StatusPunkt, Zurueck } from "@/components/ui";
+import { DEFINITIONEN, nummerText, type ProtokollTyp } from "@/lib/protokolle";
+import { addMonate } from "@/lib/fgas";
 
 export const dynamic = "force-dynamic";
 
 export default async function AnlageDetail({ params }: { params: Promise<{ id: string }> }) {
   const b = await requireBenutzer();
   const { id } = await params;
-  const roh = await db.anlage.findUnique({ where: { id }, include: { standort: { include: { kunde: true } } } });
+  const roh = await db.anlage.findUnique({
+    where: { id },
+    include: {
+      standort: { include: { kunde: true } },
+      protokolle: { orderBy: { datum: "desc" }, take: 6 },
+      logbuch: { where: { art: "PRUEFUNG" }, orderBy: { datum: "desc" }, take: 1 },
+    },
+  });
   if (!roh) notFound();
   const a = decryptFields(roh, VERSCHLUESSELT.anlage);
   const t = anlageTermine(a);
   const bearbeiten = b.rolle !== "MONTEUR";
   const heute = datumInput(new Date());
+  const letztePruefung = roh.logbuch[0];
+  const nachpruefung = letztePruefung && /undicht/.test(letztePruefung.text) ? addMonate(letztePruefung.datum, 1) : null;
+  const typen: ProtokollTyp[] = [a.art === "KAELTE" ? "WARTUNG_KAELTE" : "WARTUNG_KLIMA", "DICHTHEIT", "ARBEITSBERICHT"];
 
   return (
     <>
       <Zurueck href={`/standorte/${a.standortId}`} text={`${kundenName(roh.standort.kunde)} · ${roh.standort.bezeichnung}`} />
       <Kopf titel={a.bezeichnung} unter={`${ART_TEXT[a.art]}${a.hersteller ? ` · ${a.hersteller}` : ""}${a.modell ? ` ${a.modell}` : ""}`}>
         {bearbeiten && <Link href={`/anlagen/${id}/bearbeiten`} className="btn-zweit">Bearbeiten</Link>}
+        {bearbeiten && <Link href={`/plantafel/neu?anlage=${id}`} className="btn-zweit">📅 Einplanen</Link>}
       </Kopf>
+
+      {nachpruefung && (
+        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-red-800">
+          <strong>Undichtigkeit festgestellt am {datum(letztePruefung.datum)}.</strong> Nach der Reparatur ist eine Nachprüfung bis spätestens {datum(nachpruefung)} nötig.
+        </div>
+      )}
+
+      <section className="karte mb-6">
+        <h2 className="mb-3 text-lg font-semibold">Neues Protokoll</h2>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          {typen.map((t) => (
+            <Link key={t} href={`/anlagen/${id}/protokoll?typ=${t}`} className="btn-primaer py-3">+ {DEFINITIONEN[t].kurz}</Link>
+          ))}
+        </div>
+      </section>
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2">
         <Termin titel="Nächste Dichtheitsprüfung" wann={t.naechsteDichtheit} status={t.statusDichtheit} letzte={a.letzteDichtheitspruefung}
@@ -62,9 +90,28 @@ export default async function AnlageDetail({ params }: { params: Promise<{ id: s
         </section>
       </div>
 
-      <section className="karte mt-6 text-slate-500">
-        <h2 className="mb-1 text-lg font-semibold text-slate-900">Protokolle & Logbuch</h2>
-        Wartungsprotokolle, Dichtheitsprüfungen mit Unterschrift und das digitale Logbuch kommen in Etappe 2 (Handy-App) genau hier hin.
+      <section className="karte mt-6">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-lg font-semibold">Protokolle</h2>
+          <Link href={`/anlagen/${id}/logbuch`} className="btn-zweit">📖 Logbuch</Link>
+        </div>
+        {roh.protokolle.length === 0 ? (
+          <p className="text-slate-500">Noch keine Protokolle für diese Anlage.</p>
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {roh.protokolle.map((p) => (
+              <li key={p.id}>
+                <Link href={`/protokolle/${p.id}`} className="flex items-center justify-between gap-3 py-2.5 hover:bg-slate-50">
+                  <div>
+                    <div className="font-medium">{DEFINITIONEN[p.typ as ProtokollTyp].kurz}</div>
+                    <div className="text-sm text-slate-500">{datum(p.datum)} · {nummerText(p.nummer, p.datum)} · {p.monteurName}</div>
+                  </div>
+                  {p.ergebnis && <span className={`text-sm ${/undicht|Mängel|Folge/.test(p.ergebnis) ? "text-red-700" : "text-emerald-700"}`}>{p.ergebnis}</span>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       {bearbeiten && (

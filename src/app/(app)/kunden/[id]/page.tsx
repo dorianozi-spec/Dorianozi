@@ -9,6 +9,9 @@ import { ansprechpartnerAnlegen, ansprechpartnerLoeschen, kundeLoeschen } from "
 import { Formular, Absenden, LoeschenKnopf } from "@/components/formular";
 import { Feld } from "@/components/feld";
 import { Info, Kopf, Leer, StatusPunkt, Zurueck } from "@/components/ui";
+import { BelegStatus } from "@/components/beleg-status";
+import { BELEG_TEXT, PROJEKT_STATUS_TEXT } from "@/lib/kalkulation";
+import { euro } from "@/lib/stamm";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +26,12 @@ export default async function KundeDetail({ params }: { params: Promise<{ id: st
   const k = decryptFields(roh, VERSCHLUESSELT.kunde);
   const ap = roh.ansprechpartner.map((a) => decryptFields(a, VERSCHLUESSELT.ansprechpartner));
   const bearbeiten = b.rolle !== "MONTEUR";
+  const [projekte, belege] = bearbeiten
+    ? await Promise.all([
+        db.projekt.findMany({ where: { kundeId: id }, orderBy: { nummer: "desc" }, take: 10 }),
+        db.beleg.findMany({ where: { kundeId: id }, orderBy: { erstelltAm: "desc" }, take: 15 }),
+      ])
+    : [[], []];
 
   return (
     <>
@@ -30,6 +39,8 @@ export default async function KundeDetail({ params }: { params: Promise<{ id: st
       <Kopf titel={kundenName(k)} unter={`Kd-Nr. ${k.kundennummer} · ${k.typ === "GEWERBE" ? "Gewerbekunde" : "Privatkunde"} · seit ${datum(k.erstelltAm)}`}>
         {bearbeiten && <Link href={`/kunden/${id}/bearbeiten`} className="btn-zweit">Bearbeiten</Link>}
         {bearbeiten && <Link href={`/kunden/${id}/standorte/neu`} className="btn-primaer">+ Standort</Link>}
+        {bearbeiten && <Link href={`/belege/neu?art=ANGEBOT&kunde=${id}`} className="btn-zweit">+ Angebot</Link>}
+        {bearbeiten && <Link href={`/projekte/neu?kunde=${id}`} className="btn-zweit">+ Projekt</Link>}
       </Kopf>
 
       <div className="grid gap-6 lg:grid-cols-3">
@@ -116,6 +127,22 @@ export default async function KundeDetail({ params }: { params: Promise<{ id: st
           )}
         </aside>
       </div>
+      {bearbeiten && (projekte.length > 0 || belege.length > 0) && (
+        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+          <section className="karte">
+            <h2 className="mb-3 text-lg font-semibold">Projekte</h2>
+            {projekte.length === 0 ? <p className="text-sm text-slate-500">–</p> : <ul className="space-y-1">{projekte.map((p) => <li key={p.id}><Link href={`/projekte/${p.id}`} className="hover:underline">#{p.nummer} {p.titel} <span className="text-sm text-slate-500">· {PROJEKT_STATUS_TEXT[p.status]}</span></Link></li>)}</ul>}
+          </section>
+          <section className="karte">
+            <h2 className="mb-3 text-lg font-semibold">Angebote & Rechnungen</h2>
+            {belege.length === 0 ? <p className="text-sm text-slate-500">–</p> : (
+              <ul className="divide-y divide-slate-100">{belege.map((x) => (
+                <li key={x.id}><Link href={`/belege/${x.id}`} className="flex justify-between gap-2 py-1.5 hover:bg-slate-50"><span>{BELEG_TEXT[x.art]} {x.nummer ?? "(Entwurf)"} <span className="text-sm text-slate-500">· {datum(x.datum)}</span></span><span className="tabular-nums">{euro(x.brutto)} <BelegStatus status={x.status} /></span></Link></li>
+              ))}</ul>
+            )}
+          </section>
+        </div>
+      )}
     </>
   );
 }

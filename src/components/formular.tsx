@@ -16,8 +16,8 @@ export function Formular({
   const [zustand, formAction] = useActionState(action, undefined);
   return (
     <form action={formAction} className={className ?? "space-y-4"}>
-      {zustand?.fehler && <div className="rounded-lg bg-red-50 p-3 text-red-800">{zustand.fehler}</div>}
-      {zustand?.ok && <div className="rounded-lg bg-emerald-50 p-3 text-emerald-800">{zustand.ok}</div>}
+      {zustand?.fehler && <div className="col-span-full basis-full rounded-lg bg-red-50 p-3 text-red-800">{zustand.fehler}</div>}
+      {zustand?.ok && <div className="col-span-full basis-full rounded-lg bg-emerald-50 p-3 text-emerald-800">{zustand.ok}</div>}
       {children}
     </form>
   );

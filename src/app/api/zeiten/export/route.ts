@@ -1,0 +1,20 @@
+import { NextResponse } from "next/server";
+import { getSitzung } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { stundenVon, berlinTag, berlinZeit } from "@/lib/team";
+
+/** Monatsliste der Arbeitszeiten als CSV (Excel-tauglich, Semikolon, UTF-8 mit BOM). */
+export async function GET(req: Request) {
+  const s = await getSitzung();
+  if (!s || !s.zweiFaktorOk || s.benutzer.rolle === "MONTEUR") return new NextResponse("Kein Zugriff", { status: 403 });
+  const monat = new URL(req.url).searchParams.get("monat") ?? new Date().toISOString().slice(0, 7);
+  if (!/^\d{4}-\d{2}$/.test(monat)) return new NextResponse("Ungültiger Monat", { status: 400 });
+  const start = new Date(`${monat}-01T00:00:00Z`);
+  const ende = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1));
+  const z = await db.zeiteintrag.findMany({ where: { beginn: { gte: start, lt: ende }, ende: { not: null } }, include: { mitarbeiter: true, projekt: true }, orderBy: [{ mitarbeiter: { nachname: "asc" } }, { beginn: "asc" }] });
+  const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
+  const zeilen = [["Mitarbeiter", "Datum", "Beginn", "Ende", "Pause (Min.)", "Stunden", "Art", "Projekt", "Notiz"].join(";")];
+  for (const e of z)
+    zeilen.push([esc(`${e.mitarbeiter.nachname}, ${e.mitarbeiter.vorname}`), berlinTag(e.beginn).split("-").reverse().join("."), berlinZeit(e.beginn), berlinZeit(e.ende!), String(e.pauseMin), stundenVon(e).toFixed(2).replace(".", ","), e.art, esc(e.projekt ? `${e.projekt.nummer} ${e.projekt.titel}` : ""), esc(e.notiz ?? "")].join(";"));
+  return new NextResponse("﻿" + zeilen.join("\r\n"), { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="Arbeitszeiten-${monat}.csv"` } });
+}

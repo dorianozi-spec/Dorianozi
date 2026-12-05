@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
 @theme {
-  --color-oz-50: #eef7fc;
-  --color-oz-100: #d6ecf8;
-  --color-oz-500: #1b8ac9;
-  --color-oz-600: #136fa6;
-  --color-oz-700: #0f5884;
-  --color-oz-900: #0b3550;
+  --color-oz-50: #eef7ff;
+  --color-oz-100: #d6ecff;
+  --color-oz-500: #0095ff;
+  --color-oz-600: #0077d6;
+  --color-oz-700: #0061b0;
+  --color-oz-900: #0b2a45;
 }
 
 html { -webkit-text-size-adjust: 100%; }

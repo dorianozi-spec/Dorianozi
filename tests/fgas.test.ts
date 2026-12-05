@@ -34,3 +34,15 @@ describe("F-Gas Prüfintervalle", () => {
     expect(terminStatus(t, new Date("2026-06-01"))).toBe("ok");
   });
 });
+
+describe("F-Gas Anhang II (HFO)", () => {
+  it("R1234yf ab 1 kg prüfpflichtig, obwohl CO2e winzig", () => {
+    expect(pruefIntervall({ kaeltemittel: "R1234yf", fuellmengeKg: 0.8 }).intervallMonate).toBeNull();
+    expect(pruefIntervall({ kaeltemittel: "R1234yf", fuellmengeKg: 1.5 }).intervallMonate).toBe(12);
+    expect(pruefIntervall({ kaeltemittel: "R1234ze", fuellmengeKg: 40 }).intervallMonate).toBe(6);
+    expect(pruefIntervall({ kaeltemittel: "R1234ze", fuellmengeKg: 120 }).intervallMonate).toBe(3);
+  });
+  it("hermetisch HFO erst ab 2 kg", () => {
+    expect(pruefIntervall({ kaeltemittel: "R1234yf", fuellmengeKg: 1.5, hermetisch: true }).intervallMonate).toBeNull();
+  });
+});
