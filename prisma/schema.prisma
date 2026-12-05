@@ -161,6 +161,7 @@ model Protokoll {
   zeitpunkt  DateTime  @default(now())
 
   @@index([zeitpunkt])
+  @@index([objekt, objektId])
 }
 
 enum ProtokollTyp {
@@ -449,21 +450,49 @@ enum ProjektStatus {
 
 // Projektmappe: alles zu einem Auftrag an einem Ort
 model Projekt {
-  id           String        @id @default(cuid())
-  nummer       Int           @unique @default(autoincrement())
+  id           String           @id @default(cuid())
+  nummer       Int              @unique @default(autoincrement())
   titel        String
   kundeId      String
-  kunde        Kunde         @relation(fields: [kundeId], references: [id], onDelete: Restrict)
+  kunde        Kunde            @relation(fields: [kundeId], references: [id], onDelete: Restrict)
   standortId   String?
-  standort     Standort?     @relation(fields: [standortId], references: [id], onDelete: SetNull)
-  status       ProjektStatus @default(ANFRAGE)
+  standort     Standort?        @relation(fields: [standortId], references: [id], onDelete: SetNull)
+  status       ProjektStatus    @default(ANFRAGE)
   beschreibung String? // verschlüsselt
-  erstelltAm   DateTime      @default(now())
-  geaendertAm  DateTime      @updatedAt
+  erstelltAm   DateTime         @default(now())
+  geaendertAm  DateTime         @updatedAt
   belege       Beleg[]
   einsaetze    Einsatz[]
   zeiten       Zeiteintrag[]
   ausgaben     Ausgabe[]
+  eintraege    ProjektEintrag[]
+}
+
+enum EintragArt {
+  NOTIZ
+  EMAIL
+  DATEI
+}
+
+/// Akte eines Auftrags: Notizen, angehängte E-Mails (.eml/.msg) und Dateien – mit Mitarbeiter und Zeitpunkt.
+model ProjektEintrag {
+  id         String     @id @default(cuid())
+  projektId  String
+  projekt    Projekt    @relation(fields: [projektId], references: [id], onDelete: Cascade)
+  art        EintragArt
+  benutzerId String?
+  text       String? // verschlüsselt: Notiz bzw. E-Mail-Text
+  name       String? // Dateiname
+  pfad       String? // Ablage im daten/-Ordner
+  typ        String? // MIME-Typ
+  groesse    Int?
+  betreff    String? // E-Mail
+  von        String? // E-Mail-Absender
+  an         String? // E-Mail-Empfänger
+  mailDatum  DateTime?
+  erstelltAm DateTime   @default(now())
+
+  @@index([projektId, erstelltAm])
 }
 
 enum BelegArt {

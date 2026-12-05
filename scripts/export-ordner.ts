@@ -115,6 +115,21 @@ async function main() {
       }
     }
   }
+  // Auftragsakten: E-Mails und Dateien je Kunde/Auftrag
+  const datenOrdner = process.env.DATEN_DIR || path.join(process.cwd(), "daten");
+  const projekte = await db.projekt.findMany({ include: { kunde: true, eintraege: { where: { pfad: { not: null } } } } });
+  for (const pr of projekte) {
+    if (!pr.eintraege.length) continue;
+    const o = path.join(kundenOrdner, ordnerName(`${pr.kunde.kundennummer} ${kundenName(pr.kunde)}`), "Auftraege", ordnerName(`${pr.nummer} ${pr.titel}`));
+    await mkdir(o, { recursive: true });
+    for (const e of pr.eintraege) {
+      const q = path.resolve(datenOrdner, e.pfad!);
+      if (!q.startsWith(path.resolve(datenOrdner) + path.sep)) continue;
+      const inhalt = await readFile(q).catch(() => null);
+      if (inhalt) await writeFile(path.join(o, ordnerName(`${e.erstelltAm.toISOString().slice(0, 10)} ${e.name ?? "datei"}`)), inhalt);
+    }
+  }
+
   // Finanzen: Ausgangs- und Eingangsrechnungen nach Jahr und Monat
   const finanzOrdner = path.join(ziel, "Finanzen");
   await rm(finanzOrdner, { recursive: true, force: true });
@@ -132,7 +147,7 @@ async function main() {
     await writeFile(path.join(o, ordnerName(`${r.nummer} ${kundenName(r.kunde)}${r.status === "STORNIERT" ? " STORNIERT" : ""}`) + ".pdf"), await belegPdf(r, firma, abzug));
     anzahlPdf++;
   }
-  const datenDir = process.env.DATEN_DIR || path.join(process.cwd(), "daten");
+  const datenDir = datenOrdner;
   for (const a of await db.ausgabe.findMany({ where: { datei: { not: null } } })) {
     const quelle = path.resolve(datenDir, a.datei!);
     if (!quelle.startsWith(path.resolve(datenDir) + path.sep)) continue;

@@ -25,10 +25,29 @@ export async function projektSpeichern(id: string | null, _: FormZustand, fd: Fo
 }
 
 export async function projektStatus(id: string, status: ProjektStatus) {
-  await requireBenutzer(DARF_BEARBEITEN);
+  const b = await requireBenutzer(DARF_BEARBEITEN);
   await db.projekt.update({ where: { id }, data: { status } });
+  await protokoll(b.id, "Status geändert", "Projekt", id, status);
   revalidatePath(`/projekte/${id}`);
   revalidatePath("/projekte");
+}
+
+// ───────── Auftragsakte: Notizen & Dateien ─────────
+
+export async function projektNotiz(projektId: string, _: FormZustand, fd: FormData): Promise<FormZustand> {
+  const b = await requireBenutzer(DARF_BEARBEITEN);
+  const t = text(fd, "notiz");
+  if (!t) return { fehler: "Bitte eine Notiz eingeben." };
+  await db.projektEintrag.create({ data: { projektId, art: "NOTIZ", benutzerId: b.id, text: encrypt(t) } });
+  revalidatePath(`/projekte/${projektId}`);
+  return { ok: "Notiz gespeichert." };
+}
+
+export async function projektEintragLoeschen(id: string) {
+  const b = await requireBenutzer(DARF_BEARBEITEN);
+  const e = await db.projektEintrag.delete({ where: { id } });
+  await protokoll(b.id, `${e.art === "NOTIZ" ? "Notiz" : "Datei"} gelöscht`, "Projekt", e.projektId, e.betreff ?? e.name ?? undefined);
+  revalidatePath(`/projekte/${e.projektId}`);
 }
 
 // ───────── Zeiterfassung ─────────

@@ -8,7 +8,10 @@ import { BELEG_TEXT, PROJEKT_STATUS_TEXT, rund } from "@/lib/kalkulation";
 import { kalkulationsBasis } from "@/lib/einstellungen";
 import { stundenVon, stundenText, EINSATZ_TEXT, berlinZeit } from "@/lib/team";
 import { euro } from "@/lib/stamm";
-import { projektStatus } from "@/lib/aktionen/projekte";
+import { projektStatus, projektNotiz, projektEintragLoeschen } from "@/lib/aktionen/projekte";
+import { projektVerlauf } from "@/lib/verlauf";
+import { AblageUpload } from "@/components/ablage-upload";
+import { Formular, Absenden } from "@/components/formular";
 import { Kopf, Zurueck, Leer } from "@/components/ui";
 import { BelegStatus } from "@/components/beleg-status";
 import type { ProjektStatus } from "@prisma/client";
@@ -33,7 +36,15 @@ export default async function ProjektSeite({ params }: { params: Promise<{ id: s
     },
   });
   if (!p) notFound();
-  const k = await kalkulationsBasis();
+  const [k, verlauf, akte, benutzer] = await Promise.all([
+    kalkulationsBasis(),
+    projektVerlauf(id),
+    db.projektEintrag.findMany({ where: { projektId: id }, orderBy: [{ erstelltAm: "desc" }] }),
+    db.benutzer.findMany({ select: { id: true, name: true } }),
+  ]);
+  const bName = new Map(benutzer.map((x) => [x.id, x.name]));
+  const wann = (d: Date) => d.toLocaleString("de-DE", { timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" });
+  const groesse = (n: number | null) => (n ? (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.ceil(n / 1024)} KB`) : "");
   const protokolle = p.standortId ? await db.protokolleintrag.findMany({ where: { standortId: p.standortId, datum: { gte: p.erstelltAm } }, orderBy: { datum: "desc" }, take: 10 }) : [];
 
   // Nachkalkulation: was haben wir abgerechnet, was hat es gekostet?
@@ -93,6 +104,36 @@ export default async function ProjektSeite({ params }: { params: Promise<{ id: s
             )}
           </section>
           <section className="karte">
+            <h2 className="mb-3 text-lg font-semibold">Akte: E-Mails, Dateien & Notizen</h2>
+            <AblageUpload projektId={id} />
+            <Formular action={projektNotiz.bind(null, id)} className="mt-4 flex flex-wrap gap-2">
+              <input name="notiz" placeholder="Notiz zum Auftrag, z. B. „Kunde wünscht Termin nach 14 Uhr“" className="feld min-w-0 flex-1" autoComplete="off" />
+              <Absenden className="btn-zweit">Notiz speichern</Absenden>
+            </Formular>
+            {akte.length > 0 && (
+              <ul className="mt-4 divide-y divide-slate-100">
+                {akte.map((e) => (
+                  <li key={e.id} className="flex items-start gap-3 py-3">
+                    <span className="mt-0.5 text-lg" aria-hidden>{e.art === "EMAIL" ? "✉" : e.art === "NOTIZ" ? "✎" : "📎"}</span>
+                    <div className="min-w-0 flex-1">
+                      {e.art === "NOTIZ" ? <p className="whitespace-pre-wrap text-sm">{decrypt(e.text)}</p> : e.art === "EMAIL" ? (
+                        <details>
+                          <summary className="cursor-pointer"><span className="font-medium">{e.betreff || "(ohne Betreff)"}</span> <span className="text-sm text-slate-500">von {e.von ?? "?"}{e.mailDatum ? ` · ${wann(e.mailDatum)}` : ""}</span></summary>
+                          <div className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-sm text-slate-700">{e.an && <div className="mb-2 text-xs text-slate-500">An: {e.an}</div>}{decrypt(e.text) || "(kein Text)"}</div>
+                          <a href={`/api/dateien/projekt/${e.id}`} className="mt-1 inline-block text-xs text-oz-600 hover:underline">Original herunterladen ({e.name})</a>
+                        </details>
+                      ) : (
+                        <a href={`/api/dateien/projekt/${e.id}`} target="_blank" className="font-medium text-oz-700 hover:underline">{e.name}</a>
+                      )}
+                      <div className="text-xs text-slate-400">{e.art !== "EMAIL" && e.betreff ? `${e.betreff} · ` : ""}{e.benutzerId ? bName.get(e.benutzerId) : "–"} · {wann(e.erstelltAm)}{e.groesse ? ` · ${groesse(e.groesse)}` : ""}</div>
+                    </div>
+                    <form action={projektEintragLoeschen.bind(null, e.id)}><button className="text-slate-300 hover:text-red-600" aria-label="löschen" title="löschen">✕</button></form>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          <section className="karte">
             <h2 className="mb-3 text-lg font-semibold">Erfasste Zeiten</h2>
             {p.zeiten.length === 0 ? <p className="text-sm text-slate-500">Monteure wählen beim Stempeln unter „Zeiten“ dieses Projekt aus.</p> : (
               <table className="tabelle"><tbody>{p.zeiten.map((z) => <tr key={z.id}><td>{datum(z.beginn)}</td><td>{z.mitarbeiter.vorname} {z.mitarbeiter.nachname}</td><td>{z.notiz}</td><td className="text-right tabular-nums">{stundenText(stundenVon(z))}</td></tr>)}</tbody></table>
@@ -104,6 +145,21 @@ export default async function ProjektSeite({ params }: { params: Promise<{ id: s
           <section className="karte">
             <div className="mb-2 flex items-center justify-between"><h2 className="font-semibold">Kosten / Eingangsrechnungen</h2><Link href={`/finanzen/ausgaben?projekt=${id}`} className="text-sm text-oz-600 hover:underline">+ erfassen</Link></div>
             {p.ausgaben.length === 0 ? <p className="text-sm text-slate-500">Keine.</p> : <ul className="space-y-1 text-sm">{p.ausgaben.map((a) => <li key={a.id} className="flex justify-between gap-2"><span>{datum(a.datum)} {a.lieferant}</span><span className="tabular-nums">{euro(a.netto)}</span></li>)}</ul>}
+          </section>
+          <section className="karte">
+            <h2 className="mb-3 font-semibold">Verlauf – wer hat wann was gemacht</h2>
+            {verlauf.length === 0 ? <p className="text-sm text-slate-500">Noch keine Einträge.</p> : (
+              <ol className="relative space-y-3 border-l border-slate-200 pl-4">
+                {verlauf.slice(0, 80).map((v, i) => (
+                  <li key={i} className="text-sm">
+                    <span className="absolute -left-[9px] flex h-[18px] w-[18px] items-center justify-center rounded-full bg-white text-[11px] ring-1 ring-slate-200" aria-hidden>{v.icon}</span>
+                    <div className="text-slate-800">{v.text}</div>
+                    <div className="text-xs text-slate-400">{v.wer} · {wann(v.zeit)}</div>
+                  </li>
+                ))}
+              </ol>
+            )}
+            {verlauf.length > 80 && <p className="mt-2 text-xs text-slate-400">… {verlauf.length - 80} ältere Einträge</p>}
           </section>
           {protokolle.length > 0 && (
             <section className="karte">
