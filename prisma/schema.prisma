@@ -792,3 +792,34 @@ model Anruf {
 
   @@index([zeit])
 }
+
+enum BewerbungStatus {
+  NEU
+  KONTAKTIERT
+  GESPRAECH
+  ZUSAGE
+  ABSAGE
+}
+
+// Bewerbungen von der Webseite (/api/bewerbung). Nur für ADMIN sichtbar, persönliche Daten verschlüsselt.
+// Der Lebenslauf liegt verschlüsselt in der Datenbank (nicht im Dateiordner), damit er nach Ablauf der
+// Frist vollständig gelöscht ist – auch aus der Ordner-Sicherung auf der Storage Box.
+model Bewerbung {
+  id            String          @id @default(cuid())
+  stelle        String
+  name          String // verschlüsselt
+  kontakt       String // verschlüsselt: JSON { telefon, email }
+  angaben       String? // verschlüsselt: JSON { erfahrung, fuehrerschein, start, nachricht, seite }
+  datei         Bytes? // verschlüsselt (AES-256-GCM): Lebenslauf
+  dateiName     String?
+  dateiTyp      String?
+  status        BewerbungStatus @default(NEU)
+  notiz         String? // verschlüsselt
+  beantwortetAm DateTime? // erste Rückmeldung (24-Stunden-Ziel)
+  loeschenAm    DateTime? // wird nach Absage/Einstellung gesetzt (6 Monate)
+  mitarbeiterId String? // nach Übernahme ins Personal
+  eingangAm     DateTime        @default(now())
+  geaendertAm   DateTime        @updatedAt
+
+  @@index([status, eingangAm])
+}

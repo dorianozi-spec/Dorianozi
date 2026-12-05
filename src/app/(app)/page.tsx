@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireBenutzer } from "@/lib/auth";
+import { bewerbungenAufraeumen } from "@/lib/bewerbung";
 import { anlageTermine } from "@/lib/termine";
 import { erinnerungFaellig } from "@/lib/erinnerung";
 import { datum, kundenName, ART_TEXT } from "@/lib/format";
@@ -33,10 +34,11 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     b.rolle === "ADMIN" ? db.versicherung.findMany({ where: { aktiv: true } }) : Promise.resolve([]),
     db.mitarbeiter.findMany({ where: { aktiv: true }, select: { id: true, vorname: true, nachname: true, geburtstag: true, probezeitBis: true } }),
   ]);
-  const [rueckrufe, postNeu, postDringend] = await Promise.all([
+  const [rueckrufe, postNeu, postDringend, bewerbungenNeu] = await Promise.all([
     db.anruf.count({ where: { status: "NEU", ...(b.rolle === "MONTEUR" ? { benutzerId: b.id } : {}) } }),
     b.rolle === "MONTEUR" ? 0 : db.posteingang.count({ where: { status: "NEU", OR: [{ kategorie: null }, { kategorie: { not: "WERBUNG" } }] } }),
     b.rolle === "MONTEUR" ? 0 : db.posteingang.count({ where: { status: "NEU", dringend: true } }),
+    b.rolle === "ADMIN" ? bewerbungenAufraeumen().then(() => db.bewerbung.count({ where: { status: "NEU" } })) : 0,
   ]);
   const heute = heuteEinsaetze
     .filter((e) => berlinTag(e.beginn) <= heuteKey && berlinTag(e.ende) >= heuteKey)
@@ -107,10 +109,11 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <input name="q" placeholder="Kunde, Ort oder Kundennummer suchen …" className="feld text-lg" />
       </form>
 
-      {(rueckrufe > 0 || postNeu > 0) && (
+      {(rueckrufe > 0 || postNeu > 0 || bewerbungenNeu > 0) && (
         <div className="mb-6 flex flex-wrap gap-2">
           {postDringend > 0 && <Link href="/posteingang" className="rounded-full bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-500">⚠ {postDringend} dringende Nachricht{postDringend > 1 ? "en" : ""}</Link>}
           {postNeu > 0 && <Link href="/posteingang" className="rounded-full bg-oz-50 px-4 py-2 text-sm font-medium text-oz-700 ring-1 ring-oz-100 hover:bg-oz-100">📥 {postNeu} neu im Posteingang</Link>}
+          {bewerbungenNeu > 0 && <Link href="/personal/bewerbungen" className="rounded-full bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-800 ring-1 ring-emerald-200 hover:bg-emerald-100">📨 {bewerbungenNeu} neue Bewerbung{bewerbungenNeu > 1 ? "en" : ""}</Link>}
           {rueckrufe > 0 && <Link href="/anrufe" className="rounded-full bg-amber-50 px-4 py-2 text-sm font-medium text-amber-900 ring-1 ring-amber-200 hover:bg-amber-100">📞 {rueckrufe} neue{rueckrufe > 1 ? "" : "r"} Anruf{rueckrufe > 1 ? "e" : ""}</Link>}
         </div>
       )}

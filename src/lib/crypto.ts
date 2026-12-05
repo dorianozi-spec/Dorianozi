@@ -31,6 +31,21 @@ export function decrypt(value: string | null | undefined): string | null {
   return Buffer.concat([decipher.update(Buffer.from(data, "base64")), decipher.final()]).toString("utf8");
 }
 
+/** Verschlüsselt Dateien (z. B. Lebensläufe). Format: iv (12 Byte) + tag (16 Byte) + Daten. */
+export function encryptBytes(daten: Buffer): Buffer {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", key(), iv);
+  const enc = Buffer.concat([cipher.update(daten), cipher.final()]);
+  return Buffer.concat([iv, cipher.getAuthTag(), enc]);
+}
+
+export function decryptBytes(daten: Buffer | Uint8Array): Buffer {
+  const b = Buffer.from(daten);
+  const decipher = createDecipheriv("aes-256-gcm", key(), b.subarray(0, 12));
+  decipher.setAuthTag(b.subarray(12, 28));
+  return Buffer.concat([decipher.update(b.subarray(28)), decipher.final()]);
+}
+
 /** Entschlüsselt die genannten Felder eines Objekts (gibt eine Kopie zurück). */
 export function decryptFields<T extends Record<string, unknown>, K extends keyof T>(obj: T, fields: readonly K[]): T {
   const copy = { ...obj };
