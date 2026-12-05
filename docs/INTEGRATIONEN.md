@@ -144,10 +144,21 @@ Anfragen aus dem Kontaktformular landen im **Posteingang → 🌐 Leads**. Dort 
 
 ## 5. Lexware Office
 
-Keine Einrichtung nötig. Monatlich: **Finanzen → Ausgaben → „Export für Lexware“** → ZIP entpacken →
-in Lexware Office unter **Belege → Belege hochladen** die Dateien aus „Eingangsrechnungen“
-(und „Ausgangsrechnungen“) hineinziehen. Die `Belegliste.csv` dient zur Kontrolle (öffnet in Excel).
-Für einen anderen Zeitraum: `/api/export/lexware?monat=2026-11` oder `?jahr=2026`.
+**Mit Schnittstelle (empfohlen):**
+1. In Lexware Office: **Einstellungen → Erweiterungen → Public API** → API-Schlüssel erzeugen und kopieren.
+2. In die `.env`: `LEXWARE_API_KEY="…"` → `docker compose up -d`.
+3. Im CRM unter **Integrationen → Lexware Office**: „Verbindung testen“, dann „Jetzt übertragen“.
+
+Was passiert:
+- Kunden werden als Kontakte (Rolle Kunde) angelegt.
+- Fertige Ausgangsrechnungen werden als PDF mit **unserer** Rechnungsnummer übertragen – so gibt es nur
+  einen Nummernkreis (GoBD). Lexware liest sie als Beleg ein.
+- Hochgeladene Eingangsrechnungen werden ebenfalls übertragen.
+- „Zahlungen abgleichen“: Rechnungen, die in Lexware als bezahlt gelten, werden im CRM auf „bezahlt“ gesetzt.
+- Lexware erlaubt 2 Anfragen pro Sekunde – große Mengen dauern daher etwas.
+
+**Ohne Schnittstelle:** Monatlich **Finanzen → Ausgaben → „Export für Lexware“** → ZIP entpacken →
+in Lexware Office unter **Belege → Belege hochladen** hineinziehen. Die `Belegliste.csv` dient zur Kontrolle.
 
 ---
 

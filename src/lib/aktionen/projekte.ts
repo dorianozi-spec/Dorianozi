@@ -8,7 +8,9 @@ import { datum, ganzzahl, text, zahl } from "@/lib/formdaten";
 import { protokoll } from "@/lib/protokoll";
 import { rund } from "@/lib/kalkulation";
 import type { FormZustand } from "@/components/formular";
-import type { ProjektStatus, ZeitArt } from "@prisma/client";
+import type { ProjektStatus, ZeitArt, ProtokollTyp } from "@prisma/client";
+import { TYP_REIHENFOLGE } from "@/lib/protokolle";
+import { offenePflichtprotokolle } from "@/lib/pflicht";
 
 const STATI: ProjektStatus[] = ["ANFRAGE", "ANGEBOT", "AUFTRAG", "IN_ARBEIT", "ERLEDIGT", "ABGERECHNET", "VERLOREN"];
 
@@ -18,7 +20,8 @@ export async function projektSpeichern(id: string | null, _: FormZustand, fd: Fo
   const kundeId = text(fd, "kundeId");
   if (!titel || !kundeId) return { fehler: "Bitte Titel und Kunde angeben." };
   const status = String(fd.get("status") ?? "ANFRAGE") as ProjektStatus;
-  const daten = { titel, kundeId, standortId: text(fd, "standortId"), status: STATI.includes(status) ? status : "ANFRAGE", beschreibung: encrypt(text(fd, "beschreibung")) };
+  const pflicht = fd.getAll("pflicht").map(String).filter((t): t is ProtokollTyp => TYP_REIHENFOLGE.includes(t as ProtokollTyp));
+  const daten = { titel, kundeId, standortId: text(fd, "standortId"), status: STATI.includes(status) ? status : "ANFRAGE", beschreibung: encrypt(text(fd, "beschreibung")), pflichtProtokolle: pflicht };
   const p = id ? await db.projekt.update({ where: { id }, data: daten }) : await db.projekt.create({ data: daten });
   await protokoll(b.id, id ? "geändert" : "angelegt", "Projekt", p.id);
   redirect(`/projekte/${p.id}`);
@@ -26,6 +29,10 @@ export async function projektSpeichern(id: string | null, _: FormZustand, fd: Fo
 
 export async function projektStatus(id: string, status: ProjektStatus) {
   const b = await requireBenutzer(DARF_BEARBEITEN);
+  if (status === "ERLEDIGT" || status === "ABGERECHNET") {
+    const offen = await offenePflichtprotokolle(id);
+    if (offen.length) redirect(`/projekte/${id}?pflicht=offen`);
+  }
   await db.projekt.update({ where: { id }, data: { status } });
   await protokoll(b.id, "Status geändert", "Projekt", id, status);
   revalidatePath(`/projekte/${id}`);

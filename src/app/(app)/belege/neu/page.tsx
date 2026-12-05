@@ -4,6 +4,7 @@ import { kundenName } from "@/lib/format";
 import { BELEG_TEXT } from "@/lib/kalkulation";
 import { belegNeu } from "@/lib/aktionen/belege";
 import { Kopf, Zurueck } from "@/components/ui";
+import { KundeWaehlen } from "@/components/kunde-waehlen";
 
 export default async function NeuerBeleg({ searchParams }: { searchParams: Promise<{ art?: string; kunde?: string; projekt?: string }> }) {
   await requireBenutzer(DARF_BEARBEITEN);
@@ -17,15 +18,12 @@ export default async function NeuerBeleg({ searchParams }: { searchParams: Promi
   return (
     <>
       <Zurueck href="/belege" text="Angebote & Rechnungen" />
-      <Kopf titel={`Neue${art === "RECHNUNG" ? "" : "s"} ${BELEG_TEXT[art]}`} unter="Kunde wählen – Positionen fügen Sie im nächsten Schritt hinzu." />
+      <Kopf titel={`Neue${art === "RECHNUNG" ? "" : "s"} ${BELEG_TEXT[art]}`} unter="Kunde suchen oder neue Kundendaten eintippen – Positionen kommen im nächsten Schritt." />
       <form action={belegNeu} className="karte max-w-xl space-y-4">
         <input type="hidden" name="art" value={art} />
-        <label className="block"><span className="label">Kunde *</span>
-          <select name="kundeId" defaultValue={projekt?.kundeId ?? s.kunde ?? ""} required className="feld">
-            <option value="" disabled>– bitte wählen –</option>
-            {kunden.map((k) => <option key={k.id} value={k.id}>{kundenName(k)} ({k.kundennummer}{k.ort ? `, ${k.ort}` : ""})</option>)}
-          </select>
-        </label>
+        <div><span className="label">Kunde *</span>
+          <KundeWaehlen start={projekt?.kundeId ?? s.kunde} kunden={kunden.map((k) => ({ id: k.id, nr: k.kundennummer, name: kundenName(k), ort: k.ort, plz: k.plz, strasse: k.strasse }))} />
+        </div>
         {projekte.length > 0 && (
           <label className="block"><span className="label">Projekt (optional)</span>
             <select name="projektId" defaultValue={s.projekt ?? ""} className="feld">

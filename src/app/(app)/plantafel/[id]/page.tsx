@@ -1,3 +1,4 @@
+import { PflichtListe } from "@/components/pflicht-liste";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -54,14 +55,15 @@ export default async function EinsatzSeite({ params }: { params: Promise<{ id: s
           {e.anlage ? (
             <div className="space-y-2">
               <Link href={`/anlagen/${e.anlage.id}`} className="block font-medium text-oz-700 hover:underline">❄ {e.anlage.bezeichnung}</Link>
-              <Link href={`/anlagen/${e.anlage.id}/protokoll?typ=${wartungsTyp}`} className="btn-primaer block text-center">Wartungsprotokoll</Link>
-              <Link href={`/anlagen/${e.anlage.id}/protokoll?typ=DICHTHEIT`} className="btn-zweit block text-center">Dichtheitsprüfung</Link>
-              <Link href={`/anlagen/${e.anlage.id}/protokoll?typ=ARBEITSBERICHT`} className="btn-zweit block text-center">Arbeitsbericht</Link>
+              <Link href={`/anlagen/${e.anlage.id}/protokoll?typ=${wartungsTyp}${e.projektId ? `&projekt=${e.projektId}` : ""}`} className="btn-primaer block text-center">Wartungsprotokoll</Link>
+              <Link href={`/anlagen/${e.anlage.id}/protokoll?typ=DICHTHEIT${e.projektId ? `&projekt=${e.projektId}` : ""}`} className="btn-zweit block text-center">Dichtheitsprüfung</Link>
+              <Link href={`/anlagen/${e.anlage.id}/protokoll?typ=ARBEITSBERICHT${e.projektId ? `&projekt=${e.projektId}` : ""}`} className="btn-zweit block text-center">Arbeitsbericht</Link>
             </div>
           ) : s ? (
-            <Link href={`/standorte/${s.id}/arbeitsbericht`} className="btn-primaer block text-center">Arbeitsbericht schreiben</Link>
+            <Link href={`/standorte/${s.id}/arbeitsbericht${e.projektId ? `?projekt=${e.projektId}` : ""}`} className="btn-primaer block text-center">Arbeitsbericht schreiben</Link>
           ) : <p className="text-sm text-slate-500">Kein Kunde zugeordnet.</p>}
         </section>
+        {e.projektId && <PflichtListe projektId={e.projektId} standortId={s?.id ?? null} kompakt />}
       </div>
     </>
   );

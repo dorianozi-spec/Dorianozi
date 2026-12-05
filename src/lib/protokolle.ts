@@ -1,7 +1,7 @@
 // Definition der Protokoll-Formulare. Neue Felder können hier einfach ergänzt werden –
 // Formular, Anzeige und PDF passen sich automatisch an.
 
-export type ProtokollTyp = "ARBEITSBERICHT" | "WARTUNG_KLIMA" | "WARTUNG_KAELTE" | "DICHTHEIT";
+export type ProtokollTyp = "ARBEITSBERICHT" | "WARTUNG_KLIMA" | "WARTUNG_KAELTE" | "DICHTHEIT" | "INBETRIEBNAHME";
 
 export type Feld =
   | { typ: "check"; key: string; label: string }
@@ -205,9 +205,80 @@ export const DEFINITIONEN: Record<ProtokollTyp, Definition> = {
       { titel: "Bemerkungen", felder: [{ typ: "text", key: "bemerkung", label: "Bemerkungen", mehrzeilig: true }] },
     ],
   },
+  INBETRIEBNAHME: {
+    typ: "INBETRIEBNAHME",
+    titel: "Inbetriebnahme & Übergabe nach VO (EU) 2024/573 / DIN EN 378",
+    kurz: "Inbetriebnahme",
+    ordner: "Inbetriebnahme",
+    braucheAnlage: true,
+    abschnitte: [
+      {
+        titel: "Festigkeits- / Druckprüfung",
+        felder: [
+          { typ: "auswahl", key: "pruefmedium", label: "Prüfmedium", optionen: ["Stickstoff (N₂)", "Formiergas (N₂/H₂)", "Trockene Luft"], pflicht: true },
+          { typ: "zahl", key: "pruefdruck", label: "Prüfdruck", einheit: "bar" },
+          { typ: "zahl", key: "haltezeitDruck", label: "Haltezeit", einheit: "min" },
+          { typ: "auswahl", key: "druckErgebnis", label: "Ergebnis Druckprüfung", optionen: ["bestanden", "nicht bestanden"], pflicht: true },
+        ],
+      },
+      {
+        titel: "Dichtheitsprüfung vor dem Befüllen",
+        felder: [
+          { typ: "auswahl", key: "methode", label: "Methode", optionen: ["Druckhalteprüfung mit Stickstoff", "Formiergas + elektronisches Lecksuchgerät", "Lecksuchspray / Schaum"], pflicht: true },
+          { typ: "auswahl", key: "dichtheitErgebnis", label: "Ergebnis", optionen: ["dicht", "undicht"], pflicht: true },
+        ],
+      },
+      {
+        titel: "Evakuierung",
+        felder: [
+          { typ: "zahl", key: "endvakuum", label: "Erreichtes Endvakuum", einheit: "mbar" },
+          { typ: "zahl", key: "haltezeitVakuum", label: "Vakuum-Haltezeit", einheit: "min" },
+          { typ: "check", key: "vakuumGehalten", label: "Vakuum gehalten (kein Anstieg)" },
+        ],
+      },
+      {
+        titel: "Befüllung",
+        hinweis: "Wird ins Anlagen-Logbuch übernommen.",
+        felder: [
+          { typ: "zahl", key: "werksfuellungKg", label: "Werksfüllung", einheit: "kg" },
+          { typ: "zahl", key: "nachgefuelltKg", label: "Zusätzlich eingefüllt", einheit: "kg" },
+          { typ: "zahl", key: "gesamtfuellungKg", label: "Gesamtfüllmenge", einheit: "kg" },
+          { typ: "zahl", key: "leitungslaenge", label: "Leitungslänge (einfach)", einheit: "m" },
+        ],
+      },
+      {
+        titel: "Kennzeichnung & Sicherheit",
+        felder: [
+          { typ: "check", key: "kennzeichnung", label: "Kennzeichnung angebracht (Kältemittel, Füllmenge, CO₂-Äquivalent, ggf. „hermetisch geschlossen“) – Art. 12" },
+          { typ: "check", key: "sicherheit", label: "Sicherheits- und Regeleinrichtungen geprüft (Druckschalter, Sicherheitsventil)" },
+          { typ: "check", key: "kondensat", label: "Kondensatablauf geprüft" },
+          { typ: "check", key: "elektrik", label: "Elektrischer Anschluss / Schutzleiter geprüft" },
+        ],
+      },
+      { titel: "Messwerte im Betrieb", optional: true, felder: MESSWERTE_KREISLAUF },
+      {
+        titel: "Übergabe an den Betreiber",
+        felder: [
+          { typ: "check", key: "einweisung", label: "Betreiber eingewiesen (Bedienung, Filterreinigung)" },
+          { typ: "check", key: "unterlagen", label: "Unterlagen übergeben (Bedienungsanleitung, Logbuch, Konformitätserklärung)" },
+          { typ: "check", key: "pflichtenHinweis", label: "Auf Betreiberpflichten hingewiesen (Dichtheitsprüfintervalle, Logbuch, Art. 4/6)" },
+        ],
+      },
+      ABSCHLUSS,
+    ],
+  },
 };
 
-export const TYP_REIHENFOLGE: ProtokollTyp[] = ["WARTUNG_KLIMA", "WARTUNG_KAELTE", "DICHTHEIT", "ARBEITSBERICHT"];
+export const TYP_REIHENFOLGE: ProtokollTyp[] = ["WARTUNG_KLIMA", "WARTUNG_KAELTE", "DICHTHEIT", "INBETRIEBNAHME", "ARBEITSBERICHT"];
+
+/** Vorlagen für Pflichtprotokolle je Auftragsart (F-Gase-VO (EU) 2024/573, DIN EN 378). */
+export const PFLICHT_VORLAGEN: { key: string; text: string; typen: ProtokollTyp[]; info: string }[] = [
+  { key: "neuanlage", text: "Neuanlage / Montage mit Kältemittel", typen: ["INBETRIEBNAHME", "ARBEITSBERICHT"], info: "Druck- und Dichtheitsprüfung, Evakuierung, Befüllung, Kennzeichnung (Art. 12), Logbuch, Einweisung des Betreibers" },
+  { key: "wartung_klima", text: "Wartung Klima / Wärmepumpe", typen: ["WARTUNG_KLIMA", "DICHTHEIT"], info: "Wartung + Dichtheitsprüfung (Pflicht ab 5 t CO₂-Äq., hermetisch ab 10 t)" },
+  { key: "wartung_kaelte", text: "Wartung Kälteanlage", typen: ["WARTUNG_KAELTE", "DICHTHEIT"], info: "Wartung + Dichtheitsprüfung mit Logbuch-Eintrag" },
+  { key: "reparatur", text: "Reparatur am Kältekreislauf", typen: ["ARBEITSBERICHT", "DICHTHEIT"], info: "Nach Reparatur einer Undichtheit: erneute Dichtheitsprüfung innerhalb eines Monats (Art. 4)" },
+  { key: "keine", text: "Ohne Kältemittelarbeiten", typen: [], info: "Keine Pflichtprotokolle" },
+];
 
 export type MaterialZeile = { bez: string; menge: string; einheit: string };
 export type Daten = Record<string, string | number | MaterialZeile[] | null>;
@@ -251,6 +322,7 @@ export function datenAusForm(def: Definition, fd: FormData): { daten: Daten; feh
 /** Kurzes Ergebnis für Listen und Logbuch. */
 export function ergebnisVon(typ: ProtokollTyp, d: Daten): string | null {
   if (typ === "DICHTHEIT") return (d.ergebnis as string) ?? null;
+  if (typ === "INBETRIEBNAHME") return d.druckErgebnis === "bestanden" && d.dichtheitErgebnis === "dicht" ? "in Betrieb genommen" : "Mängel – nicht in Betrieb";
   if (typ === "WARTUNG_KLIMA" || typ === "WARTUNG_KAELTE") {
     const mangel = Object.values(d).some((v) => v === "mangel") || !!d.maengel;
     return mangel ? "Mängel festgestellt" : "ohne Mängel";
@@ -261,6 +333,7 @@ export function ergebnisVon(typ: ProtokollTyp, d: Daten): string | null {
 /** Wurde bei diesem Protokoll eine Dichtheitsprüfung gemacht? Ergebnis "dicht"/"undicht" oder null. */
 export function dichtheitAus(typ: ProtokollTyp, d: Daten): "dicht" | "undicht" | null {
   if (typ === "DICHTHEIT") return d.ergebnis === "undicht" ? "undicht" : d.ergebnis === "dicht" ? "dicht" : null;
+  if (typ === "INBETRIEBNAHME") return d.dichtheitErgebnis === "undicht" ? "undicht" : d.dichtheitErgebnis === "dicht" ? "dicht" : null;
   if (d.dichtheitMit === "ja – dicht") return "dicht";
   if (d.dichtheitMit === "ja – undicht") return "undicht";
   return null;

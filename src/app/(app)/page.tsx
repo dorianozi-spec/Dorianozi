@@ -6,7 +6,9 @@ import { erinnerungFaellig } from "@/lib/erinnerung";
 import { datum, kundenName, ART_TEXT } from "@/lib/format";
 import { Kopf, Leer, StatusPunkt } from "@/components/ui";
 import { FristChip } from "@/components/frist";
-import { fahrzeugFristen, versicherungFrist, naechsterGeburtstag, tageBis, berlinTag, berlinZeit, EINSATZ_TEXT, type Frist } from "@/lib/team";
+import { Saeulen, Balken, Ring } from "@/components/diagramme";
+import { PROJEKT_STATUS_TEXT } from "@/lib/kalkulation";
+import { fahrzeugFristen, versicherungFrist, naechsterGeburtstag, tageBis, berlinTag, berlinZeit, kalenderwoche, EINSATZ_TEXT, type Frist } from "@/lib/team";
 
 export const dynamic = "force-dynamic";
 
@@ -68,6 +70,27 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   erinnern.sort((x, y) => x.wann.getTime() - y.wann.getTime());
   const ueberfaellig = faellig.filter((f) => f.status === "ueberfaellig").length;
 
+  // Büro-Cockpit: Umsatz, offene Posten, Auftrags-Pipeline, Prüftermine
+  const buero = b.rolle !== "MONTEUR";
+  const jetzt = new Date();
+  const monate = Array.from({ length: 6 }, (_, i) => { const d = new Date(Date.UTC(jetzt.getUTCFullYear(), jetzt.getUTCMonth() - 5 + i, 1)); return { key: d.toISOString().slice(0, 7), label: d.toLocaleDateString("de-DE", { month: "short", timeZone: "UTC" }) }; });
+  const [rechnungen6, offenePosten, projekteStatus] = buero ? await Promise.all([
+    db.beleg.findMany({ where: { art: { not: "ANGEBOT" }, status: { in: ["OFFEN", "BEZAHLT"] }, datum: { gte: new Date(`${monate[0].key}-01T00:00:00Z`) } }, select: { datum: true, netto: true } }),
+    db.beleg.findMany({ where: { art: { not: "ANGEBOT" }, status: "OFFEN" }, select: { brutto: true, faelligAm: true } }),
+    db.projekt.groupBy({ by: ["status"], _count: true }),
+  ]) : [[], [], []];
+  const umsatz = monate.map((m) => ({ label: m.label, wert: Math.round(rechnungen6.filter((r) => r.datum.toISOString().slice(0, 7) === m.key).reduce((x, r) => x + r.netto, 0)) }));
+  const offenSumme = offenePosten.reduce((x, r) => x + r.brutto, 0);
+  const ueberfaelligSumme = offenePosten.filter((r) => r.faelligAm && r.faelligAm < jetzt).reduce((x, r) => x + r.brutto, 0);
+  const pipeline = (["ANFRAGE", "ANGEBOT", "AUFTRAG", "IN_ARBEIT", "ERLEDIGT"] as const).map((st, i) => ({ label: PROJEKT_STATUS_TEXT[st], wert: projekteStatus.find((x) => x.status === st)?._count ?? 0, href: "/projekte", farbe: ["#84b9f3", "#519ced", "#257de0", "#1b64be", "#0f4a96"][i] }));
+  const wochen = Array.from({ length: 8 }, (_, i) => { const von = new Date(jetzt.getTime() + i * 7 * 86400_000); return { von, bis: new Date(von.getTime() + 7 * 86400_000), label: `KW${kalenderwoche(von)}` }; });
+  const termine = wochen.map((w) => {
+    let n = 0;
+    for (const a of anlagen) { const t = anlageTermine(a); for (const d of [t.naechsteDichtheit, t.naechsteWartung]) if (d && d >= w.von && d < w.bis) n++; }
+    return { label: w.label, wert: n, text: `${n} Termin${n === 1 ? "" : "e"}` };
+  });
+  const eur0 = (n: number) => n.toLocaleString("de-DE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+
   const stunde = new Date().toLocaleString("de-DE", { hour: "numeric", hour12: false, timeZone: "Europe/Berlin" });
   const gruss = Number(stunde) < 11 ? "Guten Morgen" : Number(stunde) < 18 ? "Hallo" : "Guten Abend";
 
@@ -96,6 +119,27 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <Kachel zahl={anlagen.length} text="Anlagen" href="/anlagen" />
         <Kachel zahl={ueberfaellig} text="Überfällige Termine" href="/anlagen?filter=faellig" warnung={ueberfaellig > 0} />
       </div>
+
+      {buero && (
+        <div className="mb-6 grid gap-6 [&>*]:min-w-0 md:grid-cols-2">
+          <section className="karte">
+            <div className="mb-3 flex items-baseline justify-between"><h2 className="font-semibold">Umsatz netto</h2><span className="text-xs text-slate-500">6 Monate</span></div>
+            <Saeulen daten={umsatz} format={eur0} titel="Umsatz netto je Monat" />
+          </section>
+          <section className="karte">
+            <div className="mb-3 flex items-baseline justify-between"><h2 className="font-semibold">Offene Rechnungen</h2><Link href="/belege?tab=offen" className="text-xs text-oz-600 hover:underline">ansehen →</Link></div>
+            <Ring mitte={eur0(offenSumme)} unter={`${offenePosten.length} Rechnung${offenePosten.length === 1 ? "" : "en"} brutto`} teile={[{ label: `Überfällig ${eur0(ueberfaelligSumme)}`, wert: ueberfaelligSumme, farbe: "#ec4647" }, { label: `Noch nicht fällig ${eur0(offenSumme - ueberfaelligSumme)}`, wert: Math.max(0, offenSumme - ueberfaelligSumme), farbe: "#257de0" }]} />
+          </section>
+          <section className="karte">
+            <div className="mb-3 flex items-baseline justify-between"><h2 className="font-semibold">Aufträge</h2><Link href="/projekte" className="text-xs text-oz-600 hover:underline">Projekte →</Link></div>
+            <Balken daten={pipeline} titel="Aufträge je Status" />
+          </section>
+          <section className="karte">
+            <div className="mb-3 flex items-baseline justify-between"><h2 className="font-semibold">Prüftermine</h2><span className="text-xs text-slate-500">nächste 8 Wochen</span></div>
+            <Saeulen daten={termine} titel="Fällige Prüfungen und Wartungen je Woche" farbe="#00b894" hoehe={118} />
+          </section>
+        </div>
+      )}
 
       {(heute.length > 0 || fristen.length > 0) && (
         <div className="mb-6 grid gap-6 lg:grid-cols-3">

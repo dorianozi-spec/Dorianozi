@@ -11,6 +11,7 @@ import { euro } from "@/lib/stamm";
 import { projektStatus, projektNotiz, projektEintragLoeschen } from "@/lib/aktionen/projekte";
 import { projektVerlauf } from "@/lib/verlauf";
 import { AblageUpload } from "@/components/ablage-upload";
+import { PflichtListe } from "@/components/pflicht-liste";
 import { Formular, Absenden } from "@/components/formular";
 import { Kopf, Zurueck, Leer } from "@/components/ui";
 import { BelegStatus } from "@/components/beleg-status";
@@ -22,7 +23,8 @@ const WEITER: Partial<Record<ProjektStatus, [ProjektStatus, string]>> = {
   ANFRAGE: ["ANGEBOT", "Angebot raus"], ANGEBOT: ["AUFTRAG", "Auftrag erhalten"], AUFTRAG: ["IN_ARBEIT", "Arbeiten begonnen"], IN_ARBEIT: ["ERLEDIGT", "Fertig"], ERLEDIGT: ["ABGERECHNET", "Abgerechnet"],
 };
 
-export default async function ProjektSeite({ params }: { params: Promise<{ id: string }> }) {
+export default async function ProjektSeite({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ pflicht?: string }> }) {
+  const { pflicht } = await searchParams;
   await requireBenutzer(DARF_BEARBEITEN);
   const { id } = await params;
   const p = await db.projekt.findUnique({
@@ -67,6 +69,7 @@ export default async function ProjektSeite({ params }: { params: Promise<{ id: s
         {weiter && <form action={projektStatus.bind(null, id, weiter[0])}><button className="btn-primaer">→ {weiter[1]}</button></form>}
         <Link href={`/projekte/${id}/bearbeiten`} className="btn-zweit">Bearbeiten</Link>
       </Kopf>
+      {pflicht === "offen" && <div className="mb-6 rounded-lg bg-amber-50 p-3 text-amber-900">⚠ Der Auftrag kann noch nicht abgeschlossen werden: Es fehlen Pflichtprotokolle nach F-Gase-Verordnung (siehe rechts).</div>}
 
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Kz t="Angebot netto" w={angebot ? euro(angebot) : "–"} />
@@ -141,6 +144,7 @@ export default async function ProjektSeite({ params }: { params: Promise<{ id: s
           </section>
         </div>
         <div className="space-y-6">
+          <PflichtListe projektId={id} standortId={p.standortId} />
           {p.beschreibung && <section className="karte"><h2 className="mb-2 font-semibold">Beschreibung</h2><p className="whitespace-pre-line text-sm">{decrypt(p.beschreibung)}</p></section>}
           <section className="karte">
             <div className="mb-2 flex items-center justify-between"><h2 className="font-semibold">Kosten / Eingangsrechnungen</h2><Link href={`/finanzen/ausgaben?projekt=${id}`} className="text-sm text-oz-600 hover:underline">+ erfassen</Link></div>
