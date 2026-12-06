@@ -68,6 +68,11 @@ zeigt Fehler im Caddyfile. Solange `WEBSEITE_DOMAIN` fehlt, läuft die Webseite 
   (`<!-- Bildstelle "…": … Geplanter Alt-Text: … -->`); der Platzhalter `<div class="bildstelle" …>`
   wird ersetzt durch `<img class="bild" src="/assets/img/fotos/<datei>" alt="<Alt-Text>" width="…" height="…" loading="lazy">`
   mit demselben `style="--verhaeltnis: …"`.
+- **Startseiten-Bild:** `assets/img/buehne-ruhrgebiet.svg` ist eine eigene Zeichnung (Abendstimmung
+  im Ruhrgebiet mit Klimaanlage, Wärmepumpe, Kälteanlage auf dem Dach und Servicewagen), eingebunden
+  als Hintergrund über `.buehne-start` in `style.css`. Unterseiten haben weiter das feine Raster.
+- **Anfrageformular:** Erste Frage ist immer „Privat- oder Gewerbekunde?“ (`kundenart`), bei Gewerbe
+  ist der Firmenname Pflicht. Das CRM zeigt die Kundenart als Abzeichen im Posteingang.
 - **Impressum:** Sobald die GmbH eingetragen ist, Registergericht, HRB-Nummer und USt-IdNr. ergänzen
   und „in Gründung“ entfernen (Impressum, Datenschutz, Fußzeile, `legalName` in den Google-Daten).
 

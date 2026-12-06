@@ -75,16 +75,17 @@
       if (e.target.closest("[data-weiter]")) { e.preventDefault(); if (pruefen(liste[jetzt])) zeigen(jetzt + 1, true); }
       if (e.target.closest("[data-zurueck]")) { e.preventDefault(); zeigen(jetzt - 1, true); }
     });
+    // Schritt mit Kacheln, der schon beantwortet ist (z. B. Leistung vorausgewählt), wird übersprungen
+    function beantwortet(s) { return s.hasAttribute("data-auto-weiter") && s.querySelector("input:checked"); }
+    function naechster(i) { while (i < liste.length - 1 && beantwortet(liste[i])) i++; return i; }
     // Kachel antippen: automatisch weiter (spart einen Klick)
     liste.forEach(function (s, n) {
       if (!s.hasAttribute("data-auto-weiter")) return;
       s.addEventListener("change", function (e) {
-        if (e.target.type === "radio" && n === jetzt) setTimeout(function () { zeigen(n + 1, true); }, 180);
+        if (e.target.type === "radio" && n === jetzt) setTimeout(function () { zeigen(naechster(n + 1), true); }, 180);
       });
     });
-    // Leistung schon vorausgewählt: gleich mit Schritt 2 beginnen
-    var start = liste[0].hasAttribute("data-auto-weiter") && liste[0].querySelector("input:checked") ? 1 : 0;
-    zeigen(start, false);
+    zeigen(naechster(0), false);
   }
 
   function meldung(form, text) {
@@ -149,11 +150,15 @@
     if (seite) seite.value = location.pathname;
     schritte(form);
     form.addEventListener("submit", function (e) { absenden(form, e); });
-    // Gewerbe gewählt: Feld "Firma" einblenden
+    // Gewerbe gewählt: Feld "Name der Firma" einblenden und zur Pflicht machen
     form.querySelectorAll('input[name="kundenart"]').forEach(function (r) {
       r.addEventListener("change", function () {
         var feld = form.querySelector("[data-nur-gewerbe]");
-        if (feld) feld.hidden = !(r.value === "Gewerbe" && r.checked);
+        if (!feld) return;
+        var gewerbe = r.value === "Gewerbe" && r.checked;
+        feld.hidden = !gewerbe;
+        var eingabe = feld.querySelector("input");
+        if (eingabe) eingabe.required = gewerbe;
       });
     });
   });

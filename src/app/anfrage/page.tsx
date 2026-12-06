@@ -24,6 +24,16 @@ export default async function Anfrage({ searchParams }: { searchParams: Promise<
           <Formular action={anfrageSenden} className="grid grid-cols-2 gap-3">
             <input type="hidden" name="_t" value={Date.now()} />
             <label className="absolute -left-[9999px]" aria-hidden>Webseite<input name="website" tabIndex={-1} autoComplete="off" /></label>
+            <fieldset className="col-span-2">
+              <legend className="label">Sind Sie Privat- oder Gewerbekunde? *</legend>
+              <div className="grid grid-cols-2 gap-2">
+                {[["Privat", "Privatkunde"], ["Gewerbe", "Gewerbekunde"]].map(([wert, text]) => (
+                  <label key={wert} className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-300 px-3 py-2.5 has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50">
+                    <input type="radio" name="kundenart" value={wert} required className="h-4 w-4" />{text}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
             <label className="col-span-2"><span className="label">Worum geht es?</span>
               <select name="anliegen" defaultValue={sp.anliegen ?? ""} className="feld"><option value="">Bitte wählen …</option>{ANLIEGEN.map((a) => <option key={a}>{a}</option>)}</select>
             </label>

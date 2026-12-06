@@ -177,12 +177,21 @@ h3 { font-size: 1.3rem; font-weight: 750; line-height: 1.2; }
   background-position: -1px -1px;
 }
 .buehne::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--polar); opacity: 0.8; }
+/* Startseite: Abendbild Ruhrgebiet (Klimaanlage, Wärmepumpe, Kälteanlage, Servicewagen) statt Raster */
+.buehne-start {
+  background:
+    url("/assets/img/buehne-ruhrgebiet.svg?v=1") center bottom / max(1600px, 100%) auto no-repeat,
+    radial-gradient(ellipse 70% 45% at 60% 100%, rgba(25, 211, 255, 0.2), transparent 70%),
+    linear-gradient(180deg, var(--nacht-tief) 0%, var(--nacht) 50%, #135689 100%);
+}
+.buehne-start::before { display: none; }
+.buehne-start .buehne-innen { padding-bottom: clamp(10rem, 15vw, 13.5rem); }
 .buehne-innen { position: relative; display: grid; grid-template-columns: 1.1fr 0.9fr; gap: clamp(2rem, 5vw, 4.5rem); align-items: center; padding-top: clamp(3rem, 7vw, 5.5rem); padding-bottom: clamp(3.5rem, 7vw, 6rem); }
 .buehne-klein .buehne-innen { grid-template-columns: 1fr; padding-top: clamp(2.5rem, 6vw, 4.5rem); padding-bottom: clamp(2.5rem, 6vw, 4.5rem); }
 .buehne-klein .buehne-innen > div { max-width: 820px; }
 .buehne-zwei .buehne-innen { grid-template-columns: 1.1fr 0.9fr; }
-.dachzeile { display: flex; max-width: 100%; align-items: center; gap: 0.6rem; font-family: var(--titel); font-stretch: 100%; font-weight: 650; font-size: 0.85rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--polar); margin-bottom: 1.3rem; }
-.dachzeile::before { content: ""; width: 28px; height: 2px; background: var(--polar); flex-shrink: 0; }
+.dachzeile { display: block; max-width: 100%; font-family: var(--titel); font-stretch: 100%; font-weight: 650; font-size: 0.85rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--polar); margin-bottom: 1.3rem; }
+.dachzeile::before { content: ""; display: inline-block; vertical-align: middle; width: 28px; height: 2px; margin: -0.15em 0.6rem 0 0; background: var(--polar); }
 .buehne h1 { color: var(--weiss); margin-bottom: 0.45em; font-size: clamp(2.2rem, 4.2vw, 3.35rem); }
 .buehne-klein h1 { font-size: clamp(2.3rem, 4.8vw, 3.7rem); }
 .nb { white-space: nowrap; }
@@ -397,6 +406,10 @@ html:not(.js) .test-js { display: none; }
 .wahl label:has(input:checked) { border-color: var(--eis); background: var(--frost); box-shadow: 0 0 0 3px rgba(0, 103, 199, 0.12); }
 .wahl label:has(input:focus-visible) { outline: 3px solid var(--polar); outline-offset: 2px; }
 .wahl .wahl-symbol { color: var(--eis); flex-shrink: 0; }
+/* Erste Frage: Privat oder Gewerbe, zwei große Kacheln */
+.wahl-gross label { flex-direction: column; align-items: flex-start; gap: 0.5rem; padding: 1rem 1rem 1.05rem; font-size: 1.08rem; }
+.wahl-gross small { display: block; margin-top: 0.2rem; font-weight: 400; font-size: 0.92rem; line-height: 1.3; color: var(--text-2); }
+.wahl + .schritt-nav { margin-top: 0.9rem; }
 .einwilligung { display: flex; gap: 0.6rem; align-items: flex-start; font-size: 0.92rem; color: var(--text-2); line-height: 1.45; }
 .einwilligung input { width: 20px; height: 20px; margin: 0.1rem 0 0; flex-shrink: 0; accent-color: var(--eis); }
 .formular .knopf { width: 100%; }
@@ -497,6 +510,8 @@ a.kontaktweg:hover { color: var(--text); border-color: var(--eis); }
   .startleiste .kurz { display: inline; }
 
   .buehne-innen { padding-top: 2.2rem; padding-bottom: 2.8rem; gap: 2rem; }
+  .buehne-start { background-size: 1000px auto, auto, auto; }
+  .buehne-start .buehne-innen { padding-bottom: 8.5rem; }
   .buehne .lead { margin-bottom: 1.4rem; }
   .buehne .lead .handy-aus { display: none; }
   .vertrauen { display: none; }
@@ -547,6 +562,8 @@ a.kontaktweg:hover { color: var(--text); border-color: var(--eis); }
 @media (min-width: 721px) { .klein-text { display: none; } }
 @media (max-width: 400px) {
   .wahl { grid-template-columns: 1fr; }
+  .wahl.wahl-gross { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wahl-gross label { padding: 0.85rem 0.8rem 0.9rem; hyphens: auto; overflow-wrap: break-word; }
   .fuss-raster { grid-template-columns: 1fr; }
 }
 

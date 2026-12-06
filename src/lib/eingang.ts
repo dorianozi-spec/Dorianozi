@@ -129,7 +129,7 @@ export async function anhangAlsAusgabe(eingangId: string, index: number): Promis
 export async function kundeAusKontakt(k: Partial<Lead> & { notiz?: string }) {
   const kunde = await db.kunde.create({
     data: {
-      typ: k.firma ? "GEWERBE" : "PRIVAT", firma: k.firma ?? null, vorname: k.vorname ?? null, nachname: k.nachname ?? (k.firma ? null : "Unbekannt"),
+      typ: k.art === "GEWERBE" || k.firma ? "GEWERBE" : "PRIVAT", firma: k.firma ?? null, vorname: k.vorname ?? null, nachname: k.nachname ?? (k.firma ? null : "Unbekannt"),
       strasse: k.strasse ?? null, plz: k.plz ?? null, ort: k.ort ?? null,
       email: encrypt(k.email), telefon: encrypt(k.telefon && !/^(\+?49|0)1[5-7]/.test(k.telefon.replace(/[\s/-]/g, "")) ? k.telefon : null),
       mobil: encrypt(k.telefon && /^(\+?49|0)1[5-7]/.test(k.telefon.replace(/[\s/-]/g, "")) ? k.telefon : null), notizen: encrypt(k.notiz),

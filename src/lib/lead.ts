@@ -46,7 +46,9 @@ export async function leadAnnehmen(roh: Record<string, unknown>, ip: string): Pr
   let nachricht = mehrzeilig(roh.nachricht ?? roh.message ?? roh.text ?? roh.anfrage, 5000);
   // Webseite ohne JavaScript schickt "PLZ oder Ort" in einem Feld und die Kundenart separat
   const ortplz = feld(roh.ortplz, 120);
-  const kundenart = feld(roh.kundenart, 20);
+  // Privat- oder Gewerbekunde: erste Frage im Anfrageformular (Webseite und /anfrage)
+  const kundenartRoh = feld(roh.kundenart ?? roh.kundentyp, 20)?.toLowerCase();
+  const kundenart = kundenartRoh?.startsWith("gewerb") ? "Gewerbe" : kundenartRoh?.startsWith("privat") ? "Privat" : undefined;
   if (kundenart && !nachricht?.includes("Kundenart:")) nachricht = [nachricht, `Kundenart: ${kundenart}`].filter(Boolean).join("\n\n");
   if (!nachname && !firma) return { fehler: "Bitte Ihren Namen angeben." };
   if (!email && !telefon) return { fehler: "Bitte E-Mail oder Telefonnummer angeben, damit wir Sie erreichen." };
