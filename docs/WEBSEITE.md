@@ -33,6 +33,16 @@ Das CRM nimmt nur Anfragen von `https://oz-kaelte.de` und `https://www.oz-kaelte
 
 Die Formulare funktionieren erst, wenn die Seite unter oz-kaelte.de online ist.
 
+## „Öffnet bald“-Seite (Standard bis zum Start)
+
+Solange die Firma noch nicht in die Handwerksrolle eingetragen ist, zeigt der Server nur eine einzelne Seite
+aus `webseite/bald/` („Ab dem 01.04.2027 sind wir für Sie da“, Tageszähler, Impressum, Datenschutz, kein Formular,
+keine Leistungsliste). Die volle Webseite liegt fertig daneben.
+
+- Umschalten auf die volle Webseite: in `/opt/oz-crm/.env` die Zeile `WEBSEITE_ORDNER="/srv"` ergänzen,
+  dann `docker compose up -d --build`. Ohne diese Zeile gilt `/srv/bald`.
+- Im Impressum der Bald-Seite steht Dorian persönlich. Nach dem Notartermin auf „OZ Kälte & Klimatechnik GmbH in Gründung“ ändern.
+
 ## Online stellen (einmalig, zusammen mit Dorian)
 
 1. **IONOS → Domains → oz-kaelte.de → DNS**
