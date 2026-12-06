@@ -2,7 +2,6 @@
    1. Start-Hinweis ab dem 1. April 2027 automatisch ausblenden
    2. Sanftes Einblenden beim Scrollen
    3. Anfrage- und Bewerbungsformular (Schritt für Schritt, Versand an das CRM)
-   4. Selbsttest Dichtheitsprüfung
    Ohne JavaScript funktioniert die Seite trotzdem: Formulare werden dann ganz normal abgeschickt. */
 
 (function () {
@@ -16,6 +15,12 @@
     document.querySelectorAll("[data-ab-start]").forEach(function (el) { el.hidden = false; });
   }
 
+  // Zeitlich begrenzte Hinweise (z. B. Förderfrist) nach ihrem Datum ausblenden
+  document.querySelectorAll("[data-bis]").forEach(function (el) {
+    var bis = new Date(el.getAttribute("data-bis") + "T23:59:59");
+    if (new Date() > bis) el.hidden = true;
+  });
+
   /* 2. Einblenden beim Scrollen ------------------------------------------- */
   var ruhig = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if ("IntersectionObserver" in window && !ruhig) {
@@ -26,6 +31,16 @@
       });
     }, { rootMargin: "0px 0px -8% 0px" });
     document.querySelectorAll(".einblenden").forEach(function (el) { beobachter.observe(el); });
+  }
+
+  // Handy-Leiste unten ausblenden, solange das Formular selbst zu sehen ist (verdeckt es sonst)
+  var leiste = document.querySelector(".handyleiste");
+  var leistenLink = leiste && leiste.querySelector('a[href^="#"]');
+  var leistenZiel = leistenLink && document.querySelector(leistenLink.getAttribute("href"));
+  if (leistenZiel && "IntersectionObserver" in window) {
+    new IntersectionObserver(function (eintraege) {
+      leiste.classList.toggle("weg", eintraege[0].isIntersecting);
+    }, { threshold: 0.15 }).observe(leistenZiel);
   }
 
   /* 3. Formulare ----------------------------------------------------------- */
@@ -104,15 +119,8 @@
   function anfrageDaten(form) {
     var obj = {};
     new FormData(form).forEach(function (v, k) { if (typeof v === "string" && v.trim()) obj[k] = v.trim(); });
-    // Zusatzangaben in die Nachricht übernehmen, damit im CRM alles beisammen steht
-    var extra = [];
-    if (obj.kundenart) extra.push("Kundenart: " + obj.kundenart);
-    if (obj.ortplz) extra.push("Ort/PLZ: " + obj.ortplz);
-    if (extra.length) obj.nachricht = [obj.nachricht, extra.join("\n")].filter(Boolean).join("\n\n");
-    var plz = String(obj.ortplz || "").match(/\b\d{5}\b/);
-    if (plz) obj.plz = plz[0];
-    var ort = String(obj.ortplz || "").replace(/\b\d{5}\b/, "").trim();
-    if (ort) obj.ort = ort;
+    // Kundenart zusätzlich in die Nachricht übernehmen, damit im CRM alles beisammen steht
+    if (obj.kundenart) obj.nachricht = [obj.nachricht, "Kundenart: " + obj.kundenart].filter(Boolean).join("\n\n");
     if (obj.datenschutz) obj.datenschutz = true;
     return JSON.stringify(obj);
   }
@@ -150,64 +158,25 @@
     if (seite) seite.value = location.pathname;
     schritte(form);
     form.addEventListener("submit", function (e) { absenden(form, e); });
-    // Gewerbe gewählt: Feld "Name der Firma" einblenden und zur Pflicht machen
+    // Kundenart gewählt: passende Anliegen zeigen, bei Gewerbe "Name der Firma" einblenden und zur Pflicht machen
     form.querySelectorAll('input[name="kundenart"]').forEach(function (r) {
       r.addEventListener("change", function () {
-        var feld = form.querySelector("[data-nur-gewerbe]");
-        if (!feld) return;
-        var gewerbe = r.value === "Gewerbe" && r.checked;
-        feld.hidden = !gewerbe;
-        var eingabe = feld.querySelector("input");
-        if (eingabe) eingabe.required = gewerbe;
+        if (!r.checked) return;
+        var gewerbe = r.value === "Gewerbe";
+        var art = gewerbe ? "gewerbe" : "privat";
+        form.querySelectorAll("[data-nur-gewerbe]").forEach(function (el) { el.hidden = !gewerbe; });
+        form.querySelectorAll("[data-nur-privat]").forEach(function (el) { el.hidden = gewerbe; });
+        var firma = form.querySelector('input[name="firma"]');
+        if (firma) firma.required = gewerbe;
+        form.querySelectorAll("label[data-fuer]").forEach(function (l) {
+          var passt = l.getAttribute("data-fuer").split(" ").indexOf(art) >= 0;
+          l.hidden = !passt;
+          var eingabe = l.querySelector("input");
+          if (!passt && eingabe) eingabe.checked = false;
+        });
+        var text = form.querySelector("textarea[data-platzhalter-" + art + "]");
+        if (text) text.placeholder = text.getAttribute("data-platzhalter-" + art);
       });
     });
   });
-
-  /* 4. Selbsttest Dichtheitsprüfung ------------------------------------------
-     CO2-Äquivalent = Füllmenge in kg × Treibhauspotenzial (GWP) ÷ 1000.
-     Prüffristen nach Verordnung (EU) 2024/573. Nur eine Orientierung. */
-  var test = document.getElementById("selbsttest");
-  if (test) {
-    var ergebnis = test.querySelector(".test-ergebnis");
-    var rechnen = function () {
-      var art = test.elements.kaeltemittel.value;
-      var kg = parseFloat(String(test.elements.menge.value).replace(",", "."));
-      var hermetisch = test.elements.hermetisch.checked;
-      var titel, text, frei = false;
-      if (!kg || kg <= 0) {
-        titel = "Füllmenge eintragen";
-        text = "Die Füllmenge steht auf dem Typenschild des Außengeräts, meist in kg.";
-      } else if (art === "natur") {
-        frei = true;
-        titel = "Keine Dichtheitsprüfung nach F-Gase-Verordnung";
-        text = "Natürliche Kältemittel wie Propan oder CO₂ fallen nicht darunter. Eine regelmäßige Wartung ist trotzdem sinnvoll.";
-      } else if (art === "hfo") {
-        var monateHfo = kg >= 100 ? 3 : kg >= 10 ? 6 : kg >= 1 ? 12 : 0;
-        frei = monateHfo === 0;
-        titel = frei ? "Keine Prüfpflicht" : "Prüfung alle " + monateHfo + " Monate";
-        text = "Bei diesen Kältemitteln zählt die Füllmenge in kg: ab 1 kg jährlich, ab 10 kg halbjährlich, ab 100 kg vierteljährlich.";
-      } else {
-        var tonnen = kg * parseFloat(art) / 1000;
-        var zahl = tonnen.toLocaleString("de-DE", { maximumFractionDigits: 1 });
-        var monate = tonnen >= 500 ? [3, 6] : tonnen >= 50 ? [6, 12] : tonnen >= 5 ? [12, 24] : null;
-        if (!monate || (hermetisch && tonnen < 10)) {
-          frei = true;
-          titel = "Keine Prüfpflicht (" + zahl + " t CO₂-Äquivalent)";
-          text = monate ? "Hermetisch geschlossene Geräte unter 10 t sind ausgenommen." : "Unter 5 t CO₂-Äquivalent ist keine regelmäßige Dichtheitsprüfung vorgeschrieben.";
-        } else {
-          titel = "Prüfung alle " + monate[0] + " Monate (" + zahl + " t CO₂-Äquivalent)";
-          text = "Mit fest eingebautem Leckage-Erkennungssystem alle " + monate[1] + " Monate." + (tonnen >= 500 ? " Ab 500 t ist so ein System Pflicht." : "");
-        }
-      }
-      ergebnis.classList.toggle("frei", frei);
-      ergebnis.innerHTML = "";
-      var s = document.createElement("strong"); s.textContent = titel;
-      var p = document.createElement("p"); p.textContent = text;
-      ergebnis.appendChild(s); ergebnis.appendChild(p);
-    };
-    test.addEventListener("input", rechnen);
-    test.addEventListener("change", rechnen);
-    test.addEventListener("submit", function (e) { e.preventDefault(); rechnen(); });
-    rechnen();
-  }
 })();

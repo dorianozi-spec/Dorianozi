@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
   <link rel="preload" href="/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/source-sans-3.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/assets/css/style.css?v=2">
+  <link rel="stylesheet" href="/assets/css/style.css?v=4">
 
   <meta property="og:type" content="website">
   <meta property="og:locale" content="de_DE">
@@ -23,7 +23,7 @@
   <meta property="og:image" content="https://oz-kaelte.de/assets/img/og-bild.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Logo von OZ Kälte &amp; Klimatechnik mit dem Satz: Klimaanlagen und Kältetechnik in Castrop-Rauxel und Waltrop">
+  <meta property="og:image:alt" content="Logo von OZ Kälte &amp; Klimatechnik mit dem Satz: Kälte- und Klimatechnik im Ruhrgebiet">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Danke für deine Bewerbung | OZ Kälte &amp; Klimatechnik">
   <meta name="twitter:description" content="Deine Bewerbung ist bei uns angekommen.">
@@ -41,18 +41,25 @@
       "url": "https://oz-kaelte.de/",
       "logo": "https://oz-kaelte.de/assets/img/logo-hell.png",
       "image": "https://oz-kaelte.de/assets/img/og-bild.png",
-      "description": "Meisterbetrieb für Kälte- und Klimatechnik: Klimaanlagen, Wärmepumpen, Kälteanlagen und Kühlzellen. Planung, Einbau, Wartung, Dichtheitsprüfung und Reparatur.",
+      "description": "Kälte- und Klimatechnik im Ruhrgebiet: Klimaanlagen und Luft-Luft-Wärmepumpen für Privathaushalte, CO₂-Kälteanlagen (R744), Kühlzellen, Sonderanlagen und Klimatisierung mit MSR für Unternehmen. Natürliche Kältemittel, Planung, Wartung und Störungsdienst aus einer Hand.",
       "telephone": "+4915565013555",
       "email": "info@oz-kaelte.de",
       "address": {
         "@type": "PostalAddress",
-        "streetAddress": "Leveringhauser Str. 205B",
-        "postalCode": "44581",
         "addressLocality": "Castrop-Rauxel",
         "addressRegion": "Nordrhein-Westfalen",
         "addressCountry": "DE"
       },
       "areaServed": [
+        {
+          "@type": "GeoCircle",
+          "geoMidpoint": {
+            "@type": "GeoCoordinates",
+            "latitude": 51.5527,
+            "longitude": 7.3115
+          },
+          "geoRadius": 40000
+        },
         {
           "@type": "City",
           "name": "Castrop-Rauxel"
@@ -63,23 +70,7 @@
         },
         {
           "@type": "City",
-          "name": "Dortmund"
-        },
-        {
-          "@type": "City",
-          "name": "Recklinghausen"
-        },
-        {
-          "@type": "City",
           "name": "Herne"
-        },
-        {
-          "@type": "City",
-          "name": "Datteln"
-        },
-        {
-          "@type": "City",
-          "name": "Lünen"
         },
         {
           "@type": "City",
@@ -87,7 +78,19 @@
         },
         {
           "@type": "City",
+          "name": "Recklinghausen"
+        },
+        {
+          "@type": "City",
           "name": "Oer-Erkenschwick"
+        },
+        {
+          "@type": "City",
+          "name": "Datteln"
+        },
+        {
+          "@type": "City",
+          "name": "Dortmund"
         },
         {
           "@type": "City",
@@ -95,7 +98,7 @@
         },
         {
           "@type": "City",
-          "name": "Selm"
+          "name": "Witten"
         },
         {
           "@type": "City",
@@ -103,15 +106,79 @@
         },
         {
           "@type": "City",
+          "name": "Lünen"
+        },
+        {
+          "@type": "City",
+          "name": "Hattingen"
+        },
+        {
+          "@type": "City",
           "name": "Marl"
         },
         {
           "@type": "City",
-          "name": "Witten"
+          "name": "Selm"
+        },
+        {
+          "@type": "City",
+          "name": "Schwerte"
+        },
+        {
+          "@type": "City",
+          "name": "Gladbeck"
+        },
+        {
+          "@type": "City",
+          "name": "Essen"
+        },
+        {
+          "@type": "City",
+          "name": "Bergkamen"
         },
         {
           "@type": "City",
           "name": "Haltern am See"
+        },
+        {
+          "@type": "City",
+          "name": "Hagen"
+        },
+        {
+          "@type": "City",
+          "name": "Kamen"
+        },
+        {
+          "@type": "City",
+          "name": "Unna"
+        },
+        {
+          "@type": "City",
+          "name": "Werne"
+        },
+        {
+          "@type": "City",
+          "name": "Bottrop"
+        },
+        {
+          "@type": "City",
+          "name": "Dorsten"
+        },
+        {
+          "@type": "City",
+          "name": "Oberhausen"
+        },
+        {
+          "@type": "City",
+          "name": "Mülheim an der Ruhr"
+        },
+        {
+          "@type": "City",
+          "name": "Wuppertal"
+        },
+        {
+          "@type": "City",
+          "name": "Hamm"
         }
       ],
       "founder": {
@@ -121,11 +188,15 @@
       },
       "knowsAbout": [
         "Klimaanlagen",
-        "Wärmepumpen",
-        "Kälteanlagen",
+        "Luft-Luft-Wärmepumpen",
+        "CO₂-Kälteanlagen",
+        "R744",
+        "transkritische Verbundanlagen",
         "Kühlzellen",
-        "Dichtheitsprüfung nach F-Gase-Verordnung",
-        "Kältemittel"
+        "Sonderkälteanlagen",
+        "Mess-, Steuer- und Regeltechnik",
+        "natürliche Kältemittel",
+        "Dichtheitsprüfung nach F-Gase-Verordnung"
       ]
     }
   ]
@@ -141,7 +212,9 @@
       <img src="/assets/img/logo-hell.webp" alt="OZ Kälte &amp; Klimatechnik" width="230" height="44">
     </a>
     <nav class="navi" aria-label="Hauptmenü">
-      <a href="/leistungen">Leistungen</a>
+      <a href="/privat">Privat</a>
+<a href="/gewerbe">Gewerbe</a>
+<a href="/branchen">Branchen</a>
 <a href="/einsatzgebiet">Einsatzgebiet</a>
 <a href="/ueber-uns">Über uns</a>
 <a href="/karriere">Karriere<span class="abzeichen">Wir stellen ein</span></a>
@@ -151,7 +224,9 @@
     <details class="menue">
       <summary aria-label="Menü öffnen"><svg class="auf" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6.5h17M3.5 12h17M3.5 17.5h17"/></svg><svg class="zu" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></summary>
       <nav class="menue-feld" aria-label="Menü">
-        <a href="/leistungen">Leistungen<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        <a href="/privat">Privat<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+<a href="/gewerbe">Gewerbe<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+<a href="/branchen">Branchen<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
 <a href="/einsatzgebiet">Einsatzgebiet<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
 <a href="/ueber-uns">Über uns<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
 <a href="/karriere">Karriere<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
@@ -180,28 +255,54 @@
     <div class="fuss-raster">
       <div>
         <a href="/" class="marke" aria-label="Zur Startseite"><img src="/assets/img/logo-dunkel.webp" alt="OZ Kälte &amp; Klimatechnik" width="209" height="40"></a>
-        <p>Meisterbetrieb für Kälte- und Klimatechnik in Castrop-Rauxel, Waltrop und Umgebung.</p>
-        <p>OZ Kälte &amp; Klimatechnik GmbH in Gründung<br>Leveringhauser Str. 205B, 44581 Castrop-Rauxel</p>
+        <p>Kälte- und Klimatechnik im Ruhrgebiet, rund 40 km um Castrop-Rauxel. Mit natürlichen Kältemitteln, wo immer es passt.</p>
+        <p>OZ Kälte &amp; Klimatechnik GmbH in Gründung<br>Sitz in Castrop-Rauxel</p>
         <p><a href="tel:+4915565013555">0155 6501 3555</a> · <a href="https://wa.me/4915565013555?text=Hallo%20OZ-Team%2C%20ich%20habe%20eine%20Anfrage%3A%20" rel="noopener">WhatsApp</a><br><a href="mailto:info@oz-kaelte.de">info@oz-kaelte.de</a></p>
       </div>
       <div>
         <h3>Leistungen</h3>
-        <ul><li><a href="/klimaanlage">Klimaanlagen</a></li>
-<li><a href="/waermepumpe">Wärmepumpen</a></li>
-<li><a href="/kaelteanlagen">Kälteanlagen &amp; Kühlzellen</a></li>
-<li><a href="/wartung-dichtheitspruefung">Wartung &amp; Dichtheitsprüfung</a></li>
-<li><a href="/reparatur-stoerung">Reparatur &amp; Störungen</a></li></ul>
+        <ul>
+          <li><a href="/privat">Für Privatkunden</a></li>
+          <li><a href="/gewerbe">Für Unternehmen</a></li>
+          <li><a href="/klimaanlage">Klimaanlagen</a></li>
+<li><a href="/luft-luft-waermepumpe">Luft-Luft-Wärmepumpen</a></li>
+<li><a href="/co2-kaelteanlagen">CO₂-Kälteanlagen (R744)</a></li>
+<li><a href="/kuehlzellen">Kühlzellen</a></li>
+<li><a href="/klimatisierung-gewerbe">Klimatisierung</a></li>
+<li><a href="/sonderanlagen">Sonderanlagen</a></li>
+<li><a href="/wartung-dichtheitspruefung">Wartung und Dichtheitsprüfung</a></li>
+<li><a href="/stoerungsdienst">Störungsdienst</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Branchen</h3>
+        <ul><li><a href="/lebensmittelhandel">Lebensmittelhandel</a></li>
+<li><a href="/krankenhaeuser">Kliniken und Pflegeheime</a></li>
+<li><a href="/rechenzentren">Rechenzentren und Serverräume</a></li>
+<li><a href="/logistik">Logistik und Lager</a></li>
+<li><a href="/arztpraxen">Arztpraxen</a></li>
+<li><a href="/zahnarztpraxen">Zahnarztpraxen</a></li>
+<li><a href="/autohaeuser">Autohäuser und Werkstätten</a></li>
+<li><a href="/gastronomie-hotels">Gastronomie und Hotels</a></li>
+<li><a href="/baeckereien-metzgereien">Bäckereien und Metzgereien</a></li>
+<li><a href="/apotheken">Apotheken</a></li>
+<li><a href="/industrie">Industrie und Produktion</a></li></ul>
       </div>
       <div class="fuss-orte">
         <h3>Einsatzgebiet</h3>
         <ul><li><a href="/klimaanlage-castrop-rauxel">Castrop-Rauxel</a></li>
 <li><a href="/klimaanlage-waltrop">Waltrop</a></li>
-<li><a href="/klimaanlage-dortmund">Dortmund</a></li>
-<li><a href="/klimaanlage-recklinghausen">Recklinghausen</a></li>
 <li><a href="/klimaanlage-herne">Herne</a></li>
+<li><a href="/klimaanlage-bochum">Bochum</a></li>
+<li><a href="/klimaanlage-recklinghausen">Recklinghausen</a></li>
+<li><a href="/klimaanlage-oer-erkenschwick">Oer-Erkenschwick</a></li>
 <li><a href="/klimaanlage-datteln">Datteln</a></li>
+<li><a href="/klimaanlage-dortmund">Dortmund</a></li>
+<li><a href="/klimaanlage-herten">Herten</a></li>
+<li><a href="/klimaanlage-witten">Witten</a></li>
+<li><a href="/klimaanlage-gelsenkirchen">Gelsenkirchen</a></li>
 <li><a href="/klimaanlage-luenen">Lünen</a></li>
-<li><a href="/einsatzgebiet">Alle Orte</a></li></ul>
+<li><a href="/einsatzgebiet">Alle 30 Städte</a></li></ul>
       </div>
       <div>
         <h3>Unternehmen</h3>
@@ -223,6 +324,6 @@
   <div class="handyleiste">
   <a class="knopf" href="/karriere#bewerben">Jetzt bewerben <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
 </div>
-  <script src="/assets/js/main.js?v=2" defer></script>
+  <script src="/assets/js/main.js?v=4" defer></script>
 </body>
 </html>
