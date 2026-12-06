@@ -740,3 +740,5 @@ a.kontaktweg:hover { color: var(--text); border-color: var(--eis); }
   .buehne { background: none; color: #000; }
   .buehne h1, .buehne .lead { color: #000; }
 }
+.umwelt-grafik { display: block; width: 100%; height: auto; border-radius: 28px; box-shadow: var(--schatten); }
+.umwelt-kompakt { margin-top: 1.4rem; }
