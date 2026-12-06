@@ -78,6 +78,7 @@ export default async function Nachricht({ params, searchParams }: { params: Prom
           {lead && (
             <section className="karte space-y-2 border-oz-100">
               <h2 className="font-semibold">🌐 Kontakt aus der Webseite</h2>
+              <div className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${lead.art === "GEWERBE" ? "bg-amber-100 text-amber-800" : "bg-sky-100 text-sky-800"}`}>{lead.art === "GEWERBE" ? "🏢 Gewerbekunde" : "🏠 Privatkunde"}</div>
               <div className="text-sm leading-relaxed">
                 {lead.firma && <div className="font-medium">{lead.firma}</div>}
                 <div>{[lead.vorname, lead.nachname].filter(Boolean).join(" ")}</div>

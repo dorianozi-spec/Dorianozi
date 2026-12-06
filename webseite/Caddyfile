@@ -6,7 +6,10 @@
 }
 
 :80 {
-	root * /srv
+	# Welche Seite gezeigt wird, steht in WEBSEITE_ORDNER (docker-compose.yml / .env):
+	#   /srv/bald  nur die "Öffnet bald"-Seite (Standard, bis die Firma eingetragen ist)
+	#   /srv       die volle Webseite
+	root * {$WEBSEITE_ORDNER:/srv/bald}
 	encode zstd gzip
 
 	header {
@@ -18,6 +21,10 @@
 		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-qOhFsq0QMV2REqNwk5hGH5bZE9SkX6gt6yeyKdYPv+U='; font-src 'self'; connect-src 'self' {$CRM_URL}; form-action 'self' {$CRM_URL}; frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
 		-Server
 	}
+
+	# Den Ordner der "Öffnet bald"-Seite nie direkt ausliefern
+	@bald path /bald /bald/*
+	error @bald 404
 
 	# Alte Adressen mit .html dauerhaft auf die saubere Adresse umleiten
 	@startHtml path /index.html /index
@@ -31,7 +38,10 @@
 	# Schriften und Bilder ändern sich selten, CSS und JavaScript haben ?v= im Link
 	@schriften path /assets/fonts/*
 	header @schriften Cache-Control "public, max-age=31536000, immutable"
-	@dateien path /assets/*
+	@dateien {
+		path /assets/*
+		not path /assets/fonts/*
+	}
 	header @dateien Cache-Control "public, max-age=604800"
 	@seiten not path /assets/*
 	header @seiten Cache-Control "public, max-age=600"

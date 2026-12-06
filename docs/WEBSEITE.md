@@ -7,11 +7,14 @@ Was in diesem Ordner liegt, sehen die Besucher genau so.
 | Datei / Ordner | Wofür |
 | --- | --- |
 | `index.html`, `kontakt.html`, … | je eine Seite (Adresse ohne `.html`, z. B. `oz-kaelte.de/kontakt`) |
-| `klimaanlage.html`, `waermepumpe.html`, … | die 5 Leistungsseiten |
-| `klimaanlage-<ort>.html` | 10 Ortsseiten für Google (Castrop-Rauxel, Waltrop, Dortmund, …) |
-| `karriere-<stelle>.html` | 3 Stellenanzeigen (mit Google-for-Jobs-Daten) |
+| `privat.html`, `gewerbe.html`, `branchen.html` | Übersichten für Privatkunden, Unternehmen und Branchen |
+| `klimaanlage.html`, `co2-kaelteanlagen.html`, … | 8 Leistungsseiten (2 privat, 4 gewerblich, Wartung, Störungsdienst) |
+| `lebensmittelhandel.html`, `rechenzentren.html`, … | 11 Branchenseiten |
+| `klimaanlage-<ort>.html` | 30 Ortsseiten im Umkreis von 40 km, mit Stadtteilen (für Google) |
+| `einsatzgebiet.html` | Karte mit allen Städten |
+| `karriere-<stelle>.html` | 4 Stellenanzeigen (mit Google-for-Jobs-Daten) |
 | `assets/css/style.css` | das ganze Design (Farben und Schriften stehen oben in der Datei) |
-| `assets/js/main.js` | Formulare, sanftes Einblenden, Selbsttest Dichtheitsprüfung, Start-Hinweis |
+| `assets/js/main.js` | Formulare, sanftes Einblenden, Start-Hinweis, Förderfrist |
 | `assets/fonts/` | Archivo (Überschriften) und Source Sans 3 (Text), selbst gehostet |
 | `assets/img/` | Logo, Favicon, Vorschaubild fürs Teilen (`og-bild.png`) |
 | `bild-prompts.txt` | Texte für einen KI-Bildgenerator, eine pro Bildstelle |
@@ -29,6 +32,16 @@ Das CRM nimmt nur Anfragen von `https://oz-kaelte.de` und `https://www.oz-kaelte
 (änderbar mit `LEAD_WEBSEITEN` in der `.env`).
 
 Die Formulare funktionieren erst, wenn die Seite unter oz-kaelte.de online ist.
+
+## „Öffnet bald“-Seite (Standard bis zum Start)
+
+Solange die Firma noch nicht in die Handwerksrolle eingetragen ist, zeigt der Server nur eine einzelne Seite
+aus `webseite/bald/` („Ab dem 01.04.2027 sind wir für Sie da“, Tageszähler, Impressum, Datenschutz, kein Formular,
+keine Leistungsliste). Die volle Webseite liegt fertig daneben.
+
+- Umschalten auf die volle Webseite: in `/opt/oz-crm/.env` die Zeile `WEBSEITE_ORDNER="/srv"` ergänzen,
+  dann `docker compose up -d --build`. Ohne diese Zeile gilt `/srv/bald`.
+- Im Impressum der Bald-Seite steht Dorian persönlich. Nach dem Notartermin auf „OZ Kälte & Klimatechnik GmbH in Gründung“ ändern.
 
 ## Online stellen (einmalig, zusammen mit Dorian)
 
@@ -49,8 +62,9 @@ zeigt Fehler im Caddyfile. Solange `WEBSEITE_DOMAIN` fehlt, läuft die Webseite 
 
 1. **Google Search Console**: Domain `oz-kaelte.de` hinzufügen (Bestätigung per TXT-Eintrag bei IONOS),
    dann unter „Sitemaps“ `https://oz-kaelte.de/sitemap.xml` einreichen.
-2. **Google-Unternehmensprofil** anlegen: gleicher Name, gleiche Anschrift und Telefonnummer wie im
-   Impressum, Kategorie „Klimaanlagenservice“ bzw. „Kältetechniker“, Einsatzgebiet 25 km.
+2. **Google-Unternehmensprofil** anlegen: gleicher Name und gleiche Telefonnummer wie auf der
+   Webseite, Kategorie „Klimaanlagenservice“ bzw. „Kältetechniker“, Einsatzgebiet 40 km.
+   Die Anschrift ist privat: im Profil als **Servicegebiet ohne Adresse** anlegen (Adresse ausblenden).
    Danach die Adresse des Profils in den Google-Daten jeder Seite ergänzen (`"sameAs": ["…"]` im JSON-LD-Block `HVACBusiness`).
 3. Nach jedem Auftrag um eine **Google-Bewertung** bitten. Bewertungen sind im Umkreis der wichtigste Hebel.
 4. Optional: Bing Webmaster Tools (übernimmt die Daten aus der Search Console).
@@ -63,11 +77,30 @@ zeigt Fehler im Caddyfile. Solange `WEBSEITE_DOMAIN` fehlt, läuft die Webseite 
   um eins erhöhen, damit Browser die neue Datei laden.
 - Neue Seite: vorhandene Seite kopieren, Titel, Beschreibung, `canonical` und `og:url` (ohne `.html`)
   anpassen, in `sitemap.xml` eintragen und im Menü bzw. in der Fußzeile verlinken.
-- **Fotos:** Datei auf Webgröße bringen (max. 1600 px breit, WebP oder JPG), nach `assets/img/fotos/`
-  legen und den Platzhalter ersetzen. Jede Bildstelle ist im HTML mit einem Kommentar markiert
-  (`<!-- Bildstelle "…": … Geplanter Alt-Text: … -->`); der Platzhalter `<div class="bildstelle" …>`
-  wird ersetzt durch `<img class="bild" src="/assets/img/fotos/<datei>" alt="<Alt-Text>" width="…" height="…" loading="lazy">`
-  mit demselben `style="--verhaeltnis: …"`.
+- **Fotos (so bleibt die Seite schnell):** Jedes Foto wird mit `scripts/webseite-foto.py` aufbereitet
+  (braucht Python mit Pillow): `python3 scripts/webseite-foto.py foto.jpg lebensmittelhandel 4/3 webseite/assets/img/fotos`.
+  Das Skript dreht Handyfotos richtig, entfernt alle Metadaten (auch den GPS-Standort), schneidet auf
+  das Seitenverhältnis zu und legt drei Größen (480, 800, 1200 px) als AVIF und WebP an, meist 15 bis 90 KB.
+  Jede Bildstelle ist im HTML mit einem Kommentar markiert (`<!-- Bildstelle "…": … Geplanter Alt-Text: … -->`).
+  Der Platzhalter `<div class="bildstelle" …>` wird ersetzt durch:
+  ```html
+  <picture>
+    <source type="image/avif" srcset="/assets/img/fotos/<name>-480.avif 480w, /assets/img/fotos/<name>-800.avif 800w, /assets/img/fotos/<name>-1200.avif 1200w" sizes="(max-width: 960px) 100vw, 600px">
+    <img class="bild" src="/assets/img/fotos/<name>-800.webp" srcset="/assets/img/fotos/<name>-480.webp 480w, /assets/img/fotos/<name>-800.webp 800w, /assets/img/fotos/<name>-1200.webp 1200w" sizes="(max-width: 960px) 100vw, 600px" alt="<Alt-Text>" style="--verhaeltnis: 4 / 3" width="1200" height="900" loading="lazy" decoding="async">
+  </picture>
+  ```
+  Der Browser lädt so nur die passende Größe im kleinsten Format, und erst kurz bevor das Bild sichtbar wird.
+  Die Branchenseiten haben je eine Bildstelle (z. B. Kühlmöbel beim Lebensmittelhandel), die Texte für
+  den Bildgenerator stehen in `bild-prompts.txt`.
+- **Startseiten-Bild:** `assets/img/buehne-ruhrgebiet.svg` ist eine eigene Zeichnung (Abendstimmung
+  im Ruhrgebiet mit Klimaanlage, Wärmepumpe, Kälteanlage auf dem Dach und Servicewagen), eingebunden
+  als Hintergrund über `.buehne-start` in `style.css`. Unterseiten haben weiter das feine Raster.
+- **Anfrageformular:** Erste Frage ist immer „Privat- oder Gewerbekunde?“ (`kundenart`). Danach sieht
+  der Kunde nur die passenden Leistungen. Pflicht: Vor- und Nachname, Anschrift (Straße, PLZ, Ort),
+  Telefon oder E-Mail, bei Gewerbe der Firmenname. Das CRM prüft dasselbe noch einmal
+  (`src/lib/lead-pruefen.ts`) und zeigt die Kundenart als Abzeichen im Posteingang.
+- **Private Anschrift:** Die Straße steht nur im Impressum (Pflicht nach § 5 DDG). Nicht auf Kontakt,
+  Fußzeile oder in den Google-Daten (JSON-LD) ergänzen. Sobald es eine Geschäftsadresse gibt, das Impressum umstellen.
 - **Impressum:** Sobald die GmbH eingetragen ist, Registergericht, HRB-Nummer und USt-IdNr. ergänzen
   und „in Gründung“ entfernen (Impressum, Datenschutz, Fußzeile, `legalName` in den Google-Daten).
 
@@ -75,3 +108,9 @@ zeigt Fehler im Caddyfile. Solange `WEBSEITE_DOMAIN` fehlt, läuft die Webseite 
 
 Alle Hinweise „Ab 1. April 2027 …“ tragen das Merkmal `data-bis-start` und werden ab diesem Tag
 automatisch ausgeblendet (`assets/js/main.js`). Danach können sie auch ganz aus dem HTML gelöscht werden.
+
+## Förderfrist BAFA
+
+Der Hinweis zur Bundesförderung für Kälte- und Klimaanlagen (Anträge nur bis 31.12.2026) trägt
+`data-bis="2026-12-31"` und verschwindet nach diesem Tag von selbst. Den Text im Förder-Kasten
+(Gewerbe, CO₂-Kälteanlagen, Kühlzellen, Sonderanlagen) danach an die dann gültigen Programme anpassen.

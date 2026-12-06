@@ -33,6 +33,8 @@ services:
     restart: unless-stopped
     environment:
       CRM_URL: https://${DOMAIN}
+      # Standard: nur die "Öffnet bald"-Seite. Für die volle Webseite in der .env: WEBSEITE_ORDNER="/srv"
+      WEBSEITE_ORDNER: ${WEBSEITE_ORDNER:-/srv/bald}
 
   caddy:
     # Webserver mit automatischem HTTPS-Zertifikat (Let's Encrypt)

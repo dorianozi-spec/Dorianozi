@@ -17,8 +17,9 @@
 @font-face {
   font-family: "Archivo";
   src: url("../fonts/archivo.woff2") format("woff2");
-  font-weight: 100 900;
-  font-stretch: 62% 125%;
+  /* auf die genutzten Stärken und Breiten reduziert (41 statt 90 KB) */
+  font-weight: 650 800;
+  font-stretch: 80% 100%;
   font-style: normal;
   font-display: swap;
 }
@@ -55,13 +56,14 @@
   --radius-k: 10px;
   --schatten: 0 1px 2px rgba(11, 42, 69, 0.06), 0 6px 24px rgba(11, 42, 69, 0.07);
   --schatten-gross: 0 24px 60px rgba(4, 16, 30, 0.35);
-  --huelle: 1180px;
+  --huelle: 1240px;
   --kopf-hoehe: 72px;
 }
 
 *,
 *::before,
 *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: calc(var(--kopf-hoehe) + 16px); }
 
@@ -93,6 +95,7 @@ h1, h2, h3, h4 {
   text-wrap: balance;
   overflow-wrap: break-word;
   hyphens: auto;
+  hyphenate-limit-chars: 11 4 4;
 }
 h1 { font-size: clamp(2.25rem, 5vw, 3.9rem); }
 h2 { font-size: clamp(1.8rem, 3.4vw, 2.7rem); }
@@ -120,12 +123,13 @@ h3 { font-size: 1.3rem; font-weight: 750; line-height: 1.2; }
    Kopfzeile
    -------------------------------------------------------------------------- */
 .kopf { position: sticky; top: 0; z-index: 50; background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--linie); }
-.kopf-innen { display: flex; align-items: center; gap: 1.5rem; height: var(--kopf-hoehe); }
+.kopf-innen { display: flex; align-items: center; gap: 1.1rem; height: var(--kopf-hoehe); }
+.kopf-knopf { white-space: nowrap; }
 .marke { display: flex; align-items: center; flex-shrink: 0; }
-.marke img { height: 44px; width: auto; }
+.marke img { height: 40px; width: auto; }
 .navi { display: flex; align-items: center; gap: 0.15rem; margin-left: auto; }
-.navi a { position: relative; color: var(--text); text-decoration: none; font-weight: 600; font-size: 1.02rem; padding: 0.5rem 0.8rem; }
-.navi a::after { content: ""; position: absolute; left: 0.8rem; right: 0.8rem; bottom: 0.2rem; height: 2px; background: var(--eis); transform: scaleX(0); transform-origin: left; transition: transform 0.2s ease; }
+.navi a { position: relative; color: var(--text); text-decoration: none; font-weight: 600; font-size: 1.02rem; padding: 0.5rem 0.62rem; white-space: nowrap; }
+.navi a::after { content: ""; position: absolute; left: 0.62rem; right: 0.62rem; bottom: 0.2rem; height: 2px; background: var(--eis); transform: scaleX(0); transform-origin: left; transition: transform 0.2s ease; }
 .navi a:hover::after, .navi a[aria-current="page"]::after { transform: scaleX(1); }
 .navi a:hover { color: var(--text); }
 .navi .abzeichen { display: inline-block; margin-left: 0.35rem; font-size: 0.72rem; font-weight: 700; padding: 0.05rem 0.45rem; border-radius: 99px; background: var(--eis-zart); color: var(--eis); vertical-align: 2px; }
@@ -164,25 +168,31 @@ h3 { font-size: 1.3rem; font-weight: 750; line-height: 1.2; }
 .textlink:hover svg { transform: translateX(3px); }
 
 /* --------------------------------------------------------------------------
-   Bühne (oberster Bereich jeder Seite): Nachtblau mit feinem Raster
-   wie auf einem technischen Plan
+   Bühne (oberster Bereich jeder Seite): Nachtblau, unten zart die Silhouette
+   des Ruhrgebiets (Förderturm, Hammerkopfturm, Schiffshebewerk, Tetraeder)
    -------------------------------------------------------------------------- */
 .buehne { position: relative; overflow: hidden; color: var(--weiss); background-color: var(--nacht); }
 .buehne::before {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
-  background-size: 48px 48px;
-  background-position: -1px -1px;
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: min(240px, 60%); pointer-events: none;
+  background: url("/assets/img/silhouette-ruhrgebiet.svg?v=1") center bottom / auto 100% repeat-x;
+  opacity: 0.055;
 }
 .buehne::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--polar); opacity: 0.8; }
+/* Startseite: Abendbild Ruhrgebiet (Klimaanlage, Wärmepumpe, Kälteanlage, Servicewagen) */
+.buehne-start {
+  background:
+    url("/assets/img/buehne-ruhrgebiet.svg?v=2") center bottom / max(1600px, 100%) auto no-repeat,
+    radial-gradient(ellipse 70% 45% at 60% 100%, rgba(25, 211, 255, 0.2), transparent 70%),
+    linear-gradient(180deg, var(--nacht-tief) 0%, var(--nacht) 50%, #135689 100%);
+}
+.buehne-start::before { display: none; }
+.buehne-start .buehne-innen { padding-bottom: clamp(10rem, 15vw, 13.5rem); }
 .buehne-innen { position: relative; display: grid; grid-template-columns: 1.1fr 0.9fr; gap: clamp(2rem, 5vw, 4.5rem); align-items: center; padding-top: clamp(3rem, 7vw, 5.5rem); padding-bottom: clamp(3.5rem, 7vw, 6rem); }
 .buehne-klein .buehne-innen { grid-template-columns: 1fr; padding-top: clamp(2.5rem, 6vw, 4.5rem); padding-bottom: clamp(2.5rem, 6vw, 4.5rem); }
 .buehne-klein .buehne-innen > div { max-width: 820px; }
 .buehne-zwei .buehne-innen { grid-template-columns: 1.1fr 0.9fr; }
-.dachzeile { display: flex; max-width: 100%; align-items: center; gap: 0.6rem; font-family: var(--titel); font-stretch: 100%; font-weight: 650; font-size: 0.85rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--polar); margin-bottom: 1.3rem; }
-.dachzeile::before { content: ""; width: 28px; height: 2px; background: var(--polar); flex-shrink: 0; }
+.dachzeile { display: block; max-width: 100%; font-family: var(--titel); font-stretch: 100%; font-weight: 650; font-size: 0.85rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--polar); margin-bottom: 1.3rem; }
+.dachzeile::before { content: ""; display: inline-block; vertical-align: middle; width: 28px; height: 2px; margin: -0.15em 0.6rem 0 0; background: var(--polar); }
 .buehne h1 { color: var(--weiss); margin-bottom: 0.45em; font-size: clamp(2.2rem, 4.2vw, 3.35rem); }
 .buehne-klein h1 { font-size: clamp(2.3rem, 4.8vw, 3.7rem); }
 .nb { white-space: nowrap; }
@@ -281,14 +291,6 @@ th { background: var(--frost); font-weight: 700; font-size: 0.92rem; color: var(
 tr:last-child td { border-bottom: 0; }
 .hinweis-klein { font-size: 0.92rem; color: var(--text-3); margin-top: 0.75rem; }
 
-/* Selbsttest Dichtheitsprüfung */
-.test { background: var(--weiss); border: 1px solid var(--linie); border-radius: var(--radius); padding: clamp(1.3rem, 3vw, 1.8rem); }
-.test .zeile-2 { margin-bottom: 0.9rem; }
-.test-ergebnis { margin-top: 1rem; border-radius: var(--radius-k); padding: 1rem 1.1rem; background: var(--frost); border-left: 4px solid var(--eis); }
-.test-ergebnis strong { display: block; font-family: var(--titel); font-stretch: 90%; font-size: 1.25rem; line-height: 1.2; margin-bottom: 0.25rem; }
-.test-ergebnis p { margin: 0; color: var(--text-2); font-size: 1rem; }
-.test-ergebnis.frei { border-left-color: #2f9e6e; }
-html:not(.js) .test-js { display: none; }
 
 /* Häufige Fragen */
 .faq { display: grid; gap: 0.7rem; }
@@ -361,6 +363,7 @@ html:not(.js) .test-js { display: none; }
 .bildstelle .bildstelle-zeichen svg { width: 46%; height: auto; }
 .bildstelle-nacht { background-color: var(--nacht-hell); background-image: repeating-linear-gradient(135deg, rgba(25, 211, 255, 0.07) 0 1px, transparent 1px 14px); border-color: var(--linie-nacht); color: var(--polar); }
 .bildstelle-nacht .bildstelle-zeichen { background: rgba(255, 255, 255, 0.06); box-shadow: none; border: 1px solid rgba(25, 211, 255, 0.3); }
+picture { display: block; }
 .bild { border-radius: var(--radius); width: 100%; height: auto; aspect-ratio: var(--verhaeltnis, 4 / 3); object-fit: cover; }
 
 /* Illustration (Handy) */
@@ -397,6 +400,10 @@ html:not(.js) .test-js { display: none; }
 .wahl label:has(input:checked) { border-color: var(--eis); background: var(--frost); box-shadow: 0 0 0 3px rgba(0, 103, 199, 0.12); }
 .wahl label:has(input:focus-visible) { outline: 3px solid var(--polar); outline-offset: 2px; }
 .wahl .wahl-symbol { color: var(--eis); flex-shrink: 0; }
+/* Erste Frage: Privat oder Gewerbe, zwei große Kacheln */
+.wahl-gross label { flex-direction: column; align-items: flex-start; gap: 0.5rem; padding: 1rem 1rem 1.05rem; font-size: 1.08rem; }
+.wahl-gross small { display: block; margin-top: 0.2rem; font-weight: 400; font-size: 0.92rem; line-height: 1.3; color: var(--text-2); }
+.wahl + .schritt-nav { margin-top: 0.9rem; }
 .einwilligung { display: flex; gap: 0.6rem; align-items: flex-start; font-size: 0.92rem; color: var(--text-2); line-height: 1.45; }
 .einwilligung input { width: 20px; height: 20px; margin: 0.1rem 0 0; flex-shrink: 0; accent-color: var(--eis); }
 .formular .knopf { width: 100%; }
@@ -430,6 +437,7 @@ a.kontaktweg:hover { color: var(--text); border-color: var(--eis); }
 .aufruf { text-align: center; max-width: 760px; margin: 0 auto; }
 .aufruf .knopfreihe { justify-content: center; }
 .aufruf h2 { color: var(--weiss); }
+.aufruf .aufruf-beraten { display: block; color: var(--weiss); font-family: var(--titel); font-weight: 800; font-size: clamp(1.2rem, 2vw, 1.4rem); margin-bottom: 0.35rem; }
 .aufruf .nebenweg { margin: 1.2rem 0 0; font-size: 1rem; }
 .aufruf .nebenweg a { color: var(--weiss); font-weight: 700; text-decoration: none; border-bottom: 1px solid var(--linie-nacht); }
 .aufruf .nebenweg a:hover { color: var(--polar); border-color: var(--polar); }
@@ -440,11 +448,179 @@ a.kontaktweg:hover { color: var(--text); border-color: var(--eis); }
 .fuss { background: var(--nacht-tief); color: #9db3c9; font-size: 1rem; padding: 4rem 0 2rem; }
 .fuss a { color: #d0deec; text-decoration: none; }
 .fuss a:hover { color: var(--weiss); text-decoration: underline; }
-.fuss-raster { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 2rem; }
+.fuss-raster { display: grid; grid-template-columns: 1.3fr repeat(4, minmax(0, 1fr)); gap: 2rem; }
 .fuss h3 { color: var(--weiss); font-size: 0.85rem; font-stretch: 100%; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 1rem; }
 .fuss ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.45rem; }
 .fuss .marke img { height: 40px; margin-bottom: 1.1rem; }
 .fuss-unten { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; border-top: 1px solid rgba(255, 255, 255, 0.08); margin-top: 3rem; padding-top: 1.5rem; font-size: 0.92rem; }
+
+
+/* --------------------------------------------------------------------------
+   Neue Bausteine (06.12.2026): Wege Privat/Gewerbe, Branchen, Karte, Umwelt,
+   Wartungsvertrag, Qualität, Kette "aus einer Hand", Förder-Kasten
+   -------------------------------------------------------------------------- */
+.raster-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem; }
+
+.wege { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+.weg { position: relative; display: flex; flex-direction: column; padding: clamp(1.5rem, 3vw, 2.2rem); border-radius: 18px; border: 1px solid var(--linie); background: var(--weiss); color: var(--text); text-decoration: none; transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s; }
+.weg:hover { color: var(--text); transform: translateY(-2px); box-shadow: var(--schatten); border-color: #a9cbed; }
+.weg-kopf { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+.weg-kopf .symbol { margin: 0; }
+.weg h3 { font-size: clamp(1.5rem, 2.4vw, 1.9rem); margin-bottom: 1rem; }
+.weg ul { list-style: none; padding: 0; margin: 0 0 1.5rem; display: grid; gap: 0.15rem; flex: 1; }
+.weg li { display: grid; grid-template-columns: 1.6rem 1fr; column-gap: 0.6rem; align-items: center; padding: 0.6rem 0; border-bottom: 1px solid var(--linie); font-weight: 650; }
+.weg li svg { color: var(--eis); grid-row: span 2; }
+.weg li small { grid-column: 2; font-weight: 400; color: var(--text-2); font-size: 0.95rem; }
+.weg .mehr { font-weight: 700; color: var(--eis); display: inline-flex; align-items: center; gap: 0.35rem; }
+.weg-nacht { background: var(--nacht); color: var(--weiss); border-color: var(--nacht); }
+.weg-nacht:hover { color: var(--weiss); border-color: var(--nacht-hell); }
+.weg-nacht h3 { color: var(--weiss); }
+.weg-nacht li { border-color: var(--linie-nacht); }
+.weg-nacht li svg, .weg-nacht .mehr { color: var(--polar); }
+.weg-nacht li small { color: var(--auf-nacht); }
+.weg-nacht .symbol { background: rgba(25, 211, 255, 0.1); border-color: rgba(25, 211, 255, 0.25); color: var(--polar); }
+.weg-nacht .etikett { background: rgba(25, 211, 255, 0.12); color: var(--polar); }
+.wege-fuss { margin: 1.25rem 0 0; color: var(--text-2); }
+
+.branchen-raster { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.75rem; }
+.branchen-raster a { display: flex; align-items: center; gap: 0.85rem; height: 100%; padding: 0.85rem 1rem; border-radius: var(--radius-k); border: 1px solid var(--linie); background: var(--weiss); color: var(--text); text-decoration: none; font-weight: 650; line-height: 1.25; transition: border-color 0.15s, transform 0.15s; }
+.branchen-raster a:hover { color: var(--text); border-color: var(--eis); transform: translateY(-1px); }
+.branchen-raster .symbol { width: 42px; height: 42px; margin: 0; flex-shrink: 0; }
+.branchen-raster small { display: block; font-weight: 400; color: var(--text-2); font-size: 0.9rem; margin-top: 0.1rem; }
+
+.einsatzkarte { margin: 0; background: var(--nacht); border-radius: 20px; padding: clamp(0.8rem, 2vw, 1.4rem); box-shadow: var(--schatten); }
+.einsatzkarte svg { display: block; width: 100%; height: auto; overflow: visible; }
+.einsatzkarte .ring { fill: none; stroke: rgba(195, 212, 230, 0.22); stroke-width: 0.18; stroke-dasharray: 0.8 0.8; }
+.einsatzkarte .ring.aussen { stroke: rgba(25, 211, 255, 0.55); stroke-width: 0.28; stroke-dasharray: none; }
+.einsatzkarte .ring-text { fill: rgba(195, 212, 230, 0.6); font: 600 2px var(--schrift); letter-spacing: 0.05em; }
+.einsatzkarte .ort circle { fill: #8fd8f0; transition: fill 0.15s; }
+.einsatzkarte .ort text { fill: #dce8f3; font: 600 2.35px var(--schrift); paint-order: stroke; stroke: var(--nacht); stroke-width: 0.6px; stroke-linejoin: round; }
+.einsatzkarte .ort:hover circle, .einsatzkarte .ort:focus circle { fill: var(--weiss); }
+.einsatzkarte .ort:hover text { fill: var(--weiss); }
+.einsatzkarte .kern circle:not(.puls) { fill: var(--polar); }
+.einsatzkarte .kern text { fill: var(--weiss); font-weight: 700; }
+.einsatzkarte .puls { fill: rgba(25, 211, 255, 0.25) !important; animation: kartenpuls 2.6s ease-out infinite; transform-origin: 0 0; transform-box: fill-box; }
+.einsatzkarte .an circle { fill: var(--polar); }
+.einsatzkarte .an text { fill: var(--polar); font-weight: 700; }
+.einsatzkarte figcaption { color: var(--auf-nacht); font-size: 0.9rem; text-align: center; margin-top: 0.4rem; }
+@keyframes kartenpuls { 0% { transform: scale(0.6); opacity: 1; } 100% { transform: scale(2.2); opacity: 0; } }
+
+.umwelt-lead { color: var(--text-2); font-size: 1.15rem; }
+.umwelt-liste { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.9rem; }
+.umwelt-liste li { display: flex; gap: 1rem; align-items: center; padding: 1.1rem 1.2rem; border-radius: var(--radius); background: var(--weiss); border: 1px solid var(--linie); }
+.umwelt-liste h3 { font-size: 1.12rem; margin-bottom: 0.15rem; }
+.umwelt-liste p { margin: 0; color: var(--text-2); font-size: 1rem; }
+.umwelt-zeichen { flex-shrink: 0; width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; font-family: var(--titel); font-stretch: 85%; font-weight: 800; font-size: 1.05rem; color: #1f7a55; background: #e6f4ec; border: 1px solid #c4e5d2; }
+
+.vertrag { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: clamp(1.5rem, 4vw, 3.5rem); align-items: center; padding: clamp(1.6rem, 4vw, 3rem); border-radius: 20px; background: var(--weiss); border: 1px solid var(--linie); box-shadow: var(--schatten); }
+.vertrag-text p { color: var(--text-2); font-size: 1.1rem; }
+.vertrag-text .vertrag-klein { font-size: 0.95rem; color: var(--text-3); margin: 0; }
+.vertrag-gruende { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem 1.4rem; }
+.vertrag-gruende li { display: flex; gap: 0.85rem; align-items: flex-start; }
+.vertrag-gruende .symbol { width: 44px; height: 44px; margin: 0; flex-shrink: 0; }
+.vertrag-gruende h3 { font-size: 1.08rem; margin-bottom: 0.2rem; }
+.vertrag-gruende p { margin: 0; color: var(--text-2); font-size: 0.98rem; }
+
+/* Fernüberwachung: Text links, Beispielansicht rechts */
+.fern { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: clamp(2rem, 5vw, 4.5rem); align-items: center; }
+.fern-text > p { font-size: 1.1rem; }
+.fern-vorteile { list-style: none; padding: 0; margin: 1.6rem 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem 1.5rem; }
+.fern-vorteile li { display: flex; gap: 0.8rem; align-items: flex-start; }
+.fern-vorteile .symbol { width: 42px; height: 42px; margin: 0; flex-shrink: 0; background: rgba(25, 211, 255, 0.1); color: var(--polar); }
+.fern-vorteile h3 { font-size: 1.05rem; margin-bottom: 0.2rem; color: var(--weiss); }
+.fern-vorteile p { margin: 0; font-size: 0.97rem; }
+.abschnitt-nacht .fern-beraten { margin: 0; padding: 1rem 1.2rem; border-left: 3px solid var(--polar); background: rgba(25, 211, 255, 0.07); border-radius: 0 12px 12px 0; color: var(--auf-nacht); }
+.fern-beraten strong { color: var(--weiss); font-size: 1.12rem; display: block; margin-bottom: 0.15rem; }
+.fern-tafel { background: var(--weiss); color: var(--nacht); border-radius: 20px; padding: clamp(1.1rem, 2.4vw, 1.6rem); box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.55); }
+.fern-kopf { display: flex; align-items: center; gap: 0.7rem; margin-bottom: 1rem; }
+.fern-kopf strong { font-family: var(--titel); font-weight: 800; font-size: 1.15rem; }
+.fern-kopf small { margin-left: auto; color: var(--text-3); font-size: 0.85rem; }
+.fern-live { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #12805c; background: #e3f6ee; border-radius: 99px; padding: 0.2rem 0.6rem; }
+.fern-live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #1fae7a; animation: fernblink 1.8s ease-in-out infinite; }
+@keyframes fernblink { 50% { opacity: 0.3; } }
+.fern-werte { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: 0.5rem; }
+.fern-werte li { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; column-gap: 1rem; padding: 0.7rem 0.9rem; border: 1px solid var(--linie); border-radius: 12px; background: #f7fafd; }
+.fern-werte span { font-weight: 650; font-size: 0.98rem; }
+.fern-werte b { grid-row: span 2; align-self: center; font-family: var(--titel); font-weight: 800; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.fern-werte i { font-style: normal; font-size: 0.85rem; color: #12805c; }
+.fern-werte i::before { content: "● "; font-size: 0.7rem; }
+.fern-kurve { border: 1px solid var(--linie); border-radius: 12px; padding: 0.7rem 0.9rem 0.4rem; margin-bottom: 0.8rem; }
+.fern-kurve-kopf { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.85rem; color: var(--text-3); }
+.fern-kurve svg { display: block; width: 100%; height: auto; }
+.fern-band { fill: rgba(31, 174, 122, 0.12); }
+.fern-linie { fill: none; stroke: var(--eis); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.fern-punkt { fill: #f0a020; stroke: var(--weiss); stroke-width: 1.5; }
+.fern-alarm { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.75rem 0.9rem; border-radius: 12px; background: #fff6e5; color: #6b4a00; font-size: 0.93rem; line-height: 1.4; }
+.fern-alarm svg { flex-shrink: 0; color: #c98200; margin-top: 0.1rem; }
+.fern-alarm b { color: #4d3500; }
+
+.qualitaet { background: var(--nacht); color: var(--weiss); border-radius: 20px; padding: clamp(1.5rem, 3.5vw, 2.4rem); }
+.qualitaet-titel { font-family: var(--titel); font-weight: 700; font-size: 0.82rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--polar); margin: 0 0 1rem; }
+.marken { list-style: none; padding: 0; margin: 0 0 1.4rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+.marken li { padding: 0.95rem 1rem; border-radius: 12px; border: 1px solid var(--linie-nacht); background: rgba(255, 255, 255, 0.04); font-family: var(--titel); font-stretch: 90%; font-weight: 750; font-size: 1.15rem; text-align: center; }
+.qualitaet-material { display: flex; gap: 0.55rem; align-items: center; margin: 0; color: var(--auf-nacht); font-weight: 600; }
+.qualitaet-material svg { color: var(--polar); flex-shrink: 0; }
+
+.kette { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; counter-reset: kette; }
+.kette li { position: relative; padding: 1.4rem; border-radius: var(--radius); border: 1px solid var(--linie-nacht); background: rgba(255, 255, 255, 0.04); }
+.kette li:not(:last-child)::after { content: ""; position: absolute; right: -0.85rem; top: 2.1rem; width: 0.7rem; height: 2px; background: var(--polar); opacity: 0.7; }
+.kette .symbol { background: rgba(25, 211, 255, 0.1); border-color: rgba(25, 211, 255, 0.25); color: var(--polar); width: 46px; height: 46px; }
+.kette h3 { color: var(--weiss); font-size: 1.15rem; margin-bottom: 0.3rem; }
+.kette p { margin: 0; font-size: 1rem; }
+
+.kasten { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(1.5rem, 4vw, 3rem); align-items: start; padding: clamp(1.6rem, 4vw, 2.8rem); border-radius: 20px; background: var(--weiss); border: 1px solid var(--linie); border-left: 5px solid var(--eis); }
+.kasten p { color: var(--text-2); }
+.kasten .liste-haken { margin-bottom: 0.5rem; }
+.frist { grid-column: 1 / -1; display: flex; gap: 0.7rem; align-items: flex-start; margin: 0; padding: 0.95rem 1.1rem; border-radius: var(--radius-k); background: #fff6e0; color: #6b4a00 !important; font-weight: 600; }
+.frist svg { flex-shrink: 0; color: #b07800; margin-top: 0.15rem; }
+.frist[hidden] { display: none; }
+
+.schritte-nacht::before { background: var(--linie-nacht); }
+.abschnitt.abschnitt-nacht .schritte li::before { background: var(--nacht); color: var(--polar); }
+.schritte-nacht h3 { color: var(--weiss); }
+.schritte-nacht p { color: var(--auf-nacht); }
+
+.ort-spalten { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+.ort-spalten h3 { display: flex; align-items: center; gap: 0.55rem; font-size: 1.3rem; margin-bottom: 0.6rem; }
+.ort-spalten h3 svg { color: var(--eis); }
+.ort-links { list-style: none; padding: 0; margin: 0; }
+.ort-links a { display: flex; gap: 0.8rem; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid var(--linie); color: var(--text); text-decoration: none; font-weight: 650; }
+.ort-links li:last-child a { border-bottom: 0; }
+.ort-links a:hover { color: var(--eis); }
+.ort-links svg { color: var(--eis); flex-shrink: 0; }
+.ort-links small { display: block; font-weight: 400; color: var(--text-2); font-size: 0.92rem; }
+
+.zeile-plz { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 0.75rem; }
+.feld-hinweis { margin: -0.3rem 0 -0.4rem; font-size: 0.92rem; color: var(--text-2); }
+
+@media (max-width: 960px) {
+  .raster-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wege, .vertrag, .kasten, .ort-spalten { grid-template-columns: minmax(0, 1fr); }
+  .fern { grid-template-columns: minmax(0, 1fr); }
+  .kette { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kette li::after { display: none; }
+  .fuss-raster { grid-template-columns: 1fr 1fr 1fr; }
+  .fuss-raster > div:first-child { grid-column: 1 / -1; }
+}
+@media (max-width: 720px) {
+  .raster-4 { grid-template-columns: 1fr; gap: 0.6rem; }
+  .weg { padding: 1.3rem 1.1rem; }
+  .weg li small { display: none; }
+  .branchen-raster { grid-template-columns: 1fr; gap: 0.5rem; }
+  .branchen-raster a { padding: 0.7rem 0.85rem; }
+  .branchen-raster .symbol { width: 38px; height: 38px; }
+  .vertrag { padding: 1.3rem 1.1rem; }
+  .vertrag-gruende { grid-template-columns: 1fr; }
+  .fern-vorteile { grid-template-columns: 1fr; }
+  .kette { grid-template-columns: 1fr; gap: 0.6rem; }
+  .kette li { display: grid; grid-template-columns: auto 1fr; column-gap: 0.9rem; padding: 1rem; }
+  .kette .symbol { grid-row: span 2; margin: 0; }
+  .marken li { font-size: 1.02rem; padding: 0.8rem 0.6rem; }
+  .einsatzkarte .ort text { font-size: 2.9px; }
+  .umwelt-liste li { padding: 0.9rem 1rem; }
+  .umwelt-zeichen { width: 50px; height: 50px; font-size: 0.95rem; }
+  .fuss-raster { grid-template-columns: 1fr 1fr; }
+}
 
 /* Handy-Leiste: nur am Handy sichtbar */
 .handyleiste { display: none; }
@@ -463,7 +639,10 @@ a.kontaktweg:hover { color: var(--text); border-color: var(--eis); }
 /* ==========================================================================
    Tablet
    ========================================================================== */
-@media (max-width: 1060px) {
+@media (max-width: 1380px) {
+  .navi .abzeichen { display: none; }
+}
+@media (max-width: 1120px) {
   .navi { display: none; }
   .menue { display: block; margin-left: 0; }
   .kopf-knopf { margin-left: auto; }
@@ -497,6 +676,8 @@ a.kontaktweg:hover { color: var(--text); border-color: var(--eis); }
   .startleiste .kurz { display: inline; }
 
   .buehne-innen { padding-top: 2.2rem; padding-bottom: 2.8rem; gap: 2rem; }
+  .buehne-start { background-size: 1000px auto, auto, auto; }
+  .buehne-start .buehne-innen { padding-bottom: 8.5rem; }
   .buehne .lead { margin-bottom: 1.4rem; }
   .buehne .lead .handy-aus { display: none; }
   .vertrauen { display: none; }
@@ -526,7 +707,6 @@ a.kontaktweg:hover { color: var(--text); border-color: var(--eis); }
 
   .punkte-2 { grid-template-columns: 1fr; }
   .zeile-2 { grid-template-columns: 1fr; }
-  .test .zeile-2 { grid-template-columns: 1fr 1fr; }
   .stelle { grid-template-columns: 1fr; }
   .stelle .mehr { display: none; }
   .illu, .handy-aus { display: none; }
@@ -543,10 +723,14 @@ a.kontaktweg:hover { color: var(--text); border-color: var(--eis); }
   /* Feste Leiste unten: genau ein Knopf, immer mit dem Daumen erreichbar */
   .handyleiste { position: fixed; z-index: 60; left: 0; right: 0; bottom: 0; display: block; padding: 0.65rem 0.9rem calc(0.65rem + env(safe-area-inset-bottom)); background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-top: 1px solid var(--linie); }
   .handyleiste .knopf { width: 100%; }
+  .handyleiste { transition: transform 0.25s ease; }
+  .handyleiste.weg { transform: translateY(110%); }
 }
-@media (min-width: 721px) { .klein-text { display: none; } }
+@media (min-width: 721px) { .klein-text { display: none; } h1, h2 { hyphens: manual; } }
 @media (max-width: 400px) {
   .wahl { grid-template-columns: 1fr; }
+  .wahl.wahl-gross { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wahl-gross label { padding: 0.85rem 0.8rem 0.9rem; hyphens: auto; overflow-wrap: break-word; }
   .fuss-raster { grid-template-columns: 1fr; }
 }
 
@@ -556,3 +740,5 @@ a.kontaktweg:hover { color: var(--text); border-color: var(--eis); }
   .buehne { background: none; color: #000; }
   .buehne h1, .buehne .lead { color: #000; }
 }
+.umwelt-grafik { display: block; width: 100%; height: auto; border-radius: 28px; box-shadow: var(--schatten); }
+.umwelt-kompakt { margin-top: 1.4rem; }

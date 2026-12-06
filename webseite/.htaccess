@@ -34,8 +34,13 @@ ErrorDocument 404 /404.html
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
 </IfModule>
 
+# Moderne Bildformate (AVIF, WebP) richtig ausliefern
+AddType image/avif .avif
+AddType image/webp .webp
+
 <IfModule mod_expires.c>
   ExpiresActive On
+  ExpiresByType image/avif "access plus 1 week"
   ExpiresByType font/woff2 "access plus 1 year"
   ExpiresByType image/webp "access plus 1 week"
   ExpiresByType image/png "access plus 1 week"
