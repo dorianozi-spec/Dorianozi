@@ -7,7 +7,7 @@ import type { Lead } from "./eingang";
 // Muss zu WAHL in der Webseite passen (Generator: src/leistungen.ts). Stand 06.12.2026.
 export const ANLIEGEN = [
   "Klimaanlage für Zuhause", "Luft-Luft-Wärmepumpe",
-  "CO₂-Kälteanlage (R744)", "Kühlzelle", "Klimatisierung Gewerbe", "Sonderanlage",
+  "CO₂-Kälteanlage (R744)", "Kühlzelle", "Klimatisierung Gewerbe", "Sonderanlage", "Fernüberwachung",
   "Wartung / Dichtheitsprüfung", "Störung / Reparatur", "Sonstiges",
 ];
 

@@ -435,6 +435,7 @@ a.kontaktweg:hover { color: var(--text); border-color: var(--eis); }
 .aufruf { text-align: center; max-width: 760px; margin: 0 auto; }
 .aufruf .knopfreihe { justify-content: center; }
 .aufruf h2 { color: var(--weiss); }
+.aufruf .aufruf-beraten { display: block; color: var(--weiss); font-family: var(--titel); font-weight: 800; font-size: clamp(1.2rem, 2vw, 1.4rem); margin-bottom: 0.35rem; }
 .aufruf .nebenweg { margin: 1.2rem 0 0; font-size: 1rem; }
 .aufruf .nebenweg a { color: var(--weiss); font-weight: 700; text-decoration: none; border-bottom: 1px solid var(--linie-nacht); }
 .aufruf .nebenweg a:hover { color: var(--polar); border-color: var(--polar); }
@@ -518,6 +519,39 @@ a.kontaktweg:hover { color: var(--text); border-color: var(--eis); }
 .vertrag-gruende h3 { font-size: 1.08rem; margin-bottom: 0.2rem; }
 .vertrag-gruende p { margin: 0; color: var(--text-2); font-size: 0.98rem; }
 
+/* Fernüberwachung: Text links, Beispielansicht rechts */
+.fern { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: clamp(2rem, 5vw, 4.5rem); align-items: center; }
+.fern-text > p { font-size: 1.1rem; }
+.fern-vorteile { list-style: none; padding: 0; margin: 1.6rem 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem 1.5rem; }
+.fern-vorteile li { display: flex; gap: 0.8rem; align-items: flex-start; }
+.fern-vorteile .symbol { width: 42px; height: 42px; margin: 0; flex-shrink: 0; background: rgba(25, 211, 255, 0.1); color: var(--polar); }
+.fern-vorteile h3 { font-size: 1.05rem; margin-bottom: 0.2rem; color: var(--weiss); }
+.fern-vorteile p { margin: 0; font-size: 0.97rem; }
+.abschnitt-nacht .fern-beraten { margin: 0; padding: 1rem 1.2rem; border-left: 3px solid var(--polar); background: rgba(25, 211, 255, 0.07); border-radius: 0 12px 12px 0; color: var(--auf-nacht); }
+.fern-beraten strong { color: var(--weiss); font-size: 1.12rem; display: block; margin-bottom: 0.15rem; }
+.fern-tafel { background: var(--weiss); color: var(--nacht); border-radius: 20px; padding: clamp(1.1rem, 2.4vw, 1.6rem); box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.55); }
+.fern-kopf { display: flex; align-items: center; gap: 0.7rem; margin-bottom: 1rem; }
+.fern-kopf strong { font-family: var(--titel); font-weight: 800; font-size: 1.15rem; }
+.fern-kopf small { margin-left: auto; color: var(--text-3); font-size: 0.85rem; }
+.fern-live { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #12805c; background: #e3f6ee; border-radius: 99px; padding: 0.2rem 0.6rem; }
+.fern-live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #1fae7a; animation: fernblink 1.8s ease-in-out infinite; }
+@keyframes fernblink { 50% { opacity: 0.3; } }
+.fern-werte { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: 0.5rem; }
+.fern-werte li { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; column-gap: 1rem; padding: 0.7rem 0.9rem; border: 1px solid var(--linie); border-radius: 12px; background: #f7fafd; }
+.fern-werte span { font-weight: 650; font-size: 0.98rem; }
+.fern-werte b { grid-row: span 2; align-self: center; font-family: var(--titel); font-weight: 800; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.fern-werte i { font-style: normal; font-size: 0.85rem; color: #12805c; }
+.fern-werte i::before { content: "● "; font-size: 0.7rem; }
+.fern-kurve { border: 1px solid var(--linie); border-radius: 12px; padding: 0.7rem 0.9rem 0.4rem; margin-bottom: 0.8rem; }
+.fern-kurve-kopf { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.85rem; color: var(--text-3); }
+.fern-kurve svg { display: block; width: 100%; height: auto; }
+.fern-band { fill: rgba(31, 174, 122, 0.12); }
+.fern-linie { fill: none; stroke: var(--eis); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.fern-punkt { fill: #f0a020; stroke: var(--weiss); stroke-width: 1.5; }
+.fern-alarm { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.75rem 0.9rem; border-radius: 12px; background: #fff6e5; color: #6b4a00; font-size: 0.93rem; line-height: 1.4; }
+.fern-alarm svg { flex-shrink: 0; color: #c98200; margin-top: 0.1rem; }
+.fern-alarm b { color: #4d3500; }
+
 .qualitaet { background: var(--nacht); color: var(--weiss); border-radius: 20px; padding: clamp(1.5rem, 3.5vw, 2.4rem); }
 .qualitaet-titel { font-family: var(--titel); font-weight: 700; font-size: 0.82rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--polar); margin: 0 0 1rem; }
 .marken { list-style: none; padding: 0; margin: 0 0 1.4rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
@@ -560,6 +594,7 @@ a.kontaktweg:hover { color: var(--text); border-color: var(--eis); }
 @media (max-width: 960px) {
   .raster-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .wege, .vertrag, .kasten, .ort-spalten { grid-template-columns: minmax(0, 1fr); }
+  .fern { grid-template-columns: minmax(0, 1fr); }
   .kette { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kette li::after { display: none; }
   .fuss-raster { grid-template-columns: 1fr 1fr 1fr; }
@@ -574,6 +609,7 @@ a.kontaktweg:hover { color: var(--text); border-color: var(--eis); }
   .branchen-raster .symbol { width: 38px; height: 38px; }
   .vertrag { padding: 1.3rem 1.1rem; }
   .vertrag-gruende { grid-template-columns: 1fr; }
+  .fern-vorteile { grid-template-columns: 1fr; }
   .kette { grid-template-columns: 1fr; gap: 0.6rem; }
   .kette li { display: grid; grid-template-columns: auto 1fr; column-gap: 0.9rem; padding: 1rem; }
   .kette .symbol { grid-row: span 2; margin: 0; }
