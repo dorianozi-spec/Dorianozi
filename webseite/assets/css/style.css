@@ -722,16 +722,65 @@ a.kontaktweg:hover { color: var(--text); border-color: var(--eis); }
 
   /* Feste Leiste unten: genau ein Knopf, immer mit dem Daumen erreichbar */
   .handyleiste { position: fixed; z-index: 60; left: 0; right: 0; bottom: 0; display: block; padding: 0.65rem 0.9rem calc(0.65rem + env(safe-area-inset-bottom)); background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-top: 1px solid var(--linie); }
-  .handyleiste .knopf { width: 100%; }
+  .handyleiste { display: flex; gap: 0.5rem; }
+  .handyleiste .knopf { flex: 1; min-width: 0; }
+  .leiste-rund { flex: none; display: grid; place-items: center; width: 52px; border-radius: 12px; border: 1.5px solid var(--linie); color: var(--nacht); background: var(--weiss); }
+  .leiste-wa { color: #128c4b; }
   .handyleiste { transition: transform 0.25s ease; }
   .handyleiste.weg { transform: translateY(110%); }
 }
-@media (min-width: 721px) { .klein-text { display: none; } h1, h2 { hyphens: manual; } }
+@media (min-width: 721px) { .klein-text, .nur-handy { display: none; } h1, h2 { hyphens: manual; } }
 @media (max-width: 400px) {
   .wahl { grid-template-columns: 1fr; }
   .wahl.wahl-gross { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .wahl-gross label { padding: 0.85rem 0.8rem 0.9rem; hyphens: auto; overflow-wrap: break-word; }
   .fuss-raster { grid-template-columns: 1fr; }
+}
+
+
+/* ==========================================================================
+   Handy: Kurzfassung (Wunsch Dorian 06.12.2026: "viel zu viel Text")
+   Am Handy bleiben Überschriften, Stichpunkte und Knöpfe. Erklärtexte,
+   Beispielbilder und lange Listen sieht nur, wer am Computer liest.
+   ========================================================================== */
+@media (max-width: 720px) {
+  .abschnitt { padding-top: 2.6rem; padding-bottom: 2.6rem; }
+  .abschnitt-kopf { margin-bottom: 1.2rem; }
+  h2 { font-size: 1.65rem; }
+
+  /* Bühne: Überschrift, Formular, fertig */
+  .buehne .lead, .buehne-tel, .brotkrumen, .buehne .dachzeile { display: none; }
+  .buehne-innen { padding-top: 1.6rem; gap: 1.4rem; }
+  .buehne h1 { margin-bottom: 0; }
+
+  /* Erklärtexte weg, Stichpunkte bleiben */
+  .abschnitt-kopf p, .raster-2 > div > p:not([class]), .raster-2 > div > p.umwelt-lead,
+  .punkte p, .schritte p, .umwelt-liste p, .vertrag-gruende p, .fern-vorteile p,
+  .band p, .wege-fuss, .hinweis-klein, .vertrag-klein, .qualitaet-material,
+  .kasten > div > p, .vertrag-text > p, .fern-text > p:not([class]) { display: none; }
+  .punkte h3, .schritte h3, .umwelt-liste h3, .vertrag-gruende h3, .fern-vorteile h3 { margin: 0; }
+  .punkte li, .punkt-karte { align-items: center; }
+  .punkte { gap: 0.5rem; }
+  .punkte .karte { padding: 0.7rem 0.9rem; }
+  .schritte { gap: 0.9rem; }
+  .schritte li { align-items: center; }
+
+  /* Zeilen ohne Unterzeile */
+  .weg li small, .branchen-raster small, .band-stellen small, .kennzahlen span { display: none; }
+  .kennzahlen div { padding: 0.75rem 0.9rem; }
+  .kennzahlen strong { font-size: 1.15rem; }
+  .branchen-raster { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+  .branchen-raster span { min-width: 0; hyphens: auto; overflow-wrap: break-word; }
+  .branchen-raster a { padding: 0.7rem; gap: 0.6rem; font-size: 0.98rem; line-height: 1.25; }
+  .branchen-raster .symbol { width: 34px; height: 34px; }
+
+  /* Platzhalter-Bilder und Beispielgrafiken nur am Computer */
+  .bildstelle, .fern-tafel, .raster-2:not(.gebiet-voll) .einsatzkarte, .umwelt-grafik { display: none; }
+
+  /* Lange Listen kürzen */
+  .orte:not(.alle-orte) li:nth-child(n + 9) { display: none; }
+  .faq details:nth-of-type(n + 5) { display: none; }
+  .fuss-raster > div:first-child p:first-of-type, .fuss-branchen, .fuss-leistungen { display: none; }
 }
 
 /* Druck: nur der Inhalt */
