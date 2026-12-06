@@ -17,8 +17,9 @@
 @font-face {
   font-family: "Archivo";
   src: url("../fonts/archivo.woff2") format("woff2");
-  font-weight: 100 900;
-  font-stretch: 62% 125%;
+  /* auf die genutzten Stärken und Breiten reduziert (41 statt 90 KB) */
+  font-weight: 650 800;
+  font-stretch: 80% 100%;
   font-style: normal;
   font-display: swap;
 }
@@ -362,6 +363,7 @@ tr:last-child td { border-bottom: 0; }
 .bildstelle .bildstelle-zeichen svg { width: 46%; height: auto; }
 .bildstelle-nacht { background-color: var(--nacht-hell); background-image: repeating-linear-gradient(135deg, rgba(25, 211, 255, 0.07) 0 1px, transparent 1px 14px); border-color: var(--linie-nacht); color: var(--polar); }
 .bildstelle-nacht .bildstelle-zeichen { background: rgba(255, 255, 255, 0.06); box-shadow: none; border: 1px solid rgba(25, 211, 255, 0.3); }
+picture { display: block; }
 .bild { border-radius: var(--radius); width: 100%; height: auto; aspect-ratio: var(--verhaeltnis, 4 / 3); object-fit: cover; }
 
 /* Illustration (Handy) */

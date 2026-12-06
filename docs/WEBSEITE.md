@@ -67,11 +67,21 @@ zeigt Fehler im Caddyfile. Solange `WEBSEITE_DOMAIN` fehlt, läuft die Webseite 
   um eins erhöhen, damit Browser die neue Datei laden.
 - Neue Seite: vorhandene Seite kopieren, Titel, Beschreibung, `canonical` und `og:url` (ohne `.html`)
   anpassen, in `sitemap.xml` eintragen und im Menü bzw. in der Fußzeile verlinken.
-- **Fotos:** Datei auf Webgröße bringen (max. 1600 px breit, WebP oder JPG), nach `assets/img/fotos/`
-  legen und den Platzhalter ersetzen. Jede Bildstelle ist im HTML mit einem Kommentar markiert
-  (`<!-- Bildstelle "…": … Geplanter Alt-Text: … -->`); der Platzhalter `<div class="bildstelle" …>`
-  wird ersetzt durch `<img class="bild" src="/assets/img/fotos/<datei>" alt="<Alt-Text>" width="…" height="…" loading="lazy">`
-  mit demselben `style="--verhaeltnis: …"`.
+- **Fotos (so bleibt die Seite schnell):** Jedes Foto wird mit `scripts/webseite-foto.py` aufbereitet
+  (braucht Python mit Pillow): `python3 scripts/webseite-foto.py foto.jpg lebensmittelhandel 4/3 webseite/assets/img/fotos`.
+  Das Skript dreht Handyfotos richtig, entfernt alle Metadaten (auch den GPS-Standort), schneidet auf
+  das Seitenverhältnis zu und legt drei Größen (480, 800, 1200 px) als AVIF und WebP an, meist 15 bis 90 KB.
+  Jede Bildstelle ist im HTML mit einem Kommentar markiert (`<!-- Bildstelle "…": … Geplanter Alt-Text: … -->`).
+  Der Platzhalter `<div class="bildstelle" …>` wird ersetzt durch:
+  ```html
+  <picture>
+    <source type="image/avif" srcset="/assets/img/fotos/<name>-480.avif 480w, /assets/img/fotos/<name>-800.avif 800w, /assets/img/fotos/<name>-1200.avif 1200w" sizes="(max-width: 960px) 100vw, 600px">
+    <img class="bild" src="/assets/img/fotos/<name>-800.webp" srcset="/assets/img/fotos/<name>-480.webp 480w, /assets/img/fotos/<name>-800.webp 800w, /assets/img/fotos/<name>-1200.webp 1200w" sizes="(max-width: 960px) 100vw, 600px" alt="<Alt-Text>" style="--verhaeltnis: 4 / 3" width="1200" height="900" loading="lazy" decoding="async">
+  </picture>
+  ```
+  Der Browser lädt so nur die passende Größe im kleinsten Format, und erst kurz bevor das Bild sichtbar wird.
+  Die Branchenseiten haben je eine Bildstelle (z. B. Kühlmöbel beim Lebensmittelhandel), die Texte für
+  den Bildgenerator stehen in `bild-prompts.txt`.
 - **Startseiten-Bild:** `assets/img/buehne-ruhrgebiet.svg` ist eine eigene Zeichnung (Abendstimmung
   im Ruhrgebiet mit Klimaanlage, Wärmepumpe, Kälteanlage auf dem Dach und Servicewagen), eingebunden
   als Hintergrund über `.buehne-start` in `style.css`. Unterseiten haben weiter das feine Raster.

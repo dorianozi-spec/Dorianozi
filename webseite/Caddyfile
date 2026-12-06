@@ -31,7 +31,10 @@
 	# Schriften und Bilder ändern sich selten, CSS und JavaScript haben ?v= im Link
 	@schriften path /assets/fonts/*
 	header @schriften Cache-Control "public, max-age=31536000, immutable"
-	@dateien path /assets/*
+	@dateien {
+		path /assets/*
+		not path /assets/fonts/*
+	}
 	header @dateien Cache-Control "public, max-age=604800"
 	@seiten not path /assets/*
 	header @seiten Cache-Control "public, max-age=600"
