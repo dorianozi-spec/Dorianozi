@@ -31,6 +31,39 @@
       });
     }, { rootMargin: "0px 0px -8% 0px" });
     document.querySelectorAll(".einblenden").forEach(function (el) { beobachter.observe(el); });
+    // Startbild und große Überschrift weich einfahren lassen
+    requestAnimationFrame(function () { requestAnimationFrame(function () { document.documentElement.classList.add("geladen"); }); });
+
+    // Zahlen hochzählen, sobald sie zu sehen sind
+    var zaehler = new IntersectionObserver(function (eintraege) {
+      eintraege.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        zaehler.unobserve(e.target);
+        var el = e.target, ziel = +el.getAttribute("data-zahl"), t0 = null;
+        (function schritt(t) {
+          if (!t0) t0 = t;
+          var p = Math.min(1, (t - t0) / 1500);
+          el.textContent = Math.round(ziel * (1 - Math.pow(1 - p, 3)));
+          if (p < 1) requestAnimationFrame(schritt);
+        })(performance.now());
+      });
+    }, { threshold: 0.6 });
+    document.querySelectorAll("[data-zahl]").forEach(function (el) { el.textContent = "0"; zaehler.observe(el); });
+
+    // Bild im Bildband bewegt sich beim Scrollen etwas langsamer (Tiefenwirkung)
+    var tiefe = [].slice.call(document.querySelectorAll("[data-par]"));
+    if (tiefe.length) {
+      var rollen = function () {
+        var h = window.innerHeight;
+        tiefe.forEach(function (el) {
+          var r = el.parentElement.getBoundingClientRect();
+          if (r.bottom < 0 || r.top > h) return;
+          el.style.transform = "translate3d(0," + ((r.top + r.height / 2 - h / 2) * -parseFloat(el.getAttribute("data-par"))).toFixed(1) + "px,0)";
+        });
+      };
+      window.addEventListener("scroll", rollen, { passive: true });
+      rollen();
+    }
   }
 
   // Handy-Leiste unten ausblenden, solange das Formular selbst zu sehen ist (verdeckt es sonst)
