@@ -919,7 +919,7 @@ h3 { font-stretch: 90%; }
 @keyframes laufen { to { transform: translateX(-50%); } }
 
 .welten { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(1rem, 2vw, 1.6rem); }
-.welt { position: relative; display: block; aspect-ratio: 4 / 4.6; border-radius: 26px; overflow: hidden; text-decoration: none; color: #fff; isolation: isolate; background: var(--karte); }
+.welt { position: relative; display: block; aspect-ratio: 16 / 11; border-radius: 26px; overflow: hidden; text-decoration: none; color: #fff; isolation: isolate; background: var(--karte); }
 .welt picture, .welt img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; transition: transform 1.4s var(--weich); border-radius: 0; }
 .welt::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(10, 15, 20, 0) 25%, rgba(10, 15, 20, 0.94) 100%); }
 .welt:hover img { transform: scale(1.06); }
@@ -1028,3 +1028,13 @@ h3 { font-stretch: 90%; }
 }
 .umwelt-grafik { display: block; width: 100%; height: auto; border-radius: 28px; box-shadow: var(--schatten); }
 .umwelt-kompakt { margin-top: 1.4rem; }
+
+/* Schärfere Bilder (10.12.2026): Kopfbild nicht mehr bildschirmbreit aufgezogen */
+.held-form .held-bild { left: auto; width: min(100%, 1100px); }
+.held-form .held-bild .bild { object-position: 50% 55%; opacity: 0.5; }
+.held-form .held-bild { -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 30%); mask-image: linear-gradient(90deg, transparent 0%, #000 30%); }
+.welt::after { background: linear-gradient(180deg, rgba(10, 15, 20, 0) 10%, rgba(10, 15, 20, 0.7) 50%, rgba(10, 15, 20, 0.95) 100%); }
+@media (max-width: 760px) {
+  .held-form .held-bild { inset: 0 0 auto 0; width: 100%; height: auto; aspect-ratio: 3 / 2; -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent 100%); mask-image: linear-gradient(180deg, #000 55%, transparent 100%); }
+  .held-form .held-bild .bild { object-position: 50% 50%; opacity: 0.55; }
+}
