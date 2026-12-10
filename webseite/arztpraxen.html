@@ -428,8 +428,9 @@
 </nav>
         <span class="dachzeile">Branche · Arztpraxen</span>
         <h1>Klimaanlagen für Arztpraxen</h1>
-        <p class="lead">Patienten fühlen sich wohl, Ihr Team arbeitet konzentriert. Wir klimatisieren Wartezimmer und Behandlungsräume leise und hygienisch und bauen außerhalb Ihrer Sprechzeiten ein.</p>
-        <p class="buehne-tel">Lieber telefonieren? <a href="tel:+4915565013555">0155 6501 3555</a></p>
+        <ul class="belege"><li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5 10-11"/></svg>Antwort in 24 Stunden</li>
+<li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5 10-11"/></svg>Planung, Bau und Störungsdienst</li>
+<li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5 10-11"/></svg>Auf Wunsch mit Fernüberwachung</li></ul>
       </div>
       <div class="formkarte" id="anfrage">
   <p class="form-titel" role="heading" aria-level="2">Anfrage: Arztpraxen</p>
@@ -458,7 +459,13 @@
     </fieldset>
 
     <fieldset class="schritt" hidden>
-      <legend>Wo ist der Einsatzort?</legend>
+      <legend>Wann soll es losgehen?</legend>
+      <div class="wahl wahl-zeit">
+        <label><input type="radio" name="zeitraum" value="So schnell wie möglich" required>So schnell wie möglich</label>
+        <label><input type="radio" name="zeitraum" value="In den nächsten 3 Monaten">In den nächsten 3 Monaten</label>
+        <label><input type="radio" name="zeitraum" value="Später, erst mal informieren">Später, erst mal informieren</label>
+      </div>
+      <p class="schritt-titel">Wo ist der Einsatzort?</p>
       <div class="feld" data-nur-gewerbe><label for="anfrage-firma">Name der Firma</label><input id="anfrage-firma" name="firma" autocomplete="organization" required></div>
       <div class="feld"><label for="anfrage-strasse">Straße und Hausnummer</label><input id="anfrage-strasse" name="strasse" required autocomplete="street-address"></div>
       <div class="zeile-plz">
@@ -512,6 +519,11 @@
 <li class="karte punkt-karte"><span class="haken"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5 10-11"/></svg></span><div><h3>Leise</h3><p>Geräte, die im Behandlungsraum nicht stören.</p></div></li>
 <li class="karte punkt-karte"><span class="haken"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5 10-11"/></svg></span><div><h3>Ohne Praxisausfall</h3><p>Einbau am Abend oder in den Praxisferien, ganz nach Absprache.</p></div></li>
       </ul>
+      <div class="cta-zeile einblenden">
+  <a class="knopf knopf-gross" href="#anfrage">Kostenlos anfragen <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+  <a class="cta-neben" href="tel:+4915565013555"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 1.1 4.2 2 2 0 0 1 3.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.9.7 2.8a2 2 0 0 1-.5 2.1L7.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>0155 6501 3555</a>
+  <a class="cta-neben" href="https://wa.me/4915565013555?text=Hallo%20OZ-Team%2C%20ich%20habe%20eine%20Anfrage%3A%20" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1 1 8 19.4z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.6-2-1-1 .9c-1.2-.5-2.2-1.5-2.8-2.8l.9-1-1-2z"/></svg>WhatsApp</a>
+</div>
     </div>
   </section>
 
@@ -578,25 +590,6 @@
     </div>
   </section>
 
-  <section class="abschnitt wartungsvertrag" aria-labelledby="vertrag-titel">
-  <div class="huelle">
-    <div class="vertrag einblenden">
-      <div class="vertrag-text">
-        <span class="kicker">Wartungsvertrag</span>
-        <h2 id="vertrag-titel">Wartungsvertrag: Ihre Anlage bleibt in Form.</h2>
-        <p>Bei jeder Neuinstallation legen wir Ihnen einen Wartungsvertrag bei. Nehmen Sie ihn einfach mit dem Auftrag an. Dann planen wir einmal im Jahr automatisch Ihre Wartung ein und melden uns mit einem Termin.</p>
-        <p class="vertrag-klein">Der Wartungsvertrag ist ein Angebot, kein Muss.</p>
-      </div>
-      <ul class="vertrag-gruende">
-        <li><span class="symbol"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l7.5 3v6c0 4.5-3.2 8.2-7.5 9.4-4.3-1.2-7.5-4.9-7.5-9.4v-6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span><div><h3>Keine Bakterien, kein Schimmel</h3><p>Filter, Wärmetauscher und Ablauf werden gründlich gereinigt. So bleibt die Luft sauber.</p></div></li>
-<li><span class="symbol"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2.5L4.5 13.5h7L10.5 21.5l9-11h-7z"/></svg></span><div><h3>Weniger Stromverbrauch</h3><p>Eine saubere, gut eingestellte Anlage braucht spürbar weniger Strom.</p></div></li>
-<li><span class="symbol"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l3.5 2"/></svg></span><div><h3>Längere Lebensdauer</h3><p>Kleine Mängel fallen früh auf, bevor daraus ein teurer Schaden wird.</p></div></li>
-<li><span class="symbol"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12l3.5 5L12 21 2.5 8.5z"/><path d="M2.5 8.5h19M9 3.5l-1.5 5L12 21l4.5-12.5L15 3.5"/></svg></span><div><h3>Garantie sichern</h3><p>Viele Hersteller verlangen eine regelmäßige Wartung durch einen Fachbetrieb, damit die Garantie gilt.</p></div></li>
-      </ul>
-    </div>
-  </div>
-</section>
-
   <section class="abschnitt abschnitt-frost" aria-labelledby="fragen-b">
     <div class="huelle schmal">
       <div class="abschnitt-kopf mitte einblenden"><span class="kicker">Häufige Fragen</span><h2 id="fragen-b">Fragen aus der Praxis</h2></div>
@@ -610,53 +603,6 @@
       <p>In gemieteten Praxisräumen ja. Wir liefern alle Angaben, die Ihr Vermieter braucht.</p>
     </details>
 </div></div>
-    </div>
-  </section>
-
-  <section class="abschnitt" aria-labelledby="weitere-b">
-    <div class="huelle">
-      <div class="abschnitt-kopf einblenden"><span class="kicker">Weitere Branchen</span><h2 id="weitere-b">Auch für diese Branchen da</h2></div>
-      <ul class="orte einblenden" style="margin-bottom:2.5rem"><li><a href="/lebensmittelhandel">Lebensmittelhandel</a></li>
-<li><a href="/krankenhaeuser">Kliniken und Pflegeheime</a></li>
-<li><a href="/rechenzentren">Rechenzentren und Serverräume</a></li>
-<li><a href="/logistik">Logistik und Lager</a></li>
-<li><a href="/zahnarztpraxen">Zahnarztpraxen</a></li>
-<li><a href="/autohaeuser">Autohäuser und Werkstätten</a></li>
-<li><a href="/gastronomie-hotels">Gastronomie und Hotels</a></li>
-<li><a href="/baeckereien-metzgereien">Bäckereien und Metzgereien</a></li>
-<li><a href="/apotheken">Apotheken</a></li>
-<li><a href="/industrie">Industrie und Produktion</a></li></ul>
-      <h3 class="einblenden">Im ganzen Ruhrgebiet</h3>
-      <ul class="orte einblenden"><li><a href="/klimaanlage-castrop-rauxel">Castrop-Rauxel</a></li>
-<li><a href="/klimaanlage-waltrop">Waltrop</a></li>
-<li><a href="/klimaanlage-herne">Herne</a></li>
-<li><a href="/klimaanlage-bochum">Bochum</a></li>
-<li><a href="/klimaanlage-recklinghausen">Recklinghausen</a></li>
-<li><a href="/klimaanlage-oer-erkenschwick">Oer-Erkenschwick</a></li>
-<li><a href="/klimaanlage-datteln">Datteln</a></li>
-<li><a href="/klimaanlage-dortmund">Dortmund</a></li>
-<li><a href="/klimaanlage-herten">Herten</a></li>
-<li><a href="/klimaanlage-witten">Witten</a></li>
-<li><a href="/klimaanlage-gelsenkirchen">Gelsenkirchen</a></li>
-<li><a href="/klimaanlage-luenen">Lünen</a></li>
-<li><a href="/klimaanlage-hattingen">Hattingen</a></li>
-<li><a href="/klimaanlage-marl">Marl</a></li>
-<li><a href="/klimaanlage-selm">Selm</a></li>
-<li><a href="/klimaanlage-schwerte">Schwerte</a></li>
-<li><a href="/klimaanlage-gladbeck">Gladbeck</a></li>
-<li><a href="/klimaanlage-essen">Essen</a></li>
-<li><a href="/klimaanlage-bergkamen">Bergkamen</a></li>
-<li><a href="/klimaanlage-haltern-am-see">Haltern am See</a></li>
-<li><a href="/klimaanlage-hagen">Hagen</a></li>
-<li><a href="/klimaanlage-kamen">Kamen</a></li>
-<li><a href="/klimaanlage-unna">Unna</a></li>
-<li><a href="/klimaanlage-werne">Werne</a></li>
-<li><a href="/klimaanlage-bottrop">Bottrop</a></li>
-<li><a href="/klimaanlage-dorsten">Dorsten</a></li>
-<li><a href="/klimaanlage-oberhausen">Oberhausen</a></li>
-<li><a href="/klimaanlage-muelheim-an-der-ruhr">Mülheim an der Ruhr</a></li>
-<li><a href="/klimaanlage-wuppertal">Wuppertal</a></li>
-<li><a href="/klimaanlage-hamm">Hamm</a></li></ul>
     </div>
   </section>
 

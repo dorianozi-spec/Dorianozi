@@ -49,6 +49,9 @@ export function leadPruefen(roh: Record<string, unknown>): GepruefteAnfrage | { 
   const kundenartRoh = feld(roh.kundenart ?? roh.kundentyp, 20)?.toLowerCase();
   const kundenart = kundenartRoh?.startsWith("gewerb") ? "Gewerbe" : kundenartRoh?.startsWith("privat") ? "Privat" : undefined;
   if (kundenart && !nachricht?.includes("Kundenart:")) nachricht = [nachricht, `Kundenart: ${kundenart}`].filter(Boolean).join("\n\n");
+  // Zeitraum ("Wann soll es losgehen?"): hilft, heiße Anfragen zuerst zu beantworten
+  const zeitraum = feld(roh.zeitraum, 60);
+  if (zeitraum && !nachricht?.includes("Zeitraum:")) nachricht = [nachricht, `Zeitraum: ${zeitraum}`].filter(Boolean).join("\n\n");
 
   if (kundenart === "Gewerbe" && !firma) return { fehler: "Bitte den Namen Ihrer Firma angeben." };
   if (!vorname || !nachname) return { fehler: "Bitte Ihren vollständigen Namen angeben (Vor- und Nachname)." };

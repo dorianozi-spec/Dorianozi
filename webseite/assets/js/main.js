@@ -154,6 +154,7 @@
     new FormData(form).forEach(function (v, k) { if (typeof v === "string" && v.trim()) obj[k] = v.trim(); });
     // Kundenart zusätzlich in die Nachricht übernehmen, damit im CRM alles beisammen steht
     if (obj.kundenart) obj.nachricht = [obj.nachricht, "Kundenart: " + obj.kundenart].filter(Boolean).join("\n\n");
+    if (obj.zeitraum) obj.nachricht = [obj.nachricht, "Zeitraum: " + obj.zeitraum].filter(Boolean).join("\n\n");
     if (obj.datenschutz) obj.datenschutz = true;
     return JSON.stringify(obj);
   }

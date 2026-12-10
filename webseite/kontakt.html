@@ -297,7 +297,13 @@
     </fieldset>
 
     <fieldset class="schritt" hidden>
-      <legend>Wo ist der Einsatzort?</legend>
+      <legend>Wann soll es losgehen?</legend>
+      <div class="wahl wahl-zeit">
+        <label><input type="radio" name="zeitraum" value="So schnell wie möglich" required>So schnell wie möglich</label>
+        <label><input type="radio" name="zeitraum" value="In den nächsten 3 Monaten">In den nächsten 3 Monaten</label>
+        <label><input type="radio" name="zeitraum" value="Später, erst mal informieren">Später, erst mal informieren</label>
+      </div>
+      <p class="schritt-titel">Wo ist der Einsatzort?</p>
       <div class="feld" data-nur-gewerbe hidden><label for="anfrage-firma">Name der Firma</label><input id="anfrage-firma" name="firma" autocomplete="organization"></div>
       <div class="feld"><label for="anfrage-strasse">Straße und Hausnummer</label><input id="anfrage-strasse" name="strasse" required autocomplete="street-address"></div>
       <div class="zeile-plz">

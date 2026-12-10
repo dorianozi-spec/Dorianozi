@@ -977,6 +977,49 @@ h3 { font-stretch: 90%; }
   .bewegung .held h1 .zeile > span, .held-bild img { transform: none !important; opacity: 1 !important; transition: none !important; }
 }
 
+
+/* ---------- Lead-Bausteine (10.12.2026) ---------- */
+.belege { list-style: none; padding: 0; margin: 1.6rem 0 0; display: grid; gap: 0.7rem; }
+.belege li { display: flex; align-items: center; gap: 0.7rem; font-weight: 650; font-size: 1.08rem; color: #fff; }
+.belege svg { flex: none; width: 26px; height: 26px; padding: 4px; border-radius: 50%; background: #00aef0; color: #04121d; }
+.cta-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.8rem; margin-top: clamp(2rem, 4vw, 3rem); }
+.cta-neben { display: inline-flex; align-items: center; gap: 0.55rem; color: #fff; font-weight: 650; text-decoration: none; }
+.cta-neben svg { color: #00aef0; }
+.cta-neben:hover { color: #00aef0; }
+.wahl-zeit { grid-template-columns: 1fr !important; gap: 0.45rem; margin-bottom: 1.2rem; }
+.wahl-zeit label { padding: 0.7rem 0.9rem; }
+.schritt-titel { font-family: var(--titel); font-weight: 800; font-stretch: 88%; font-size: 1.15rem; margin: 0.4rem 0 0.8rem; color: var(--text); }
+.marken-zeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.8rem 2.6rem; padding: 1.6rem 0; border-block: 1px solid rgba(255, 255, 255, 0.07); color: #7d8e9e; font-family: var(--titel); font-weight: 750; font-stretch: 85%; font-size: clamp(1.1rem, 2vw, 1.45rem); letter-spacing: 0.01em; }
+.marken-zeile small { font-family: var(--schrift); font-weight: 600; font-size: 0.85rem; letter-spacing: 0.16em; text-transform: uppercase; color: #00aef0; }
+.held-form { position: relative; overflow: hidden; isolation: isolate; background: var(--nacht); }
+.held-form .held-bild { position: absolute; inset: 0; z-index: -2; width: auto; transform: none; top: 0; right: 0; }
+.held-form .held-bild picture { position: absolute !important; inset: 0 !important; }
+.held-form .held-bild .bild { height: 100% !important; aspect-ratio: auto !important; object-position: 30% 60%; opacity: 0.38; -webkit-mask-image: none; mask-image: none; }
+.held-form::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, var(--nacht) 0%, rgba(10, 15, 20, 0.85) 45%, rgba(10, 15, 20, 0.55) 100%), linear-gradient(0deg, var(--nacht) 0%, transparent 30%); }
+.held-form::after { content: ""; position: absolute; left: 0; bottom: 0; width: min(720px, 80%); height: 56px; z-index: -1; background: url("/assets/img/pixel.svg?v=1") left bottom / auto 100% no-repeat; }
+.held-form .huelle { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: clamp(2rem, 5vw, 4.5rem); align-items: center; padding-top: clamp(3rem, 7vw, 5.5rem); padding-bottom: clamp(4.5rem, 8vw, 7rem); }
+.held-form h1 { font-size: clamp(3rem, 6.4vw, 6rem); font-stretch: 80%; line-height: 0.92; letter-spacing: -0.035em; margin: 0 0 1.2rem; }
+.held-form h1 span { color: #00aef0; }
+.held-form .lead { color: var(--auf-nacht); font-size: clamp(1.1rem, 1.6vw, 1.3rem); max-width: 30rem; margin: 0; }
+.vorteile3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(1rem, 2vw, 1.5rem); }
+.vorteile3 li { list-style: none; padding: 1.8rem; border-radius: var(--radius); background: var(--karte); border: 1px solid rgba(255, 255, 255, 0.07); }
+.vorteile3 { padding: 0; margin: 0; }
+.vorteile3 strong { display: block; font-family: var(--titel); font-weight: 800; font-stretch: 82%; font-size: clamp(2.2rem, 4vw, 3.2rem); line-height: 1; color: #00aef0; margin-bottom: 0.6rem; }
+.vorteile3 li > span { color: #fff; font-weight: 650; font-size: 1.1rem; }
+@media (max-width: 960px) {
+  .held-form .huelle { grid-template-columns: 1fr; }
+  .vorteile3 { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  .held-form .huelle { padding-top: 2rem; gap: 1.6rem; }
+  .held-form h1 { font-size: clamp(2.6rem, 13vw, 3.8rem); }
+  .held-form .held-bild .bild { opacity: 0.3; object-position: 60% 30%; }
+  .cta-zeile .knopf { width: 100%; }
+  .belege { margin-top: 1.2rem; }
+  .belege li { font-size: 1rem; }
+  .marken-zeile { gap: 0.5rem 1.4rem; }
+}
+
 /* Druck: nur der Inhalt */
 @media print {
   .kopf, .startleiste, .handyleiste, .fuss, .formkarte, .aufruf { display: none !important; }
