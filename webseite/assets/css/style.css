@@ -1038,3 +1038,19 @@ h3 { font-stretch: 90%; }
   .held-form .held-bild { inset: 0 0 auto 0; width: 100%; height: auto; aspect-ratio: 3 / 2; -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent 100%); mask-image: linear-gradient(180deg, #000 55%, transparent 100%); }
   .held-form .held-bild .bild { object-position: 50% 50%; opacity: 0.55; }
 }
+
+/* Hinweisfenster Start 01.04.2027 */
+.hinweis { width: min(560px, calc(100% - 2rem)); max-height: calc(100% - 2rem); padding: 0; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 26px; background: #10171e url("/assets/img/pixel.svg?v=1") left bottom / auto 40px no-repeat; color: #fff; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); }
+.hinweis::backdrop { background: rgba(5, 8, 11, 0.72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.hinweis[open] { animation: hinweis-rein 0.5s var(--weich, ease) both; }
+@keyframes hinweis-rein { from { opacity: 0; transform: translateY(18px) scale(0.98); } }
+.hinweis-innen { padding: clamp(1.8rem, 5vw, 2.8rem) clamp(1.5rem, 5vw, 2.8rem) clamp(3.6rem, 8vw, 4.4rem); }
+.hinweis-logo { width: 190px; margin-bottom: 1.6rem; }
+.hinweis .hinweis-marke { margin: 0 0 0.8rem; color: #00aef0; font-family: var(--titel); font-weight: 700; font-size: 0.8rem; letter-spacing: 0.24em; text-transform: uppercase; }
+.hinweis h2 { margin: 0 0 1rem; color: #fff; font-size: clamp(2rem, 6vw, 2.9rem); font-stretch: 80%; line-height: 0.98; letter-spacing: -0.02em; }
+.hinweis h2 span { color: #00aef0; white-space: nowrap; }
+.hinweis p { color: #b9c6d3; margin: 0 0 1.2rem; }
+.hinweis-tage strong { color: #00aef0; font-family: var(--titel); font-size: 1.8rem; }
+.hinweis form { margin: 0.4rem 0 0; }
+.hinweis .knopf { width: 100%; justify-content: center; }
+@media (prefers-reduced-motion: reduce) { .hinweis[open] { animation: none; } }

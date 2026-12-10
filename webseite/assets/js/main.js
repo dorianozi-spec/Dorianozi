@@ -214,3 +214,19 @@
     });
   });
 })();
+
+// Hinweisfenster "Wir sind ab dem 01.04.2027 für Sie erreichbar": einmal pro Besuch, nur vor dem Start.
+(function () {
+  var d = document.getElementById("hinweis-start");
+  if (!d || typeof d.showModal !== "function") return;
+  var start = new Date(d.getAttribute("data-start") + "T00:00:00");
+  var heute = new Date(); heute.setHours(0, 0, 0, 0);
+  var tage = Math.round((start - heute) / 86400000);
+  if (tage <= 0) return;
+  try { if (sessionStorage.getItem("oz-hinweis")) return; } catch (e) {}
+  var t = d.querySelector(".hinweis-tage");
+  if (t) { t.querySelector("strong").textContent = tage; t.querySelector("span").textContent = tage === 1 ? "Tag bis zum Start" : "Tage bis zum Start"; t.hidden = false; }
+  d.addEventListener("close", function () { try { sessionStorage.setItem("oz-hinweis", "1"); } catch (e) {} });
+  d.addEventListener("click", function (e) { if (e.target === d) d.close(); });
+  setTimeout(function () { d.showModal(); }, 350);
+})();
