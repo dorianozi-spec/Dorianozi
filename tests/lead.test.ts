@@ -54,4 +54,12 @@ describe("Anfrage prüfen", () => {
     expect(r.nachricht?.match(/Kundenart:/g)?.length).toBe(1);
     expect(ANLIEGEN).toContain(r.lead.anliegen);
   });
+  it("übernimmt den Zeitraum in die Nachricht, nur einmal", () => {
+    const r = leadPruefen({ ...gut, zeitraum: "So schnell wie möglich" });
+    if ("fehler" in r) throw new Error(r.fehler);
+    expect(r.nachricht).toContain("Zeitraum: So schnell wie möglich");
+    const r2 = leadPruefen({ ...gut, zeitraum: "So schnell wie möglich", nachricht: "Zeitraum: So schnell wie möglich" });
+    if ("fehler" in r2) throw new Error(r2.fehler);
+    expect(r2.nachricht?.match(/Zeitraum:/g)?.length).toBe(1);
+  });
 });
