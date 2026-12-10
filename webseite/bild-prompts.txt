@@ -7,7 +7,7 @@ Alle Texte haben denselben Stil, damit die Bilder zusammenpassen.
 Für: Über uns: Porträt des Chefs (Seitenverhältnis 4:5)
 Kein KI-Bild: Hier gehört ein echtes Foto hin. Ein erfundenes Gesicht würde Kunden täuschen. Ein gutes Handyfoto bei Tageslicht reicht.
 
-Für: Leistungsseite Klimaanlagen (Seitenverhältnis 4:3)
+Für: Leistungsseite Klimaanlagen (Seitenverhältnis 16:9)
 A modern white wall-mounted split air conditioner installed high on the wall of a bright, calm bedroom, neatly concealed piping, soft morning light. Documentary-style professional photograph, natural daylight, realistic, clean and tidy, cool color palette of white, light grey and ice blue with deep navy accents, subtle shallow depth of field, no text, no logos, no brand names, German residential or commercial setting in the Ruhr area. Aspect ratio 4:3.
 
 Für: Luft-Luft-Wärmepumpe und Privat-Seite (Seitenverhältnis 4:3)
@@ -19,7 +19,7 @@ A modern transcritical CO2 refrigeration rack with several compressors, stainles
 Für: Kühlzellen (Seitenverhältnis 4:3)
 A white insulated walk-in cold room with the door slightly open in a professional commercial kitchen, cool light inside, stainless steel shelves with neatly stored crates, evaporator unit visible on the ceiling. Documentary-style professional photograph, natural daylight, realistic, clean and tidy, cool color palette of white, light grey and ice blue with deep navy accents, subtle shallow depth of field, no text, no logos, no brand names, German residential or commercial setting in the Ruhr area. Aspect ratio 4:3.
 
-Für: Klimatisierung für Unternehmen (Seitenverhältnis 4:3)
+Für: Klimatisierung für Unternehmen (Seitenverhältnis 16:9)
 A bright, modern open-plan office with white ceiling cassette air conditioning units neatly integrated into the ceiling, a slim wall-mounted building control touch panel in the foreground, calm and premium atmosphere, no people. Documentary-style professional photograph, natural daylight, realistic, clean and tidy, cool color palette of white, light grey and ice blue with deep navy accents, subtle shallow depth of field, no text, no logos, no brand names, German residential or commercial setting in the Ruhr area. Aspect ratio 4:3.
 
 Für: Sonderanlagen (Seitenverhältnis 4:3)
@@ -33,6 +33,9 @@ An opened air conditioning outdoor unit during troubleshooting, front cover remo
 
 Für: Startseite: Unser Anspruch (Seitenverhältnis 4:3)
 Detail shot of perfectly installed, neatly bent copper refrigerant pipes with black insulation and clean flare connections entering a white air conditioning unit, precise craftsmanship, shallow depth of field. Documentary-style professional photograph, natural daylight, realistic, clean and tidy, cool color palette of white, light grey and ice blue with deep navy accents, subtle shallow depth of field, no text, no logos, no brand names, German residential or commercial setting in the Ruhr area. Aspect ratio 4:3.
+
+Für: Startseite: Kopfbild (Seitenverhältnis 3:2)
+Kein KI-Bild: Hier gehört ein echtes Foto hin. Ein erfundenes Gesicht würde Kunden täuschen. Ein gutes Handyfoto bei Tageslicht reicht.
 
 Für: Über uns: Firmenwagen (Seitenverhältnis 16:9)
 A clean white service van parked in front of a typical Ruhr area brick house on a quiet residential street, plain van without any lettering or logo, open side door showing an organized tool shelving system. Documentary-style professional photograph, natural daylight, realistic, clean and tidy, cool color palette of white, light grey and ice blue with deep navy accents, subtle shallow depth of field, no text, no logos, no brand names, German residential or commercial setting in the Ruhr area. Aspect ratio 16:9.

@@ -10,36 +10,42 @@ img { display: block; max-width: 100%; height: auto; }
 a { color: var(--eis); text-underline-offset: 3px; }
 a:focus-visible { outline: 3px solid var(--polar); outline-offset: 3px; border-radius: 4px; }
 
-/* Startbild: Ruhrgebiet am Abend, füllt den ganzen Bildschirm */
-.bald { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; color: #fff;
-  background:
-    url("img/buehne-ruhrgebiet.svg?v=2") center bottom / max(1600px, 100%) auto no-repeat,
-    radial-gradient(ellipse 70% 45% at 60% 100%, rgba(25, 211, 255, 0.2), transparent 70%),
-    linear-gradient(180deg, var(--nacht-tief) 0%, var(--nacht) 50%, #135689 100%);
-  border-bottom: 3px solid var(--polar); }
-.huelle { width: 100%; max-width: 1080px; margin: 0 auto; padding: 0 clamp(1.25rem, 4vw, 2.5rem); }
+/* Startbild im Stil der Webseite: Anthrazit, OZ-Blau, Firmenwagen, Pixelband */
+.bald { position: relative; isolation: isolate; overflow: hidden; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; color: #fff; background: #0a0f14; }
+.wagen { position: absolute; top: 0; right: 0; bottom: 0; width: min(100%, 1100px); z-index: -2;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 35%); mask-image: linear-gradient(90deg, transparent 0%, #000 35%); }
+.wagen img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 55%; opacity: 0.55; }
+.bald::before { content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(90deg, #0a0f14 0%, rgba(10, 15, 20, 0.8) 45%, rgba(10, 15, 20, 0.35) 100%), linear-gradient(0deg, #0a0f14 0%, transparent 35%); }
+.bald::after { content: ""; position: absolute; left: 0; bottom: 0; width: min(720px, 85%); height: 56px; z-index: -1; background: url("img/pixel.svg") left bottom / auto 100% no-repeat; }
+.huelle { width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 clamp(1.25rem, 4vw, 2.5rem); }
 .kopf { padding-top: clamp(1.25rem, 3vw, 2rem); }
 .kopf img { width: 230px; }
-.mitte { flex: 1; display: flex; align-items: center; padding-top: clamp(2.5rem, 8vh, 5rem); padding-bottom: clamp(12rem, 22vw, 17rem); }
-.marke { display: inline-block; margin: 0 0 1.25rem; padding: 0.35rem 0.9rem; border: 1px solid rgba(25, 211, 255, 0.45); border-radius: 999px;
-  color: var(--polar); font-family: var(--titel); font-weight: 700; font-size: 0.85rem; letter-spacing: 0.12em; text-transform: uppercase; }
-h1 { margin: 0 0 1.25rem; font-family: var(--titel); font-weight: 800; font-stretch: 88%; line-height: 1.04; letter-spacing: -0.01em;
-  font-size: clamp(2.6rem, 7.5vw, 5.25rem); max-width: 14ch; text-wrap: balance; }
-h1 span { color: var(--polar); }
-.lead { margin: 0; max-width: 34rem; color: var(--auf-nacht); font-size: clamp(1.15rem, 2vw, 1.35rem); }
+.mitte { flex: 1; display: flex; align-items: center; padding-top: clamp(2.5rem, 8vh, 5rem); padding-bottom: clamp(6rem, 14vh, 9rem); }
+.marke { margin: 0 0 1.25rem; color: #00aef0; font-family: var(--titel); font-weight: 700; font-size: 0.85rem; letter-spacing: 0.24em; text-transform: uppercase; }
+h1 { margin: 0 0 1.25rem; font-family: var(--titel); font-weight: 800; font-stretch: 80%; line-height: 0.95; letter-spacing: -0.03em;
+  font-size: clamp(3rem, 7.5vw, 6.2rem); max-width: 12ch; text-wrap: balance; }
+h1 span { color: #00aef0; white-space: nowrap; }
+.lead { margin: 0; max-width: 32rem; color: #b9c6d3; font-size: clamp(1.15rem, 2vw, 1.35rem); }
 .tage { display: inline-flex; align-items: baseline; gap: 0.6rem; margin-top: 2rem; padding: 0.9rem 1.3rem; border-radius: 14px;
-  background: rgba(7, 29, 49, 0.55); border: 1px solid rgba(255, 255, 255, 0.12); }
-.tage strong { font-family: var(--titel); font-weight: 800; font-size: 2.2rem; line-height: 1; color: #fff; }
-.tage span { color: var(--auf-nacht); }
+  background: rgba(26, 35, 45, 0.8); border: 1px solid rgba(255, 255, 255, 0.12); }
+.tage strong { font-family: var(--titel); font-weight: 800; font-size: 2.2rem; line-height: 1; color: #00aef0; }
+.tage span { color: #b9c6d3; }
 
 /* Fuß */
-.fuss { padding: 1.5rem 0 2rem; font-size: 0.95rem; color: #4a6178; }
+.fuss { padding: 1.5rem 0 2rem; font-size: 0.95rem; color: #8b9aa8; background: #0a0f14; border-top: 1px solid rgba(255, 255, 255, 0.08); }
 .fuss .huelle { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem 2rem; }
 .fuss nav { display: flex; gap: 1.5rem; }
-.fuss a { color: var(--nacht); }
+.fuss a { color: #fff; }
+
+@media (max-width: 760px) {
+  .wagen { left: 0; bottom: auto; width: 100%; aspect-ratio: 3 / 2; -webkit-mask-image: linear-gradient(180deg, #000 50%, transparent 100%); mask-image: linear-gradient(180deg, #000 50%, transparent 100%); }
+  .wagen img { opacity: 0.8; }
+  .mitte { align-items: flex-start; padding-top: 52vw; }
+}
 
 /* Impressum und Datenschutz */
-.text-kopf { background: var(--nacht); border-bottom: 3px solid var(--polar); padding: 1.25rem 0; }
+.text-kopf { background: #0a0f14; border-bottom: 3px solid #00aef0; padding: 1.25rem 0; }
 .text-kopf img { width: 200px; }
 .text { padding-top: clamp(2rem, 5vw, 3.5rem); padding-bottom: 3rem; max-width: 760px; }
 .text h1 { color: var(--nacht); font-size: clamp(2.1rem, 5vw, 3rem); max-width: none; }
