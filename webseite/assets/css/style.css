@@ -1108,3 +1108,41 @@ h3 { font-stretch: 90%; }
   .reise-an .reise-punkte { right: 0.6rem; }
   .szene-1 .szene-hg img { object-position: 62% 50%; }
 }
+
+/* ===== Kacheln (Startseite, 12.12.2026): Raster aus Bild-, Schrift- und Zahlkacheln ===== */
+.kacheln { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: clamp(220px, 21vw, 300px); gap: clamp(0.8rem, 1.4vw, 1.2rem); }
+.kachel { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; padding: clamp(1.3rem, 2.2vw, 2rem); border-radius: 24px; background: var(--karte); border: 1px solid rgba(255, 255, 255, 0.07); color: #fff; text-decoration: none; transition: border-color 0.4s var(--weich), transform 0.5s var(--weich); }
+.kachel:hover { border-color: rgba(0, 174, 240, 0.5); transform: translateY(-4px); }
+.k-gross { grid-column: span 2; grid-row: span 2; }
+.k-breit { grid-column: span 2; }
+.kachel picture { position: absolute; inset: 0; z-index: -2; }
+.kachel picture img, .kachel .bild { width: 100%; height: 100% !important; aspect-ratio: auto !important; object-fit: cover; border-radius: 0; transition: transform 1.4s var(--weich); }
+.kachel:hover picture img { transform: scale(1.06); }
+.kachel:has(picture)::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(10, 15, 20, 0) 20%, rgba(10, 15, 20, 0.75) 60%, rgba(10, 15, 20, 0.95) 100%); }
+.kachel small { display: block; font-family: var(--titel); font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; font-size: 0.74rem; color: #00aef0; margin-bottom: 0.55rem; }
+.kachel h3 { color: #fff; font-size: clamp(1.35rem, 2vw, 1.9rem); font-stretch: 85%; line-height: 1.02; margin: 0; max-width: 16ch; }
+.k-gross h3 { font-size: clamp(2rem, 3.4vw, 3.2rem); }
+.kachel h3 span { color: #00aef0; }
+.kachel p { margin: 0.7rem 0 0; color: #b9c6d3; font-size: 1rem; display: block !important; }
+.k-text { padding-right: 3.6rem; }
+.k-pfeil { position: absolute; right: clamp(1.1rem, 2vw, 1.7rem); bottom: clamp(1.1rem, 2vw, 1.7rem); display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.25); color: #fff; transition: all 0.4s var(--weich); }
+.kachel:hover .k-pfeil { background: #00aef0; border-color: #00aef0; color: #04121d; transform: rotate(-45deg); }
+.k-schrift > svg { position: absolute; top: clamp(1.3rem, 2.2vw, 2rem); left: clamp(1.3rem, 2.2vw, 2rem); color: #00aef0; }
+.k-zahl strong, .k-blau strong { position: absolute; top: clamp(1rem, 1.8vw, 1.6rem); left: clamp(1.3rem, 2.2vw, 2rem); font-family: var(--titel); font-weight: 800; font-stretch: 80%; font-size: clamp(3.2rem, 5.6vw, 5.4rem); line-height: 1; letter-spacing: -0.04em; color: #00aef0; }
+.k-blau { background: #00aef0; border-color: #00aef0; }
+.k-blau strong, .k-blau h3 { color: #04121d; }
+.k-blau small { color: rgba(4, 18, 29, 0.7); }
+.k-blau .k-pfeil { border-color: rgba(4, 18, 29, 0.35); color: #04121d; }
+.k-blau:hover .k-pfeil { background: #04121d; color: #00aef0; border-color: #04121d; }
+@media (max-width: 900px) {
+  .kacheln { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 210px; }
+  .k-gross { grid-row: span 2; grid-column: span 2; }
+}
+@media (max-width: 560px) {
+  .kacheln { grid-auto-rows: 180px; }
+  .k-gross { grid-row: span 2; }
+  .k-schrift h3, .k-zahl h3 { font-size: 1.15rem; }
+  .k-schrift .k-text, .k-zahl .k-text { padding-right: 0; }
+  .k-schrift .k-pfeil, .k-zahl .k-pfeil { display: none; }
+  .k-zahl strong { font-size: 2.8rem; }
+}
