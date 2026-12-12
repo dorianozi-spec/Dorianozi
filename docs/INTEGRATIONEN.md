@@ -134,11 +134,14 @@ Anfragen aus dem Kontaktformular landen im **Posteingang → 🌐 Leads**. Dort 
 - **Einfachster Weg:** Auf der Webseite einen Knopf „Anfrage stellen“ auf
   `https://crm.oz-kaelte.de/anfrage` verlinken – fertiges Formular im OZ-Design, mit Spamschutz.
   Mit `?anliegen=Wärmepumpe` ist das Anliegen schon vorausgewählt.
-- **Vorhandenes Formular der Webseite** (z. B. IONOS-Baukasten, WordPress): Ziel-Adresse
-  `https://crm.oz-kaelte.de/api/lead`, Methode POST. Verstandene Feldnamen: `vorname`, `nachname`
-  (oder `name`), `firma`, `email`, `telefon`, `strasse`, `plz`, `ort`, `anliegen`, `nachricht`.
-  Optional `_weiter` = Danke-Seite auf Ihrer Webseite. In `LEAD_WEBSEITEN` stehen die Webseiten,
-  die per JavaScript senden dürfen.
+- **Formular der eigenen Webseite** (Ordner `webseite/`): sendet an die eigene Adresse
+  `https://oz-kaelte.de/api/anfrage` (JSON per fetch oder normales Formular), Bewerbungen an
+  `https://oz-kaelte.de/api/bewerbung`. Caddy leitet im Server-Netz an das CRM weiter und hängt den
+  Dienst-Schlüssel `LEAD_DIENST_TOKEN` an. Direkt über `crm.oz-kaelte.de/api/lead` ist nichts erreichbar.
+  Verstandene Feldnamen: `vorname`, `nachname` (oder `name`), `firma`, `email`, `telefon`, `strasse`,
+  `plz`, `ort`, `kundenart`, `anliegen`, `nachricht`, `idempotenz` (Zufalls-ID gegen Doppelklick),
+  `_t`, `_seite`, `_weiter`. Fremde Webseiten (IONOS-Baukasten o. Ä.) können nicht mehr direkt senden.
+- **Not-Aus:** Unter Integrationen „Not-Aus: Annahme stoppen“ oder `WEBSEITEN_ANNAHME="aus"` in der `.env`.
 - Hinweis Datenschutz: Das Formular in die Datenschutzerklärung der Webseite aufnehmen
   (Zweck: Bearbeitung der Anfrage; Speicherort: eigener Server bei Hetzner in Deutschland).
 

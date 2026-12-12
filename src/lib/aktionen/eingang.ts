@@ -44,7 +44,7 @@ export async function leadAlsKunde(id: string) {
   const p = await db.posteingang.findUnique({ where: { id } });
   const l = leadLesen(p?.lead ?? null);
   if (!p || !l || p.kundeId) redirect(`/posteingang/${id}`);
-  const k = await kundeAusKontakt({ ...l, notiz: `Über Webseite (${l.anliegen ?? "Anfrage"}) am ${p.empfangenAm.toLocaleDateString("de-DE")}` });
+  const k = await kundeAusKontakt({ ...l, notiz: `Über Webseite (${l.anliegen ?? "Anfrage"}) am ${p.empfangenAm.toLocaleDateString("de-DE")}` }, true);
   await db.posteingang.update({ where: { id }, data: { kundeId: k.id } });
   await protokoll(b.id, "angelegt (Webseiten-Lead)", "Kunde", k.id, `Kd-Nr. ${k.kundennummer}`);
   revalidatePath(`/posteingang/${id}`);

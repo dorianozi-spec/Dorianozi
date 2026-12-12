@@ -6,6 +6,7 @@ import type { Bewerbung, BewerbungStatus } from "@prisma/client";
 import { db } from "./db";
 import { decrypt, encrypt, encryptBytes } from "./crypto";
 import { begrenzer } from "./webseite";
+import { annahmeAktiv, ANNAHME_AUS_TEXT } from "./dienst";
 import { bewerbungPruefen, dateiTyp, dateiname, istSpam, MAX_LEBENSLAUF, type BewerbungDaten } from "./bewerbung-pruefen";
 
 export const STATUS_TEXT: Record<BewerbungStatus, string> = { NEU: "Neu", KONTAKTIERT: "Kontaktiert", GESPRAECH: "Gespräch", ZUSAGE: "Zusage", ABSAGE: "Absage" };
@@ -19,7 +20,8 @@ export const STATUS_STIL: Record<BewerbungStatus, string> = {
 
 const zuViele = begrenzer(5);
 
-export async function bewerbungAnnehmen(roh: Record<string, unknown>, datei: File | null, ip: string): Promise<{ ok: true } | { fehler: string; gesperrt?: true }> {
+export async function bewerbungAnnehmen(roh: Record<string, unknown>, datei: File | null, ip: string): Promise<{ ok: true } | { fehler: string; gesperrt?: true; aus?: true }> {
+  if (!(await annahmeAktiv())) return { fehler: ANNAHME_AUS_TEXT, aus: true };
   if (istSpam(roh)) return { ok: true }; // Bots bekommen "ok", es wird aber nichts gespeichert
   if (zuViele(ip)) return { fehler: "Zu viele Versuche. Bitte später erneut versuchen oder anrufen.", gesperrt: true };
   const p = bewerbungPruefen(roh);

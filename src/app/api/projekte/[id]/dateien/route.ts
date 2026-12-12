@@ -6,6 +6,7 @@ import { encrypt } from "@/lib/crypto";
 import { dateiSpeichern } from "@/lib/dateien";
 import { mailLesen } from "@/lib/mail-lesen";
 import { protokoll } from "@/lib/protokoll";
+import { dateiTyp, inhaltPasst } from "@/lib/datei-pruefen";
 
 const MAX = 25 * 1024 * 1024;
 const ENDUNGEN = ["eml", "msg", "pdf", "jpg", "jpeg", "png", "webp", "heic", "docx", "xlsx", "doc", "xls", "txt", "csv", "dwg", "zip"];
@@ -22,6 +23,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!ENDUNGEN.includes(endung)) return NextResponse.json({ fehler: `Dateityp .${endung} wird nicht unterstützt` }, { status: 415 });
   if (datei.size > MAX) return NextResponse.json({ fehler: "Datei größer als 25 MB" }, { status: 413 });
   const inhalt = Buffer.from(await datei.arrayBuffer());
+  // Inhalt muss zur Endung passen (z. B. keine HTML-Seite als .png)
+  const echterTyp = inhaltPasst(inhalt, endung);
+  if (!echterTyp) return NextResponse.json({ fehler: `Der Inhalt passt nicht zur Endung .${endung}` }, { status: 415 });
   const ordner = `projekte/${id}`;
   const pfad = await dateiSpeichern(inhalt, ordner, datei.name);
   const b = s.benutzer;
@@ -34,12 +38,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     for (const a of m.anhaenge.slice(0, 20)) {
       if (a.inhalt.length > MAX) continue;
       const ap = await dateiSpeichern(a.inhalt, ordner, a.name);
-      await db.projektEintrag.create({ data: { projektId: id, art: "DATEI", benutzerId: b.id, name: a.name, pfad: ap, typ: a.typ, groesse: a.inhalt.length, betreff: `Anhang aus: ${m.betreff ?? "E-Mail"}` } });
+      await db.projektEintrag.create({ data: { projektId: id, art: "DATEI", benutzerId: b.id, name: a.name, pfad: ap, typ: dateiTyp(a.inhalt)?.typ ?? (a.typ === "text/plain" ? "text/plain" : "application/octet-stream"), groesse: a.inhalt.length, betreff: `Anhang aus: ${m.betreff ?? "E-Mail"}` } });
     }
     await protokoll(b.id, "E-Mail angehängt", "Projekt", id, m.betreff ?? datei.name);
     return NextResponse.json({ ok: true, id: mail.id, anhaenge: m.anhaenge.length });
   }
-  const e = await db.projektEintrag.create({ data: { projektId: id, art: "DATEI", benutzerId: b.id, name: datei.name, pfad, typ: datei.type || "application/octet-stream", groesse: datei.size } });
+  const e = await db.projektEintrag.create({ data: { projektId: id, art: "DATEI", benutzerId: b.id, name: datei.name, pfad, typ: echterTyp, groesse: datei.size } });
   await protokoll(b.id, "Datei angehängt", "Projekt", id, datei.name);
   return NextResponse.json({ ok: true, id: e.id });
 }

@@ -23,10 +23,12 @@ describe("Anfrage prüfen", () => {
     expect("fehler" in leadPruefen({ ...gut, telefon: "", email: "erika@example.de" })).toBe(false);
     expect(fehler(leadPruefen({ ...gut, email: "kaputt" }))).toMatch(/E-Mail-Adresse/);
   });
-  it("verlangt die vollständige Anschrift", () => {
-    expect(fehler(leadPruefen({ ...gut, strasse: "" }))).toMatch(/Anschrift/);
-    expect(fehler(leadPruefen({ ...gut, ort: "" }))).toMatch(/Anschrift/);
+  it("verlangt PLZ und Ort, Straße ist freiwillig", () => {
+    expect("fehler" in leadPruefen({ ...gut, strasse: "" })).toBe(false);
+    expect(fehler(leadPruefen({ ...gut, ort: "" }))).toMatch(/Postleitzahl und Ort/);
+    expect(fehler(leadPruefen({ ...gut, plz: "" }))).toMatch(/Postleitzahl und Ort/);
     expect(fehler(leadPruefen({ ...gut, plz: "4457" }))).toMatch(/Postleitzahl/);
+    expect(fehler(leadPruefen({ ...gut, plz: "44575<script>" }))).toMatch(/Postleitzahl/);
   });
   it("verlangt bei Gewerbe den Firmennamen", () => {
     expect(fehler(leadPruefen({ ...gut, kundenart: "Gewerbe" }))).toMatch(/Firma/);
@@ -61,5 +63,48 @@ describe("Anfrage prüfen", () => {
     const r2 = leadPruefen({ ...gut, zeitraum: "So schnell wie möglich", nachricht: "Zeitraum: So schnell wie möglich" });
     if ("fehler" in r2) throw new Error(r2.fehler);
     expect(r2.nachricht?.match(/Zeitraum:/g)?.length).toBe(1);
+  });
+
+  it("weist Skript- und Formelzeichen in Namen ab", () => {
+    expect(fehler(leadPruefen({ ...gut, nachname: "<img src=x onerror=alert(1)>" }))).toMatch(/ungültige Zeichen/);
+    expect(fehler(leadPruefen({ ...gut, vorname: "=HYPERLINK(\"http://x\")" }))).toMatch(/ungültige Zeichen/);
+    expect(fehler(leadPruefen({ ...gut, firma: "<b>Firma</b>", kundenart: "Gewerbe" }))).toMatch(/Firmenname/);
+    expect(fehler(leadPruefen({ ...gut, ort: "Dortmund\"><svg>" }))).toMatch(/Ort/);
+    // Echte Namen mit Bindestrich, Apostroph, Punkt und Umlauten gehen durch
+    expect("fehler" in leadPruefen({ ...gut, vorname: "Anna-Lena", nachname: "O'Brien-Müller" })).toBe(false);
+    expect("fehler" in leadPruefen({ ...gut, kundenart: "Gewerbe", firma: "Müller & Söhne GmbH & Co. KG" })).toBe(false);
+    expect("fehler" in leadPruefen({ ...gut, ort: "Castrop-Rauxel (Habinghorst)" })).toBe(false);
+  });
+  it("prüft die Telefonnummer", () => {
+    expect(fehler(leadPruefen({ ...gut, telefon: "abc" }))).toMatch(/Telefonnummer/);
+    expect(fehler(leadPruefen({ ...gut, telefon: "12" }))).toMatch(/Telefonnummer/);
+    expect("fehler" in leadPruefen({ ...gut, telefon: "+49 (0) 2305/123-456" })).toBe(false);
+  });
+  it("bereinigt unsichtbare Unicode-Steuerzeichen", () => {
+    const r = leadPruefen({ ...gut, nachname: "Mus\u202eter\u200b", nachricht: "Hallo\u2066 Welt\ufeff" });
+    if ("fehler" in r) throw new Error(r.fehler);
+    expect(r.lead.nachname).toBe("Muster");
+    expect(r.nachricht).toContain("Hallo Welt");
+    // Gleiche Schreibweise (NFC): "u" + Trema wird zu "ü"
+    expect(feld("Mu\u0308ller")).toBe("Müller");
+    // Kaputte Zeichen (einzelne Surrogate) werfen keinen Fehler
+    expect(feld("A\ud800B")).toBe("A\ufffdB");
+  });
+  it("ignoriert fremde Felder und weist viele davon ab", () => {
+    const r = leadPruefen({ ...gut, rolle: "ADMIN", kundeId: "x" });
+    expect("fehler" in r).toBe(false);
+    if (!("fehler" in r)) expect(JSON.stringify(r.lead)).not.toMatch(/ADMIN|kundeId/);
+    const viele = Object.fromEntries(Array.from({ length: 6 }, (_, i) => [`x${i}`, "1"]));
+    expect(fehler(leadPruefen({ ...gut, ...viele }))).toMatch(/Ungültige Daten/);
+    expect(fehler(leadPruefen([] as unknown as Record<string, unknown>))).toMatch(/Ungültige Daten/);
+  });
+  it("nimmt Anliegen nur aus der Liste und Seite nur als Pfad", () => {
+    const r = leadPruefen({ ...gut, anliegen: "Etwas anderes", _seite: "https://boese.example/x" });
+    if ("fehler" in r) throw new Error(r.fehler);
+    expect(r.lead.anliegen).toBeUndefined();
+    expect(r.nachricht).toContain("Anliegen: Etwas anderes");
+    expect(r.lead.seite).toBeUndefined();
+    const r2 = leadPruefen({ ...gut, _seite: "/klimaanlage-dortmund" });
+    if (!("fehler" in r2)) expect(r2.lead.seite).toBe("/klimaanlage-dortmund");
   });
 });

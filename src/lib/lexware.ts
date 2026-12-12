@@ -9,11 +9,11 @@ import { abzugNetto } from "./belege";
 import { dateiLesen } from "./dateien";
 import { BELEG_TEXT } from "./kalkulation";
 import { kundenName } from "./format";
+import { csvText as csv } from "./csv";
 
 const d = (x: Date | null) => (x ? x.toISOString().slice(0, 10).split("-").reverse().join(".") : "");
 const n = (x: number) => x.toFixed(2).replace(".", ",");
 const datei = (s: string) => s.replace(/[\\/:*?"<>|]/g, "-").replace(/\s+/g, " ").trim().slice(0, 90);
-const csv = (v: string) => `"${v.replace(/"/g, '""')}"`;
 
 export async function lexwareZip(von: Date, bis: Date, markieren = true) {
   const [rechnungen, ausgaben, firma] = await Promise.all([
@@ -27,7 +27,7 @@ export async function lexwareZip(von: Date, bis: Date, markieren = true) {
     const monat = r.datum.toISOString().slice(0, 7);
     const name = `Ausgangsrechnungen/${monat}/${datei(`${r.nummer} ${kundenName(r.kunde)}`)}.pdf`;
     zip.file(name, await belegPdf(r, firma, await abzugNetto(r)));
-    zeilen.push([d(r.datum), BELEG_TEXT[r.art], r.nummer ?? "", csv(kundenName(r.kunde)), "Erlöse", n(r.netto), n(r.mwstSatz), n(r.mwst), n(r.brutto), r.status === "STORNIERT" ? "storniert" : r.status === "BEZAHLT" ? "bezahlt" : "offen", d(r.bezahltAm), csv(name)].join(";"));
+    zeilen.push([d(r.datum), BELEG_TEXT[r.art], csv(r.nummer ?? ""), csv(kundenName(r.kunde)), "Erlöse", n(r.netto), n(r.mwstSatz), n(r.mwst), n(r.brutto), r.status === "STORNIERT" ? "storniert" : r.status === "BEZAHLT" ? "bezahlt" : "offen", d(r.bezahltAm), csv(name)].join(";"));
   }
   for (const a of ausgaben) {
     const monat = a.datum.toISOString().slice(0, 7);

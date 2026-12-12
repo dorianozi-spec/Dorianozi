@@ -5,6 +5,7 @@ import { requireBenutzer, DARF_BEARBEITEN } from "@/lib/auth";
 import { protokoll } from "@/lib/protokoll";
 import { kiAktiv, rechnungLesen, positionenVorschlagen } from "@/lib/ki";
 import { dateiSpeichern, ERLAUBT, MAX_GROESSE } from "@/lib/dateien";
+import { dateiTyp } from "@/lib/datei-pruefen";
 import { kalkulationsBasis } from "@/lib/einstellungen";
 import { AUSGABE_KATEGORIEN, katalogVk, rund, type Position } from "@/lib/kalkulation";
 import type { FormZustand } from "@/components/formular";
@@ -14,15 +15,18 @@ export async function rechnungScannen(_: FormZustand, fd: FormData): Promise<For
   const b = await requireBenutzer(DARF_BEARBEITEN);
   const datei = fd.get("datei");
   if (!(datei instanceof File) || datei.size === 0) return { fehler: "Bitte ein Foto oder PDF der Rechnung auswählen." };
-  if (!ERLAUBT[datei.type]) return { fehler: "Nur PDF, JPG, PNG oder WebP." };
   if (datei.size > MAX_GROESSE) return { fehler: "Die Datei ist größer als 15 MB." };
   const inhalt = Buffer.from(await datei.arrayBuffer());
-  const pfad = await dateiSpeichern(inhalt, `belege/${new Date().toISOString().slice(0, 7)}`, datei.name || `beleg.${ERLAUBT[datei.type]}`);
+  // Dateiart am Inhalt erkennen, nicht an der Angabe des Browsers
+  const echt = dateiTyp(inhalt);
+  if (!echt || !ERLAUBT[echt.typ]) return { fehler: "Nur PDF, JPG, PNG oder WebP." };
+  const name = (datei.name || "beleg").replace(/\.[a-z0-9]{1,5}$/i, "");
+  const pfad = await dateiSpeichern(inhalt, `belege/${new Date().toISOString().slice(0, 7)}`, `${name}.${echt.endung}`);
   let id: string;
   if (kiAktiv()) {
     let r;
     try {
-      r = await rechnungLesen(inhalt, datei.type, AUSGABE_KATEGORIEN);
+      r = await rechnungLesen(inhalt, echt.typ, AUSGABE_KATEGORIEN);
     } catch (e) {
       return { fehler: `KI konnte die Rechnung nicht lesen (${e instanceof Error ? e.message : "Fehler"}). Die Datei ist gespeichert – bitte von Hand erfassen.` };
     }

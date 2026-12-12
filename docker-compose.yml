@@ -1,5 +1,18 @@
 # OZ Kälte CRM auf dem Hetzner-Server
 # Start:  docker compose up -d --build
+#
+# Netze (Abschnitt 8 der Sicherheitsliste: getrennte Netzbereiche):
+#   extern   Caddy und App; Zugang zum Internet (Zertifikate, KI, Outlook, Lexware)
+#   intern   nur App ↔ Datenbank, ohne Internet. Die Datenbank kann nichts nach außen senden.
+#   web      nur Caddy ↔ Webseite, ohne Internet. Die Webseite hat keinen Weg zum CRM oder zur Datenbank.
+#
+# Protokolle: höchstens 3 × 10 MB je Dienst, ältere werden überschrieben (keine endlosen Logs)
+x-protokoll: &protokoll
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   db:
     image: postgres:16
@@ -15,6 +28,8 @@ services:
       interval: 5s
       retries: 10
     # Kein Port nach außen: die Datenbank ist nur für die App erreichbar
+    networks: [intern]
+    logging: *protokoll
 
   app:
     build: .
@@ -26,15 +41,18 @@ services:
     volumes:
       - ./backups:/backups
       - ./daten:/app/daten # hochgeladene Belege (Eingangsrechnungen, Anhänge)
+    networks: [intern, extern]
+    logging: *protokoll
 
   webseite:
     # Firmen-Webseite (oz-kaelte.de): reine HTML-Dateien aus dem Ordner webseite/, Anleitung: docs/WEBSEITE.md
     build: ./webseite
     restart: unless-stopped
     environment:
-      CRM_URL: https://${DOMAIN}
       # Standard: nur die "Öffnet bald"-Seite. Für die volle Webseite in der .env: WEBSEITE_ORDNER="/srv"
       WEBSEITE_ORDNER: ${WEBSEITE_ORDNER:-/srv/bald}
+    networks: [web]
+    logging: *protokoll
 
   caddy:
     # Webserver mit automatischem HTTPS-Zertifikat (Let's Encrypt) und Begrenzung je Absender
@@ -48,12 +66,23 @@ services:
       DOMAIN: ${DOMAIN}
       # Solange WEBSEITE_DOMAIN leer ist, läuft die Webseite nur intern (keine Zertifikatsanfrage)
       WEBSEITE_DOMAIN: ${WEBSEITE_DOMAIN:-webseite.localhost}
+      # Dienst-Schlüssel für Formulare Webseite → CRM (wird nur intern an die App gehängt, nie an Browser)
+      LEAD_DIENST_TOKEN: ${LEAD_DIENST_TOKEN:-}
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddydaten:/data
     depends_on:
       - app
       - webseite
+    networks: [extern, web]
+    logging: *protokoll
+
+networks:
+  extern: {}
+  intern:
+    internal: true
+  web:
+    internal: true
 
 volumes:
   dbdaten:

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import "./globals.css";
 import { THEMA_SKRIPT } from "@/components/thema";
 
@@ -11,10 +12,12 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#0077d6", width: "device-width", initialScale: 1 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+// Jede Seite wird pro Aufruf erzeugt (headers()), damit sie die Nonce der Content-Security-Policy trägt (src/proxy.ts).
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html lang="de" suppressHydrationWarning>
-      <head><script dangerouslySetInnerHTML={{ __html: THEMA_SKRIPT }} /></head>
+      <head><script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEMA_SKRIPT }} /></head>
       <body>{children}</body>
     </html>
   );

@@ -7,16 +7,23 @@ import { db } from "@/lib/db";
 import { lexwareAktiv } from "@/lib/lexware-api";
 import { lexwareTesten, lexwareSenden, lexwareZahlungen } from "@/lib/aktionen/lexware";
 import { Formular, Absenden } from "@/components/formular";
+import { annahmeAusPerEnv, webseitenSchalter } from "@/lib/dienst";
+import { webseitenAnnahmeSchalten } from "@/lib/aktionen/webseite";
 
 export const dynamic = "force-dynamic";
 
-type Baustein = { titel: string; icon: string; aktiv: boolean; nutzen: string; variablen: string[]; schritte: string[]; extra?: string; knoepfe?: boolean };
+type Baustein = { titel: string; icon: string; aktiv: boolean; nutzen: string; variablen: string[]; schritte: string[]; extra?: string; knoepfe?: boolean; schalter?: boolean };
 
 export default async function Integrationen() {
   await requireBenutzer(NUR_ADMIN);
   const domain = process.env.DOMAIN || "crm.oz-kaelte.de";
   const tel = (process.env.TELEFON_WEBHOOK_SECRET ?? "").length >= 16;
   const cron = (process.env.CRON_SECRET ?? "").length >= 16;
+  const webDomain = process.env.WEBSEITE_DOMAIN || "oz-kaelte.de";
+  const dienstSchluessel = (process.env.LEAD_DIENST_TOKEN ?? "").length >= 32;
+  const envAus = annahmeAusPerEnv();
+  const schalter = await webseitenSchalter();
+  const webAn = dienstSchluessel && !envAus && schalter.annahme !== false;
   const offeneLex = lexwareAktiv()
     ? { rechnungen: await db.beleg.count({ where: { art: { not: "ANGEBOT" }, status: { in: ["OFFEN", "BEZAHLT"] }, lexwareFileId: null, nummer: { not: null } } }), ausgaben: await db.ausgabe.count({ where: { lexwareFileId: null, datei: { not: null } } }) }
     : { rechnungen: 0, ausgaben: 0 };
@@ -49,11 +56,20 @@ export default async function Integrationen() {
       schritte: ["Telefonagent-Dienst wählen: deutsche Stimme, EU-Server, AVV, „Webhook nach Gesprächsende“ (z. B. zeeg oder fonio).", "Gesprächsleitfaden hinterlegen (Vorschlag in docs/INTEGRATIONEN.md).", "Ein langes Zufallswort als TELEFON_WEBHOOK_SECRET in die .env eintragen.", `Im Dienst als Webhook eintragen: https://${domain}/api/telefon/<TELEFON_WEBHOOK_SECRET>`, "Ohne KI-Agent: sipgate team mit derselben URL → verpasste Anrufe werden automatisch zu Bons."],
     },
     {
-      titel: "Firmen-Webseite (Anfragen & Bewerbungen)", icon: "🌐", aktiv: true,
+      titel: "Firmen-Webseite (Anfragen & Bewerbungen)", icon: "🌐", aktiv: webAn,
       nutzen: "Anfragen von oz-kaelte.de landen im Posteingang unter „Leads“ (24-Stunden-Uhr), Bewerbungen unter Verwaltung → Bewerbungen (nur für Sie).",
-      variablen: ["LEAD_WEBSEITEN"],
-      schritte: ["Die Webseite liegt im Ordner webseite/ und läuft auf demselben Server (Anleitung: docs/WEBSEITE.md).", "LEAD_WEBSEITEN = Adressen der Webseite, die senden dürfen (Standard: https://oz-kaelte.de,https://www.oz-kaelte.de)."],
-      extra: `Schnittstellen: https://${domain}/api/lead (Anfragen) und https://${domain}/api/bewerbung (Bewerbungen mit Lebenslauf). Ohne eigene Webseite: Knopf auf https://${domain}/anfrage verlinken.`,
+      variablen: ["LEAD_DIENST_TOKEN", "WEBSEITEN_ANNAHME (optional)"],
+      schritte: [
+        "Die Webseite liegt im Ordner webseite/ und läuft auf demselben Server (Anleitung: docs/WEBSEITE.md).",
+        "LEAD_DIENST_TOKEN in der .env: ein langes Zufallswort (mind. 32 Zeichen, z. B. openssl rand -hex 32). Nur der Server kennt es, nie der Browser.",
+        "Danach caddy und app neu starten: docker compose up -d caddy app",
+      ],
+      extra: !dienstSchluessel
+        ? "LEAD_DIENST_TOKEN fehlt in der .env: Formulare der Webseite werden abgewiesen."
+        : envAus
+          ? "Not-Aus in der .env aktiv (WEBSEITEN_ANNAHME=\"aus\"): Formulare werden abgewiesen."
+          : `Formulare senden an https://${webDomain}/api/anfrage und https://${webDomain}/api/bewerbung. Der Server leitet intern weiter; von außen kann darüber nur eine neue Anfrage angelegt werden.`,
+      schalter: dienstSchluessel && !envAus,
     },
     {
       titel: "Lexware Office", icon: "📒", aktiv: lexwareAktiv(),
@@ -94,7 +110,14 @@ export default async function Integrationen() {
                 <Formular action={lexwareZahlungen} className="contents"><Absenden className="btn-zweit text-sm">Zahlungen abgleichen</Absenden></Formular>
               </div>
             )}
-            {!x.aktiv && (
+            {x.schalter && (
+              <Formular action={webseitenAnnahmeSchalten} className="mb-3 flex flex-wrap items-center gap-2">
+                <input type="hidden" name="an" value={schalter.annahme === false ? "1" : "0"} />
+                <span className="text-sm">{schalter.annahme === false ? "Not-Aus aktiv: Die Webseite nimmt nichts an." : "Die Webseite nimmt Anfragen und Bewerbungen an."}</span>
+                <Absenden className={schalter.annahme === false ? "btn-primaer text-sm" : "btn-zweit text-sm"}>{schalter.annahme === false ? "Wieder einschalten" : "Not-Aus: Annahme stoppen"}</Absenden>
+              </Formular>
+            )}
+            {!x.aktiv && !x.schalter && (
               <>
                 <ol className="mb-3 list-decimal space-y-1 pl-5 text-sm">{x.schritte.map((s) => <li key={s}>{s}</li>)}</ol>
                 {x.variablen.length > 0 && <div className="flex flex-wrap gap-1">{x.variablen.map((v) => <code key={v} className="rounded bg-slate-100 px-1.5 py-0.5 text-xs">{v}</code>)}</div>}

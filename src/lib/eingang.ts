@@ -4,10 +4,11 @@ import "server-only";
 import type { Quelle } from "@prisma/client";
 import { db } from "./db";
 import { encrypt, decrypt } from "./crypto";
-import { kundenName } from "./format";
+import { fehlerText } from "./log";
 import { kiAktiv, nachrichtEinordnen, rechnungLesen, type Einordnung } from "./ki";
 import { alsGelesen, anhaenge, ungeleseneMails, outlookAktiv } from "./graph";
 import { dateiSpeichern, ERLAUBT, MAX_GROESSE } from "./dateien";
+import { dateiTyp } from "./datei-pruefen";
 import { AUSGABE_KATEGORIEN, rund } from "./kalkulation";
 
 export const KATEGORIE_TEXT: Record<string, string> = {
@@ -47,28 +48,33 @@ export async function kundeFinden(kontakt: string): Promise<string | null> {
 
 async function einordnen(von: string, betreff: string | null, text: string): Promise<Einordnung | null> {
   if (!kiAktiv()) return null;
-  const kunden = await db.kunde.findMany({ select: { kundennummer: true, typ: true, firma: true, vorname: true, nachname: true, ort: true }, orderBy: { kundennummer: "asc" } });
   try {
-    return await nachrichtEinordnen(von, betreff, text, kunden.map((k) => ({ nr: k.kundennummer, name: kundenName(k), ort: k.ort })));
+    return await nachrichtEinordnen(von, betreff, text);
   } catch (e) {
-    console.error("KI-Einordnung fehlgeschlagen:", e);
+    // Nur die Fehlermeldung protokollieren, keine Inhalte (keine personenbezogenen Daten im Log)
+    console.error("KI-Einordnung fehlgeschlagen:", fehlerText(e));
     return null;
   }
 }
 
 /** Neue Nachricht ablegen (aus allen Kanälen). */
-export async function nachrichtAblegen(n: { quelle: Quelle; externeId?: string; von: string; kontakt?: string; betreff?: string | null; text: string; empfangenAm?: Date; anhaenge?: { name: string; pfad: string; typ: string }[]; lead?: Lead }) {
+export async function nachrichtAblegen(n: { quelle: Quelle; externeId?: string; von: string; kontakt?: string; betreff?: string | null; text: string; empfangenAm?: Date; anhaenge?: { name: string; pfad: string; typ: string }[]; lead?: Lead; ki?: boolean; dringend?: boolean }) {
   if (n.externeId && (await db.posteingang.findUnique({ where: { externeId: n.externeId } }))) return null;
-  const e = await einordnen(n.von, n.betreff ?? null, n.text);
-  let kundeId = n.kontakt ? await kundeFinden(n.kontakt) : null;
-  if (!kundeId && e?.kundennummer) kundeId = (await db.kunde.findUnique({ where: { kundennummer: e.kundennummer }, select: { id: true } }))?.id ?? null;
-  return db.posteingang.create({
-    data: {
-      quelle: n.quelle, externeId: n.externeId, von: n.von, betreff: n.betreff ?? null, text: encrypt(n.text.slice(0, 50000)),
-      kategorie: e?.kategorie ?? (n.lead ? "ANFRAGE" : null), zusammenfassung: encrypt(e?.zusammenfassung), vorschlag: encrypt(e?.antwortVorschlag), dringend: e?.dringend ?? false,
-      kundeId, anhaenge: n.anhaenge?.length ? n.anhaenge : undefined, lead: n.lead ? encrypt(JSON.stringify(n.lead)) : null, empfangenAm: n.empfangenAm ?? new Date(),
-    },
-  });
+  const e = n.ki === false ? null : await einordnen(n.von, n.betreff ?? null, n.text);
+  const kundeId = n.kontakt ? await kundeFinden(n.kontakt) : null;
+  try {
+    return await db.posteingang.create({
+      data: {
+        quelle: n.quelle, externeId: n.externeId, von: n.von, betreff: n.betreff ?? null, text: encrypt(n.text.slice(0, 50000)),
+        kategorie: e?.kategorie ?? (n.lead ? "ANFRAGE" : null), zusammenfassung: encrypt(e?.zusammenfassung), vorschlag: encrypt(e?.antwortVorschlag), dringend: (e?.dringend ?? false) || !!n.dringend,
+        kundeId, anhaenge: n.anhaenge?.length ? n.anhaenge : undefined, lead: n.lead ? encrypt(JSON.stringify(n.lead)) : null, empfangenAm: n.empfangenAm ?? new Date(),
+      },
+    });
+  } catch (err) {
+    // Gleiche externeId gleichzeitig zweimal (Doppelklick): die Datenbank lässt nur eine zu
+    if (n.externeId && (err as { code?: string }).code === "P2002") return null;
+    throw err;
+  }
 }
 
 /** Ungelesene Mails aus dem Firmenpostfach holen. Rechnungen im Anhang werden automatisch als Ausgabe erfasst. */
@@ -81,9 +87,12 @@ export async function mailsAbrufen(): Promise<{ neu: number; ausgaben: number }>
     const gespeichert: { name: string; pfad: string; typ: string }[] = [];
     if (m.hasAttachments) {
       for (const a of await anhaenge(m.id)) {
-        if (!a.contentBytes || !ERLAUBT[a.contentType] || a.size > MAX_GROESSE) continue;
-        const pfad = await dateiSpeichern(Buffer.from(a.contentBytes, "base64"), `eingang/${new Date().toISOString().slice(0, 7)}`, a.name);
-        gespeichert.push({ name: a.name, pfad, typ: a.contentType });
+        if (!a.contentBytes || a.size > MAX_GROESSE) continue;
+        const bytes = Buffer.from(a.contentBytes, "base64");
+        const echt = dateiTyp(bytes); // am Inhalt erkennen, nicht an der Angabe im Anhang
+        if (!echt || !ERLAUBT[echt.typ]) continue;
+        const pfad = await dateiSpeichern(bytes, `eingang/${new Date().toISOString().slice(0, 7)}`, `${a.name.replace(/\.[a-z0-9]{1,5}$/i, "")}.${echt.endung}`);
+        gespeichert.push({ name: a.name, pfad, typ: echt.typ });
       }
     }
     const p = await nachrichtAblegen({ quelle: "EMAIL", externeId: `mail:${m.id}`, von, kontakt: absender?.address, betreff: m.subject, text: m.body.content, empfangenAm: new Date(m.receivedDateTime), anhaenge: gespeichert });
@@ -118,23 +127,27 @@ export async function anhangAlsAusgabe(eingangId: string, index: number): Promis
         netto, mwstSatz: mwst, brutto: r.brutto ?? rund(netto * (1 + mwst / 100)), notiz: `Aus E-Mail · KI: ${r.beschreibung}`,
       };
     } catch (e) {
-      console.error("Rechnung lesen fehlgeschlagen:", e);
+      console.error("Rechnung lesen fehlgeschlagen:", fehlerText(e));
     }
   }
   const aus = await db.ausgabe.create({ data: { ...daten, datei: a.pfad } });
   return aus.id;
 }
 
-/** Neuen Kunden (und Standort "Hauptadresse", falls Adresse bekannt) aus Kontaktdaten anlegen. */
-export async function kundeAusKontakt(k: Partial<Lead> & { notiz?: string }) {
+/** Neuen Kunden (und Standort, falls Adresse bekannt) aus Kontaktdaten anlegen.
+ *  nurEinsatzort: Adresse aus einer Webseiten-Anfrage ist der Einsatzort. Sie wird als Standort
+ *  "Einsatzort laut Anfrage" gespeichert, aber nicht automatisch als Rechnungsadresse des Kunden. */
+export async function kundeAusKontakt(k: Partial<Lead> & { notiz?: string }, nurEinsatzort = false) {
+  const adresse = nurEinsatzort ? { strasse: null, plz: null, ort: null } : { strasse: k.strasse ?? null, plz: k.plz ?? null, ort: k.ort ?? null };
+  const notiz = nurEinsatzort && (k.strasse || k.ort) ? [k.notiz, "Rechnungsadresse noch nicht bestätigt (Adresse aus der Anfrage = Einsatzort)."].filter(Boolean).join("\n") : k.notiz;
   const kunde = await db.kunde.create({
     data: {
       typ: k.art === "GEWERBE" || k.firma ? "GEWERBE" : "PRIVAT", firma: k.firma ?? null, vorname: k.vorname ?? null, nachname: k.nachname ?? (k.firma ? null : "Unbekannt"),
-      strasse: k.strasse ?? null, plz: k.plz ?? null, ort: k.ort ?? null,
+      ...adresse,
       email: encrypt(k.email), telefon: encrypt(k.telefon && !/^(\+?49|0)1[5-7]/.test(k.telefon.replace(/[\s/-]/g, "")) ? k.telefon : null),
-      mobil: encrypt(k.telefon && /^(\+?49|0)1[5-7]/.test(k.telefon.replace(/[\s/-]/g, "")) ? k.telefon : null), notizen: encrypt(k.notiz),
+      mobil: encrypt(k.telefon && /^(\+?49|0)1[5-7]/.test(k.telefon.replace(/[\s/-]/g, "")) ? k.telefon : null), notizen: encrypt(notiz),
     },
   });
-  if (k.strasse || k.ort) await db.standort.create({ data: { kundeId: kunde.id, bezeichnung: "Hauptadresse", strasse: k.strasse ?? null, plz: k.plz ?? null, ort: k.ort ?? null } });
+  if (k.strasse || k.ort) await db.standort.create({ data: { kundeId: kunde.id, bezeichnung: nurEinsatzort ? "Einsatzort laut Anfrage" : "Hauptadresse", strasse: k.strasse ?? null, plz: k.plz ?? null, ort: k.ort ?? null } });
   return kunde;
 }

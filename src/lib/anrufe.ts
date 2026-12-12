@@ -4,8 +4,8 @@ import { db } from "./db";
 import { encrypt, decrypt } from "./crypto";
 import { kiAktiv } from "./ki";
 import { nachrichtEinordnen } from "./ki";
-import { kundenName } from "./format";
-import type { Lead } from "./eingang";
+import { kundeFinden, type Lead } from "./eingang";
+import { fehlerText } from "./log";
 
 export const kontaktLesen = (v: string | null): Partial<Lead> | null => { try { return v ? JSON.parse(decrypt(v) ?? "null") : null; } catch { return null; } };
 
@@ -16,10 +16,10 @@ export async function anrufEinordnen(id: string) {
   if (!a) return;
   const text = [decrypt(a.zusammenfassung), decrypt(a.notiz), decrypt(a.transkript)].filter(Boolean).join("\n\n");
   if (!text.trim()) return;
-  const kunden = await db.kunde.findMany({ select: { kundennummer: true, typ: true, firma: true, vorname: true, nachname: true, ort: true } });
   try {
-    const e = await nachrichtEinordnen([a.name, a.nummer].filter(Boolean).join(" ") || "Anrufer", "Telefonanruf", text, kunden.map((k) => ({ nr: k.kundennummer, name: kundenName(k), ort: k.ort })));
-    const kunde = !a.kundeId && e.kundennummer ? await db.kunde.findUnique({ where: { kundennummer: e.kundennummer }, select: { id: true } }) : null;
+    const e = await nachrichtEinordnen([a.name, a.nummer].filter(Boolean).join(" ") || "Anrufer", "Telefonanruf", text);
+    // Kunde über die Rufnummer erkennen (im CRM, nicht durch die KI)
+    const kunde = !a.kundeId && a.nummer ? { id: await kundeFinden(a.nummer) } : null;
     await db.anruf.update({
       where: { id },
       data: {
@@ -29,6 +29,6 @@ export async function anrufEinordnen(id: string) {
       },
     });
   } catch (err) {
-    console.error("Anruf einordnen:", err);
+    console.error("Anruf einordnen:", fehlerText(err));
   }
 }

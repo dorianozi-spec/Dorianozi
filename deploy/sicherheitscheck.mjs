@@ -1,7 +1,8 @@
 // OZ Kältetechnik – Sicherheits-Check von außen für Webseite und CRM (nur lesen, nichts ändern).
 // Ohne Zusatzpakete, nur Node.js (ab Version 18):   node deploy/sicherheitscheck.mjs
 // Prüft: HTTPS/TLS-Versionen und Zertifikat, Weiterleitung http → https, Sicherheits-Header
-// (Clickjacking, CSP, HSTS …), versteckte Dateien, Zugriffsschutz der Schnittstellen, CORS,
+// (Clickjacking, CSP mit Nonce, HSTS, CORP …), versteckte Dateien, Zugriffsschutz der Schnittstellen,
+// Formular-Weg Webseite → CRM (nur über die Webseite, 64-KB-Grenze, keine Daten in der Antwort), CORS,
 // Schutz der Anmeldung gegen fremde Webseiten (CSRF), Ausgabe-Kodierung (XSS-Probe), Bot-Schutz
 // im Formular und die Begrenzung je Absender am Server.
 // Ergebnis: Konsole + sicherheitscheck-ergebnis.json
@@ -70,7 +71,7 @@ for (const host of [WEB, CRM]) {
 
 // ---------- 2. Sicherheits-Header (Clickjacking, CSP, HSTS …) ----------
 const HEADER = ["strict-transport-security", "content-security-policy", "x-frame-options", "x-content-type-options", "referrer-policy", "permissions-policy"];
-for (const url of [`https://${WEB}/`, `https://${WEB}/kontakt`, `https://${CRM}/login`, `https://${CRM}/anfrage`]) {
+for (const url of [`https://${WEB}/`, `https://${WEB}/gibt-es-nicht`, `https://${CRM}/login`, `https://${CRM}/anfrage`]) {
   const r = await hole(url);
   const fehlt = HEADER.filter((k) => !r.headers[k]);
   punkt("Header", `${url} (HTTP ${r.status})`, fehlt.length === 0, fehlt.length ? `fehlt: ${fehlt.join(", ")}` : "alle 6 Sicherheits-Header da");
@@ -102,11 +103,33 @@ for (const p of ["/api/export/lexware", "/api/zeiten/export", "/api/kunden/test/
   punkt("Zugriff", `Schnittstelle ${p}`, zuLogin || [401, 403, 404, 405].includes(r.status), zuLogin ? "→ Anmeldeseite" : `HTTP ${r.status}`);
 }
 
-// ---------- 5. CORS: Nur die eigene Webseite darf Anfragen per Skript schicken ----------
-for (const [origin, darf] of [[`https://${WEB}`, true], ["https://boese-seite.example", false]]) {
-  const r = await hole(`https://${CRM}/api/lead`, { method: "OPTIONS", headers: { Origin: origin, "Access-Control-Request-Method": "POST" } });
-  const acao = r.headers["access-control-allow-origin"];
-  punkt("Zugriff", `CORS /api/lead von ${origin}`, darf ? acao === origin : !acao, `Access-Control-Allow-Origin: ${acao ?? "-"}`);
+// ---------- 5. Webseite → CRM: Formular-Schnittstelle nur über die Webseite ----------
+// Das CRM darf /api/lead und /api/bewerbung nicht direkt annehmen (Caddy: 404). Die Webseite nimmt
+// Formulare unter /api/anfrage an und reicht sie mit Dienst-Schlüssel weiter. Probe mit leeren Daten:
+// erwartet 422 (Angaben fehlen). Zählt einmal für die Begrenzung je Absender (5 pro Stunde).
+for (const p of ["/api/lead", "/api/bewerbung"]) {
+  const r = await hole(`https://${CRM}${p}`, { method: "POST", headers: { "Content-Type": "application/json", "X-OZ-Dienst": "geraten-geraten-geraten-geraten-123" }, body: "{}" });
+  punkt("Zugriff", `CRM ${p} von außen (auch mit geratenem Schlüssel)`, r.status === 404, `HTTP ${r.status}`);
+}
+{
+  const o = await hole(`https://${WEB}/api/anfrage`, { method: "OPTIONS", headers: { Origin: "https://boese-seite.example", "Access-Control-Request-Method": "POST" } });
+  punkt("Zugriff", "CORS /api/anfrage von fremder Seite", !o.headers["access-control-allow-origin"], `Access-Control-Allow-Origin: ${o.headers["access-control-allow-origin"] ?? "-"}`);
+  const r = await hole(`https://${WEB}/api/anfrage`, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: "{}" });
+  const info = { 422: "Schnittstelle erreichbar, Prüfung aktiv", 403: "Dienst-Schlüssel fehlt auf dem Server", 503: "Not-Aus ist eingeschaltet", 429: "Begrenzung greift (zu viele Proben)", 404: "Weiterleitung fehlt" }[r.status] ?? "";
+  punkt("Zugriff", "Webseite /api/anfrage mit leeren Daten", r.status === 422 ? true : r.status === 503 || r.status === 429 ? null : false, `HTTP ${r.status} ${info} ${r.body.slice(0, 80)}`);
+  punkt("Zugriff", "Antwort enthält keine CRM-Daten", r.body.length < 300 && !/kunde|id"|email/i.test(r.body), `${r.body.length} Zeichen`);
+  const g = await hole(`https://${WEB}/api/anfrage`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nachricht: "x".repeat(70000) }) });
+  punkt("Zugriff", "Webseite /api/anfrage über 64 KB", g.status === 413, `HTTP ${g.status}`);
+  const f = await hole(`https://${WEB}/api/bewerbung/test/datei`);
+  punkt("Zugriff", "Webseite reicht keine anderen CRM-Pfade durch", f.status === 404, `HTTP ${f.status}`);
+}
+{
+  const r = await hole(`https://${CRM}/login`);
+  const csp = String(r.headers["content-security-policy"] ?? "");
+  const skript = csp.match(/script-src [^;]+/)?.[0] ?? "";
+  punkt("Header", "CRM CSP mit Nonce, ohne unsafe-inline/unsafe-eval für Skripte", /'nonce-/.test(skript) && !/unsafe-inline|unsafe-eval/.test(skript), skript || "-");
+  punkt("Header", "CRM Cross-Origin-Resource-Policy", r.headers["cross-origin-resource-policy"] === "same-origin", r.headers["cross-origin-resource-policy"] ?? "-");
+  punkt("Header", "CRM /login nicht zwischengespeichert", /no-store/.test(String(r.headers["cache-control"] ?? "")), r.headers["cache-control"] ?? "-");
 }
 
 // ---------- 6. CSRF: Anmeldeformular von fremder Webseite abschicken ----------
@@ -134,7 +157,7 @@ for (const [origin, darf] of [[`https://${WEB}`, true], ["https://boese-seite.ex
 
 // ---------- 8. Bot-Schutz im Webseiten-Formular ----------
 {
-  const r = await hole(`https://${WEB}/kontakt`);
+  const r = await hole(`https://${WEB}/`);
   punkt("Bots", "Honigtopf-Feld im Anfrageformular", /name="(website|homepage)"/.test(r.body), /name="(website|homepage)"/.test(r.body) ? "vorhanden" : "nicht gefunden");
   punkt("Bots", "Ausfüllzeit-Prüfung im Anfrageformular", /name="_t"/.test(r.body) || /_t/.test(r.body), /name="_t"/.test(r.body) ? "vorhanden" : "per Skript");
 }

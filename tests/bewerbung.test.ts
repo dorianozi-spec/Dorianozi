@@ -2,7 +2,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { randomBytes } from "node:crypto";
 import { bewerbungPruefen, dateiTyp, dateiname, istSpam, loeschDatum } from "@/lib/bewerbung-pruefen";
 import { decryptBytes, encryptBytes } from "@/lib/crypto";
-import { erlaubtesZiel, webseitenCors } from "@/lib/webseite";
+import { erlaubtesZiel } from "@/lib/webseite";
+import { dienstPruefen } from "@/lib/dienst-pruefen";
 
 beforeAll(() => {
   process.env.DATA_ENCRYPTION_KEY = randomBytes(32).toString("base64");
@@ -64,10 +65,18 @@ describe("Lebenslauf", () => {
   });
 });
 
-describe("Webseite: CORS und Weiterleitung", () => {
-  it("erlaubt nur die eigene Webseite", () => {
-    expect(webseitenCors("https://oz-kaelte.de")["Access-Control-Allow-Origin"]).toBe("https://oz-kaelte.de");
-    expect(webseitenCors("https://boese.example")).toEqual({});
+describe("Webseite: Dienst-Schlüssel und Weiterleitung", () => {
+  it("lässt nur mit dem richtigen Dienst-Schlüssel herein", () => {
+    const soll = "a".repeat(64);
+    expect(dienstPruefen(soll, soll)).toBe(true);
+    expect(dienstPruefen("a".repeat(63), soll)).toBe(false);
+    expect(dienstPruefen(null, soll)).toBe(false);
+    expect(dienstPruefen("", soll)).toBe(false);
+    // Kein oder zu kurzer Schlüssel in der .env: alles abweisen, auch wenn der Kopf "passt"
+    expect(dienstPruefen("", "")).toBe(false);
+    expect(dienstPruefen("kurz", "kurz")).toBe(false);
+  });
+  it("leitet nur auf die eigene Webseite weiter", () => {
     expect(erlaubtesZiel("https://oz-kaelte.de/danke/")).toBe("https://oz-kaelte.de/danke/");
     expect(erlaubtesZiel("https://oz-kaelte.de.boese.example/danke/")).toBeNull();
     expect(erlaubtesZiel("https://boese.example/")).toBeNull();
