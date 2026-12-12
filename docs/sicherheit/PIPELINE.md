@@ -24,6 +24,15 @@ schlägt wöchentlich Updates vor; jedes Update läuft wieder durch diese Pipeli
 **Nur ein Stand mit grünem Haken bei "Prüfung und Sicherheit" wird auf den Server gespielt.**
 Vor jedem Deploy auf GitHub beim letzten Commit von `main` nachsehen (grüner Haken).
 
+## Fristen für bekannte Lücken in Paketen und Images
+
+| Schweregrad | Beheben innerhalb von |
+|---|---|
+| kritisch | 3 Tagen (bei öffentlich ausgenutzter Lücke: sofort, notfalls Funktion abschalten) |
+| hoch | 14 Tagen |
+| mittel | 90 Tagen oder mit dem nächsten Update |
+| niedrig | mit dem nächsten Update |
+
 ## Wenn die Pipeline rot ist
 
 1. Auf den roten Schritt klicken und lesen, was gefunden wurde.
