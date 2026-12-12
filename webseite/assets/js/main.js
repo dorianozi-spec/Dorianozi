@@ -230,3 +230,35 @@
   d.addEventListener("click", function (e) { if (e.target === d) d.close(); });
   setTimeout(function () { d.showModal(); }, 350);
 })();
+
+// Reise auf der Startseite: Szenen nach Scrollfortschritt umschalten, 34°-Zähler.
+(function () {
+  var reise = document.querySelector("[data-reise]");
+  if (!reise) return;
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var szenen = reise.querySelectorAll(".szene");
+  var punkte = reise.querySelectorAll(".reise-punkte i");
+  var hitze = reise.querySelector("[data-hitze]");
+  document.documentElement.classList.add("reise-an");
+  reise.style.setProperty("--szenen", szenen.length);
+  var letzte = -1, hitzeLief = false;
+  function rollen() {
+    var r = reise.getBoundingClientRect();
+    var gesamt = reise.offsetHeight - window.innerHeight;
+    var p = Math.min(0.9999, Math.max(0, -r.top / gesamt));
+    var i = Math.floor(p * szenen.length);
+    reise.style.setProperty("--p", p.toFixed(4));
+    if (p > 0.03) reise.setAttribute("data-weiter", ""); else reise.removeAttribute("data-weiter");
+    if (i === letzte) return;
+    letzte = i;
+    szenen.forEach(function (s, k) { s.classList.toggle("aktiv", k === i); });
+    punkte.forEach(function (d, k) { d.classList.toggle("aktiv", k === i); });
+    if (i === 1 && hitze && !hitzeLief) {
+      hitzeLief = true;
+      var wert = 21, t = setInterval(function () { wert++; hitze.textContent = wert; if (wert >= 34) clearInterval(t); }, 70);
+    }
+  }
+  addEventListener("scroll", rollen, { passive: true });
+  addEventListener("resize", rollen);
+  rollen();
+})();
