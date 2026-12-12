@@ -1146,3 +1146,33 @@ h3 { font-stretch: 90%; }
   .k-schrift .k-pfeil, .k-zahl .k-pfeil { display: none; }
   .k-zahl strong { font-size: 2.8rem; }
 }
+
+/* ===== Start als Kachel-Übersicht (12.12.2026): alles im ersten Bildschirm ===== */
+.start-kacheln { padding: clamp(1.2rem, 2.5vh, 2rem) 0 clamp(3rem, 6vw, 5rem); }
+.start-kopf { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.4rem 2rem; margin-bottom: clamp(0.9rem, 2vh, 1.4rem); }
+.start-kopf h1 { margin: 0; color: #fff; font-size: clamp(2rem, 3.6vw, 3.2rem); font-stretch: 80%; line-height: 1; letter-spacing: -0.03em; }
+.start-kopf h1 span { color: #00aef0; }
+.start-kopf p { margin: 0; color: var(--auf-nacht); font-size: 1.1rem; display: block !important; }
+.kacheln-start { grid-auto-rows: clamp(170px, calc((100vh - 290px) / 3), 290px); grid-auto-rows: clamp(170px, calc((100svh - 290px) / 3), 290px); }
+.kacheln-start .k-gross { grid-column: span 2; grid-row: span 2; }
+.kacheln-start .k-gross h3 { font-size: clamp(2rem, 3.2vw, 3rem); }
+.kacheln-start h3 { font-size: clamp(1.25rem, 1.7vw, 1.65rem); }
+.kacheln-start .k-zahl strong { font-size: clamp(2.8rem, 4.4vw, 4.4rem); }
+@media (max-width: 900px) {
+  .kacheln-start { grid-auto-rows: 170px; }
+  .kacheln-start .k-breit { grid-column: span 2; }
+}
+@media (max-width: 560px) {
+  .start-kopf h1 { font-size: 2.2rem; }
+  .kacheln-start { grid-auto-rows: 150px; gap: 0.6rem; }
+  .kacheln-start .k-gross { grid-row: span 2; }
+  .kacheln-start .kachel { padding: 1rem; border-radius: 18px; }
+  .kacheln-start .k-schrift > svg { top: 1rem; left: 1rem; }
+  .kacheln-start .k-zahl strong { top: 0.8rem; left: 1rem; font-size: 2.4rem; }
+  .kacheln-start h3 { font-size: 1.08rem; }
+  .kacheln-start .kachel:not(.k-gross):not(.k-breit) .k-pfeil { display: none; }
+  .kacheln-start .kachel:not(.k-gross):not(.k-breit) .k-text { padding-right: 0; }
+  .kacheln-start .k-gross h3 { font-size: 1.9rem; }
+}
+.kacheln-start .k-breit h3 { font-size: clamp(1.6rem, 2.4vw, 2.3rem); }
+@media (max-width: 560px) { .kacheln-start .kachel p { display: none !important; } .kacheln-start .k-breit h3 { font-size: 1.5rem; } .start-kopf p { font-size: 1rem; } }
