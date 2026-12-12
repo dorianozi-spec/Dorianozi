@@ -68,9 +68,12 @@ TOTP_ISSUER="OZ Kälte CRM"
 BACKUP_PASSPHRASE="$(openssl rand -base64 30 | tr -d '/+=')"
 STORAGEBOX_USER="${STORAGEBOX_USER}"
 BACKUP_AUFBEWAHRUNG_TAGE=30
+LEAD_DIENST_TOKEN="$(openssl rand -hex 32)"
 ENV
   chmod 600 .env
 fi
+# Ältere Installationen: Dienst-Schlüssel Webseite → CRM nachtragen, falls er fehlt
+grep -q '^LEAD_DIENST_TOKEN=' .env || echo "LEAD_DIENST_TOKEN=\"$(openssl rand -hex 32)\"" >> .env
 
 blau "4/6 CRM bauen und starten (das dauert ein paar Minuten) …"
 docker compose up -d --build

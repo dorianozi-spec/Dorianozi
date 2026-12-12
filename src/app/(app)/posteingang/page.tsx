@@ -43,7 +43,7 @@ export default async function Posteingang({ searchParams }: { searchParams: Prom
       )}
       {quelle === "WEBSEITE" && (
         <div className="mb-4 rounded-lg bg-oz-50 p-3 text-sm text-oz-900">
-          Anfragen aus dem Formular Ihrer Webseite. Auf der Webseite einfach einen Knopf „Anfrage stellen“ auf <a href="/anfrage" target="_blank" className="font-medium underline">{process.env.DOMAIN ? `https://${process.env.DOMAIN}` : ""}/anfrage</a> verlinken – oder das vorhandene Formular an <code className="rounded bg-flaeche px-1">/api/lead</code> senden lassen.
+          Anfragen aus dem Formular Ihrer Webseite. Auf der Webseite einfach einen Knopf „Anfrage stellen“ auf <a href="/anfrage" target="_blank" className="font-medium underline">{process.env.DOMAIN ? `https://${process.env.DOMAIN}` : ""}/anfrage</a> verlinken – oder das Formular der Webseite an <code className="rounded bg-flaeche px-1">/api/anfrage</code> der Webseite senden lassen (der Server leitet intern weiter).
         </div>
       )}
       <div className="mb-4 flex flex-wrap gap-2">

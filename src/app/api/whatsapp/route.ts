@@ -2,6 +2,7 @@
 //   https://crm.oz-kaelte.de/api/whatsapp   (Verify-Token = WHATSAPP_VERIFY_TOKEN)
 import { NextResponse } from "next/server";
 import { after } from "next/server";
+import { fehlerText } from "@/lib/log";
 import { signaturOk, webhookVerarbeiten, whatsappAktiv } from "@/lib/whatsapp";
 
 export async function GET(req: Request) {
@@ -17,6 +18,6 @@ export async function POST(req: Request) {
   const roh = await req.text();
   if (!signaturOk(roh, req.headers.get("x-hub-signature-256"))) return new NextResponse("Signatur ungültig", { status: 401 });
   // Meta erwartet sofort "200 OK" – die Antwort der KI wird danach verschickt.
-  after(() => webhookVerarbeiten(JSON.parse(roh)).catch((e) => console.error("WhatsApp-Webhook:", e)));
+  after(() => webhookVerarbeiten(JSON.parse(roh)).catch((e) => console.error("WhatsApp-Webhook:", fehlerText(e))));
   return NextResponse.json({ ok: true });
 }

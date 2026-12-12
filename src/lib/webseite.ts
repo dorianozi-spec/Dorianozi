@@ -1,14 +1,9 @@
 // Gemeinsame Helfer für die Schnittstellen der Firmen-Webseite (/api/lead, /api/bewerbung).
-// Erlaubte Webseiten (CORS): LEAD_WEBSEITEN in der .env, Standard: oz-kaelte.de und www.oz-kaelte.de.
+// Die Webseite schickt Formulare an ihre eigene Adresse (oz-kaelte.de/api/anfrage), daher kein CORS mehr.
+// LEAD_WEBSEITEN (Standard: oz-kaelte.de, www.oz-kaelte.de) gilt nur noch für erlaubte Weiterleitungsziele.
 
 export const erlaubteWebseiten = () =>
   (process.env.LEAD_WEBSEITEN || "https://oz-kaelte.de,https://www.oz-kaelte.de").split(",").map((s) => s.trim().replace(/\/$/, "")).filter(Boolean);
-
-export function webseitenCors(origin: string | null): Record<string, string> {
-  return origin && erlaubteWebseiten().includes(origin)
-    ? { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Accept", Vary: "Origin" }
-    : {};
-}
 
 /** Weiterleitungsziel nur auf eine erlaubte Webseite (kein offener Redirect). */
 export function erlaubtesZiel(weiter: unknown): string | null {

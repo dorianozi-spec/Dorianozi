@@ -6,7 +6,14 @@ import { passwortHash, passwortPruefen, passwortRegelnFehler } from "./passwort"
 import type { Benutzer, Rolle } from "@prisma/client";
 import { db } from "./db";
 
-const COOKIE = "oz_sitzung";
+// Sitzungs-Cookie nur für crm.oz-kaelte.de (Abschnitt 8 der Sicherheitsliste):
+// Präfix "__Host-" zwingt den Browser zu Secure, Path=/ und keiner Domain-Angabe, also gilt das Cookie
+// nie für oz-kaelte.de oder andere Subdomains. HttpOnly: kein Zugriff per JavaScript.
+// SameSite=Lax statt Strict: Links aus E-Mails ins CRM funktionieren weiter; Formulare von fremden Seiten
+// werden trotzdem nicht mit Cookie gesendet, und Next.js prüft bei Server-Aktionen zusätzlich die Herkunft.
+const SICHER = process.env.NODE_ENV === "production";
+const COOKIE = SICHER ? "__Host-oz_sitzung" : "oz_sitzung";
+const COOKIE_OPTIONEN = { httpOnly: true, secure: SICHER, sameSite: "lax" as const, path: "/" };
 const LAUFZEIT_STUNDEN = 12;
 export const MAX_FEHLVERSUCHE = 5;
 export const SPERRE_MINUTEN = 15;
@@ -20,13 +27,7 @@ export async function sitzungAnlegen(benutzerId: string) {
   const laeuftAbAm = new Date(Date.now() + LAUFZEIT_STUNDEN * 3600_000);
   await db.sitzung.create({ data: { tokenHash: sha256(token), benutzerId, laeuftAbAm } });
   const jar = await cookies();
-  jar.set(COOKIE, token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    expires: laeuftAbAm,
-  });
+  jar.set(COOKIE, token, { ...COOKIE_OPTIONEN, expires: laeuftAbAm });
 }
 
 export async function getSitzung() {
@@ -46,7 +47,8 @@ export async function abmelden() {
   const jar = await cookies();
   const token = jar.get(COOKIE)?.value;
   if (token) await db.sitzung.deleteMany({ where: { tokenHash: sha256(token) } });
-  jar.delete(COOKIE);
+  // Löschen mit denselben Eigenschaften (bei "__Host-" verlangt der Browser Secure auch beim Löschen)
+  jar.set(COOKIE, "", { ...COOKIE_OPTIONEN, maxAge: 0 });
 }
 
 /** Für alle geschützten Seiten und Aktionen: angemeldet + 2FA erledigt + passende Rolle. */

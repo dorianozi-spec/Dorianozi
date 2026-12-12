@@ -15,6 +15,30 @@
 			events 600
 			window 1m
 		}
+		# Anfrage- und Bewerbungsformular: 20 pro Minute je Absender (das CRM erlaubt ohnehin nur 5 pro Stunde)
+		zone webformulare {
+			match {
+				method POST
+				path /api/anfrage /api/bewerbung
+			}
+			key {remote_host}
+			events 20
+			window 1m
+		}
+	}
+}
+
+# Formular der Webseite → CRM. Der Browser spricht nur mit oz-kaelte.de; Caddy reicht die Anfrage
+# im Server-Netz an das CRM weiter und hängt den geheimen Dienst-Schlüssel an (LEAD_DIENST_TOKEN).
+# Cookies und fremde Kopfzeilen werden nicht weitergegeben. Das CRM kann darüber nur neu anlegen.
+(an_crm) {
+	reverse_proxy app:3000 {
+		header_up X-OZ-Dienst {env.LEAD_DIENST_TOKEN}
+		header_up -Cookie
+		header_up -Authorization
+		header_down -Server
+		# HSTS der Webseite (ohne includeSubDomains), nicht die des CRM
+		header_down Strict-Transport-Security "max-age=31536000"
 	}
 }
 
@@ -37,11 +61,11 @@
 			events 30
 			window 1m
 		}
-		# Anfrage- und Bewerbungsformular: 20 pro Minute je Absender (das CRM erlaubt ohnehin nur 5 pro Stunde)
+		# Anfrageformular im CRM (/anfrage): 20 pro Minute je Absender (das CRM erlaubt ohnehin nur 5 pro Stunde)
 		zone formulare {
 			match {
 				method POST
-				path /api/lead /api/bewerbung /anfrage
+				path /anfrage
 			}
 			key {remote_host}
 			events 20
@@ -57,7 +81,13 @@
 	# Nicht verraten, welche Technik läuft
 	header -Server
 	header -Via
-	reverse_proxy app:3000
+	# Die Formular-Schnittstellen sind nur über die Webseite erreichbar (mit Dienst-Schlüssel), nicht direkt
+	@nurUeberWebseite path /api/lead /api/lead/ /api/bewerbung /api/bewerbung/
+	respond @nurUeberWebseite 404
+	reverse_proxy app:3000 {
+		# Den Dienst-Schlüssel kann niemand von außen mitschicken
+		header_up -X-OZ-Dienst
+	}
 }
 
 # Firmen-Webseite, z. B. oz-kaelte.de (WEBSEITE_DOMAIN in der .env, siehe docs/WEBSEITE.md)
@@ -66,7 +96,38 @@
 	encode gzip
 	header -Server
 	header -Via
-	reverse_proxy webseite:80
+
+	# Anfrageformular (JSON per fetch oder normales Formular ohne JavaScript), höchstens 64 KB
+	@anfrage {
+		method POST
+		path /api/anfrage
+	}
+	handle @anfrage {
+		request_body {
+			max_size 64KB
+		}
+		rewrite * /api/lead
+		import an_crm
+	}
+	# Bewerbung mit Lebenslauf (PDF/Foto bis 10 MB)
+	@bewerbung {
+		method POST
+		path /api/bewerbung
+	}
+	handle @bewerbung {
+		request_body {
+			max_size 11MB
+		}
+		rewrite * /api/bewerbung
+		import an_crm
+	}
+	# Weitere Schnittstellen gibt es auf der Webseite nicht
+	handle /api/* {
+		respond 404
+	}
+	handle {
+		reverse_proxy webseite:80
+	}
 }
 
 # www.oz-kaelte.de → oz-kaelte.de

@@ -23,13 +23,19 @@ Was in diesem Ordner liegt, sehen die Besucher genau so.
 
 ## Formulare
 
-Anfrage- und Bewerbungsformular schicken direkt an das CRM (`https://crm.oz-kaelte.de/api/lead` und
-`/api/bewerbung`). Anfragen landen im **Posteingang** (mit 24-Stunden-Uhr), Bewerbungen verschlüsselt
-unter **Personal → Bewerbungen**. Schutz: unsichtbares Honigtopf-Feld, Mindestzeit von 3 Sekunden,
-Begrenzung pro Absender und Stunde, Zeilenumbrüche und Steuerzeichen werden aus Einzelfeldern entfernt,
-Lebensläufe werden am Inhalt geprüft (nur PDF, JPG, PNG, WebP, höchstens 10 MB).
-Das CRM nimmt nur Anfragen von `https://oz-kaelte.de` und `https://www.oz-kaelte.de` an
-(änderbar mit `LEAD_WEBSEITEN` in der `.env`).
+Anfrage- und Bewerbungsformular schicken an die **eigene Adresse der Webseite**
+(`/api/anfrage` und `/api/bewerbung`, gleiche Domain, kein CORS). Der Haupt-Caddy leitet im Server-Netz an
+das CRM weiter und hängt den geheimen Dienst-Schlüssel `LEAD_DIENST_TOKEN` an; der Browser sieht ihn nie.
+Die Schnittstelle kann nur neu anlegen und gibt nur „ok“ oder eine Fehlermeldung zurück.
+Anfragen landen im **Posteingang** (mit 24-Stunden-Uhr), Bewerbungen verschlüsselt unter
+**Personal → Bewerbungen**. Schutz: unsichtbares Honigtopf-Feld, Mindestzeit von 3 Sekunden, Höchstalter
+der Seite 7 Tage, Begrenzung pro Absender (Caddy 20/Minute, CRM 5/Stunde) und insgesamt (100/Stunde),
+Doppel-Absendeschutz über `idempotenz` (crypto.randomUUID()), feste Feldliste, Zeichen- und Unicode-Prüfung,
+höchstens 64 KB je Anfrage. Lebensläufe werden am Inhalt geprüft (nur PDF, JPG, PNG, WebP, höchstens 10 MB).
+Not-Aus: im CRM unter Integrationen oder `WEBSEITEN_ANNAHME="aus"` in der `.env`.
+
+Antworten für JavaScript: 200 `{ok:true}` (erst nach dem Speichern), 422 `{fehler}` (Angaben),
+429 (zu viele), 503 (Not-Aus), 413 (zu groß). Ohne JavaScript: Weiterleitung auf `/danke` bzw. kurze Fehlerseite.
 
 Die Formulare funktionieren erst, wenn die Seite unter oz-kaelte.de online ist.
 
