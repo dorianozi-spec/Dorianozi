@@ -5,13 +5,8 @@
 	admin off
 }
 
-:80 {
-	# Welche Seite gezeigt wird, steht in WEBSEITE_ORDNER (docker-compose.yml / .env):
-	#   /srv/bald  nur die "Öffnet bald"-Seite (Standard, bis die Firma eingetragen ist)
-	#   /srv       die volle Webseite
-	root * {$WEBSEITE_ORDNER:/srv/bald}
-	encode zstd gzip
-
+# Sicherheits-Header für jede Antwort, auch für die Fehlerseite (404)
+(sicherheit) {
 	header {
 		X-Content-Type-Options "nosniff"
 		X-Frame-Options "DENY"
@@ -21,6 +16,16 @@
 		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-qOhFsq0QMV2REqNwk5hGH5bZE9SkX6gt6yeyKdYPv+U='; font-src 'self'; connect-src 'self' {$CRM_URL}; form-action 'self' {$CRM_URL}; frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
 		-Server
 	}
+}
+
+:80 {
+	# Welche Seite gezeigt wird, steht in WEBSEITE_ORDNER (docker-compose.yml / .env):
+	#   /srv/bald  nur die "Öffnet bald"-Seite (Standard, bis die Firma eingetragen ist)
+	#   /srv       die volle Webseite
+	root * {$WEBSEITE_ORDNER:/srv/bald}
+	encode zstd gzip
+
+	import sicherheit
 
 	# Den Ordner der "Öffnet bald"-Seite nie direkt ausliefern
 	@bald path /bald /bald/*
@@ -49,6 +54,7 @@
 	file_server
 
 	handle_errors {
+		import sicherheit
 		@fehlt expression {err.status_code} == 404
 		handle @fehlt {
 			rewrite * /404.html

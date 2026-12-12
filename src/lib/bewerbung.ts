@@ -19,9 +19,9 @@ export const STATUS_STIL: Record<BewerbungStatus, string> = {
 
 const zuViele = begrenzer(5);
 
-export async function bewerbungAnnehmen(roh: Record<string, unknown>, datei: File | null, ip: string): Promise<{ ok: true } | { fehler: string }> {
+export async function bewerbungAnnehmen(roh: Record<string, unknown>, datei: File | null, ip: string): Promise<{ ok: true } | { fehler: string; gesperrt?: true }> {
   if (istSpam(roh)) return { ok: true }; // Bots bekommen "ok", es wird aber nichts gespeichert
-  if (zuViele(ip)) return { fehler: "Zu viele Versuche. Bitte später erneut versuchen oder anrufen." };
+  if (zuViele(ip)) return { fehler: "Zu viele Versuche. Bitte später erneut versuchen oder anrufen.", gesperrt: true };
   const p = bewerbungPruefen(roh);
   if ("fehler" in p) return p;
   const d = p.daten;
