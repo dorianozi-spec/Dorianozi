@@ -87,7 +87,7 @@ for i in $(seq 1 90); do
 done
 
 blau "5/6 Ihren Chef-Zugang anlegen …"
-printf '%s\n%s\n%s\n' "$ADMIN_NAME" "$ADMIN_EMAIL" "$ADMIN_PW" | docker compose exec -T app npx tsx scripts/admin-anlegen.ts
+printf '%s\n%s\n%s\n' "$ADMIN_NAME" "$ADMIN_EMAIL" "$ADMIN_PW" | docker compose exec -T app node node_modules/tsx/dist/cli.mjs scripts/admin-anlegen.ts
 
 blau "6/6 Nächtliches Backup einrichten …"
 bash deploy/backup-einrichten.sh || true

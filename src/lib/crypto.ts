@@ -1,5 +1,7 @@
 // Verschlüsselung sensibler Felder mit AES-256-GCM.
 // Format in der Datenbank: "v1:<iv>:<tag>:<daten>" (jeweils Base64).
+// Prüfwert (tag) immer genau 16 Byte: verkürzte Prüfwerte werden abgelehnt (sonst ließen sich
+// Daten mit wenigen Rateversuchen fälschen).
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 
 const PREFIX = "v1";
@@ -15,7 +17,7 @@ function key(): Buffer {
 export function encrypt(plain: string | null | undefined): string | null {
   if (plain === null || plain === undefined || plain === "") return null;
   const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", key(), iv);
+  const cipher = createCipheriv("aes-256-gcm", key(), iv, { authTagLength: 16 });
   const data = Buffer.concat([cipher.update(plain, "utf8"), cipher.final()]);
   const tag = cipher.getAuthTag();
   return [PREFIX, iv.toString("base64"), tag.toString("base64"), data.toString("base64")].join(":");
@@ -26,7 +28,7 @@ export function decrypt(value: string | null | undefined): string | null {
   const parts = value.split(":");
   if (parts.length !== 4 || parts[0] !== PREFIX) return value; // unverschlüsselter Altwert
   const [, iv, tag, data] = parts;
-  const decipher = createDecipheriv("aes-256-gcm", key(), Buffer.from(iv, "base64"));
+  const decipher = createDecipheriv("aes-256-gcm", key(), Buffer.from(iv, "base64"), { authTagLength: 16 });
   decipher.setAuthTag(Buffer.from(tag, "base64"));
   return Buffer.concat([decipher.update(Buffer.from(data, "base64")), decipher.final()]).toString("utf8");
 }
@@ -34,14 +36,14 @@ export function decrypt(value: string | null | undefined): string | null {
 /** Verschlüsselt Dateien (z. B. Lebensläufe). Format: iv (12 Byte) + tag (16 Byte) + Daten. */
 export function encryptBytes(daten: Buffer): Buffer {
   const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", key(), iv);
+  const cipher = createCipheriv("aes-256-gcm", key(), iv, { authTagLength: 16 });
   const enc = Buffer.concat([cipher.update(daten), cipher.final()]);
   return Buffer.concat([iv, cipher.getAuthTag(), enc]);
 }
 
 export function decryptBytes(daten: Buffer | Uint8Array): Buffer {
   const b = Buffer.from(daten);
-  const decipher = createDecipheriv("aes-256-gcm", key(), b.subarray(0, 12));
+  const decipher = createDecipheriv("aes-256-gcm", key(), b.subarray(0, 12), { authTagLength: 16 });
   decipher.setAuthTag(b.subarray(12, 28));
   return Buffer.concat([decipher.update(b.subarray(28)), decipher.final()]);
 }

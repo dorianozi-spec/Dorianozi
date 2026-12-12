@@ -43,7 +43,7 @@ In der Datei `.env` (`nano .env`) ausfüllen:
 
 ```bash
 docker compose up -d --build
-docker compose exec app npm run admin:anlegen
+docker compose exec app node node_modules/tsx/dist/cli.mjs scripts/admin-anlegen.ts
 ```
 
 Danach `https://crm.oz-kaelte.de` öffnen, anmelden und den Zwei-Faktor-Schutz mit der Authenticator-App einrichten.

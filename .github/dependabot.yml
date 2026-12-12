@@ -1,0 +1,21 @@
+# Dependabot: schlägt wöchentlich Updates mit Sicherheitskorrekturen als Pull Request vor.
+# Jedes Update läuft durch die Pipeline (Prüfung und Sicherheit) und wird erst nach Freigabe übernommen.
+# target-branch: main, weil der Standard-Branch des Repos derzeit nicht main ist.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    target-branch: main
+    schedule: { interval: weekly, day: monday, time: "05:00", timezone: Europe/Berlin }
+    open-pull-requests-limit: 5
+    groups:
+      kleine-updates:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: main
+    schedule: { interval: weekly, day: monday, time: "05:00", timezone: Europe/Berlin }
+  - package-ecosystem: docker
+    directories: [/, /deploy/caddy, /webseite]
+    target-branch: main
+    schedule: { interval: weekly, day: monday, time: "05:00", timezone: Europe/Berlin }
