@@ -40,7 +40,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ fehler: "Ungültige Daten" }, { status: 400, headers: cors });
   }
   const r = await bewerbungAnnehmen(roh, datei, absenderIp(req));
-  if (willJson) return NextResponse.json(r, { status: "fehler" in r ? 422 : 200, headers: cors });
+  if (willJson) return NextResponse.json(r, { status: "gesperrt" in r ? 429 : "fehler" in r ? 422 : 200, headers: cors });
   // Normales HTML-Formular (ohne JavaScript): zurück auf die Danke-Seite der Webseite
   const weiter = erlaubtesZiel(roh._weiter);
   if ("fehler" in r) return html("Bewerbung nicht gesendet", r.fehler, weiter ? new URL("/karriere/#bewerben", weiter).href : null);

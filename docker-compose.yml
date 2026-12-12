@@ -37,8 +37,9 @@ services:
       WEBSEITE_ORDNER: ${WEBSEITE_ORDNER:-/srv/bald}
 
   caddy:
-    # Webserver mit automatischem HTTPS-Zertifikat (Let's Encrypt)
-    image: caddy:2
+    # Webserver mit automatischem HTTPS-Zertifikat (Let's Encrypt) und Begrenzung je Absender
+    # (Caddy mit Zusatzmodul rate_limit, gebaut aus deploy/caddy/Dockerfile)
+    build: ./deploy/caddy
     restart: unless-stopped
     ports:
       - "80:80"

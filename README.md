@@ -5,7 +5,7 @@ Läuft im Browser am PC und als App auf dem Handy (iPhone/Android, „Zum Home-B
 
 ## Was Etappe 1 kann
 
-- **Sicherer Login** mit Passwort und Zwei-Faktor-Code (Authenticator-App), Sperre nach 5 Fehlversuchen
+- **Sicherer Login** mit Passwort und Zwei-Faktor-Code (Authenticator-App), Sperre nach 5 Fehlversuchen, zusätzlich Login-Bremse pro Internetanschluss (20 Fehlversuche in 15 Minuten)
 - **Rollen**: Chef/Admin, Büro, Monteur (Monteure sehen alles Nötige, können aber nichts löschen)
 - **Kunden** (Gewerbe/Privat) mit automatischer Kundennummer ab 10001, Ansprechpartnern, Suche
 - **Standorte** je Kunde mit Zugangsinfos (Schlüssel, Codes) und Navigation-Knopf
@@ -47,6 +47,21 @@ npm run admin:anlegen
 npm run dev
 npm test                          # F-Gas-Berechnung, Verschlüsselung, 2FA
 ```
+
+Lasttest (Webseite, CRM-Anmeldeseite, Login-Bremse, Formular-Schutz; gestuft 10/50/200, legt keine Daten an):
+
+```bash
+node deploy/lasttest.mjs          # Ergebnis in lasttest-ergebnis.json, Teile: web, voll, crm, login, formular
+```
+
+Sicherheits-Check von außen (TLS, Sicherheits-Header, Clickjacking, versteckte Dateien, Zugriffsschutz, CORS, CSRF, XSS-Probe, Begrenzung je Absender; ändert nichts):
+
+```bash
+node deploy/sicherheitscheck.mjs  # Ergebnis in sicherheitscheck-ergebnis.json
+```
+
+Begrenzung je Absender (IP) im Haupt-Caddy (`deploy/Caddyfile`, Zusatzmodul rate_limit aus `deploy/caddy/Dockerfile`):
+Webseite 600 Anfragen/Minute, CRM 1.200/Minute, Anmelden 30/Minute, Formulare 20/Minute. Darüber: HTTP 429.
 
 Ordnerstruktur:
 

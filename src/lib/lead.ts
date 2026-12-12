@@ -12,12 +12,12 @@ export { ANLIEGEN } from "./lead-pruefen";
 const zuViele = begrenzer(5); // max. 5 Anfragen pro Stunde und IP
 
 /** Nimmt Formulardaten (beliebige gängige Feldnamen) an. Ergebnis: ok, oder Fehlermeldung. Spam wird still verworfen. */
-export async function leadAnnehmen(roh: Record<string, unknown>, ip: string): Promise<{ ok: true } | { fehler: string }> {
+export async function leadAnnehmen(roh: Record<string, unknown>, ip: string): Promise<{ ok: true } | { fehler: string; gesperrt?: true }> {
   // Honigtopf: Feld "website" ist für Menschen unsichtbar – Bots füllen es aus
   if (feld(roh.website) || feld(roh.homepage)) return { ok: true };
   const start = Number(roh._t);
   if (Number.isFinite(start) && start > 0 && Date.now() - start < 3000) return { ok: true };
-  if (zuViele(ip)) return { fehler: "Zu viele Anfragen. Bitte später erneut versuchen oder anrufen." };
+  if (zuViele(ip)) return { fehler: "Zu viele Anfragen. Bitte später erneut versuchen oder anrufen.", gesperrt: true };
 
   const geprueft = leadPruefen(roh);
   if ("fehler" in geprueft) return geprueft;
