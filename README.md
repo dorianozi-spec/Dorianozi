@@ -5,7 +5,7 @@ Läuft im Browser am PC und als App auf dem Handy (iPhone/Android, „Zum Home-B
 
 ## Was Etappe 1 kann
 
-- **Sicherer Login** mit Passwort und Zwei-Faktor-Code (Authenticator-App), Sperre nach 5 Fehlversuchen
+- **Sicherer Login** mit Passwort und Zwei-Faktor-Code (Authenticator-App), Sperre nach 5 Fehlversuchen, zusätzlich Login-Bremse pro Internetanschluss (20 Fehlversuche in 15 Minuten)
 - **Rollen**: Chef/Admin, Büro, Monteur (Monteure sehen alles Nötige, können aber nichts löschen)
 - **Kunden** (Gewerbe/Privat) mit automatischer Kundennummer ab 10001, Ansprechpartnern, Suche
 - **Standorte** je Kunde mit Zugangsinfos (Schlüssel, Codes) und Navigation-Knopf
@@ -46,6 +46,12 @@ npx prisma migrate dev
 npm run admin:anlegen
 npm run dev
 npm test                          # F-Gas-Berechnung, Verschlüsselung, 2FA
+```
+
+Lasttest (Webseite, CRM-Anmeldeseite, Login-Bremse, Formular-Schutz; gestuft 10/50/200, legt keine Daten an):
+
+```bash
+node deploy/lasttest.mjs          # Ergebnis in lasttest-ergebnis.json, Teile: web, voll, crm, login, formular
 ```
 
 Ordnerstruktur:
