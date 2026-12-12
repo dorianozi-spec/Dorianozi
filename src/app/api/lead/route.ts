@@ -24,5 +24,6 @@ export async function POST(req: Request) {
     const ziel = "fehler" in r ? `/anfrage?fehler=${encodeURIComponent(r.fehler)}` : erlaubtesZiel(daten._weiter) ?? "/anfrage/danke";
     return NextResponse.redirect(new URL(ziel, req.url), 303);
   }
-  return NextResponse.json(r, { status: "fehler" in r ? 422 : 200, headers: cors });
+  // 429 = "zu viele Anfragen" (Begrenzung je Absender), 422 = Angaben unvollständig
+  return NextResponse.json(r, { status: "gesperrt" in r ? 429 : "fehler" in r ? 422 : 200, headers: cors });
 }

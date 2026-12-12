@@ -54,6 +54,15 @@ Lasttest (Webseite, CRM-Anmeldeseite, Login-Bremse, Formular-Schutz; gestuft 10/
 node deploy/lasttest.mjs          # Ergebnis in lasttest-ergebnis.json, Teile: web, voll, crm, login, formular
 ```
 
+Sicherheits-Check von außen (TLS, Sicherheits-Header, Clickjacking, versteckte Dateien, Zugriffsschutz, CORS, CSRF, XSS-Probe, Begrenzung je Absender; ändert nichts):
+
+```bash
+node deploy/sicherheitscheck.mjs  # Ergebnis in sicherheitscheck-ergebnis.json
+```
+
+Begrenzung je Absender (IP) im Haupt-Caddy (`deploy/Caddyfile`, Zusatzmodul rate_limit aus `deploy/caddy/Dockerfile`):
+Webseite 600 Anfragen/Minute, CRM 1.200/Minute, Anmelden 30/Minute, Formulare 20/Minute. Darüber: HTTP 429.
+
 Ordnerstruktur:
 
 | Pfad | Inhalt |

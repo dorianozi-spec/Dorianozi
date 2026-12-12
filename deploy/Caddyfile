@@ -1,21 +1,77 @@
 {
 	# Für die interne Platzhalter-Adresse (webseite.localhost) kein Zertifikat ins System eintragen
 	skip_install_trust
+	# Zusatzmodul rate_limit (deploy/caddy/Dockerfile): Begrenzung je Absender, vor allem anderen prüfen
+	order rate_limit before basic_auth
+}
+
+# Begrenzung je Absender (IP-Adresse). Normale Besucher und Mitarbeiter merken davon nichts:
+# Ein Seitenaufruf braucht etwa 15 Anfragen, ein Mensch schafft keine 600 pro Minute.
+# Wer darüber liegt (Bots, Angriffe), bekommt kurz "429 Too Many Requests".
+(grenze_webseite) {
+	rate_limit {
+		zone webseite {
+			key {remote_host}
+			events 600
+			window 1m
+		}
+	}
+}
+
+(grenze_crm) {
+	rate_limit {
+		# Alles im CRM: 1.200 Anfragen pro Minute je Absender (auch für ein Büro mit mehreren Leuten)
+		zone crm {
+			key {remote_host}
+			events 1200
+			window 1m
+		}
+		# Anmelden (Passwort und Handy-Code): 30 Versuche pro Minute je Absender.
+		# Zusätzlich sperrt das CRM selbst nach 20 Fehlversuchen je Anschluss bzw. 5 je Konto.
+		zone anmelden {
+			match {
+				method POST
+				path /login /login/*
+			}
+			key {remote_host}
+			events 30
+			window 1m
+		}
+		# Anfrage- und Bewerbungsformular: 20 pro Minute je Absender (das CRM erlaubt ohnehin nur 5 pro Stunde)
+		zone formulare {
+			match {
+				method POST
+				path /api/lead /api/bewerbung /anfrage
+			}
+			key {remote_host}
+			events 20
+			window 1m
+		}
+	}
 }
 
 # CRM, z. B. crm.oz-kaelte.de
 {$DOMAIN} {
+	import grenze_crm
 	encode gzip
+	# Nicht verraten, welche Technik läuft
+	header -Server
+	header -Via
 	reverse_proxy app:3000
 }
 
 # Firmen-Webseite, z. B. oz-kaelte.de (WEBSEITE_DOMAIN in der .env, siehe docs/WEBSEITE.md)
 {$WEBSEITE_DOMAIN} {
+	import grenze_webseite
 	encode gzip
+	header -Server
+	header -Via
 	reverse_proxy webseite:80
 }
 
 # www.oz-kaelte.de → oz-kaelte.de
 www.{$WEBSEITE_DOMAIN} {
+	header -Server
+	header Strict-Transport-Security "max-age=31536000"
 	redir https://{$WEBSEITE_DOMAIN}{uri} permanent
 }
