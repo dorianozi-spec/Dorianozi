@@ -12,10 +12,12 @@ import { Info, Kopf, StatusPunkt, Zurueck } from "@/components/ui";
 import { DEFINITIONEN, nummerText, type ProtokollTyp } from "@/lib/protokolle";
 import { addMonate } from "@/lib/fgas";
 import { Zeichen } from "@/components/symbole";
+import { LoeschSperreHinweis } from "@/components/loeschsperre-hinweis";
 
 export const dynamic = "force-dynamic";
 
-export default async function AnlageDetail({ params }: { params: Promise<{ id: string }> }) {
+export default async function AnlageDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ loeschen?: string; bis?: string }> }) {
+  const hinweis = await searchParams;
   const b = await requireBenutzer();
   const { id } = await params;
   const roh = await db.anlage.findUnique({
@@ -39,6 +41,7 @@ export default async function AnlageDetail({ params }: { params: Promise<{ id: s
   return (
     <>
       <Zurueck href={`/standorte/${a.standortId}`} text={roh.standort.bezeichnung} kette={[{ href: "/kunden", text: "Kunden" }, { href: `/kunden/${roh.standort.kundeId}`, text: kundenName(roh.standort.kunde) }, { href: `/standorte/${a.standortId}`, text: roh.standort.bezeichnung }]} aktuell={a.bezeichnung} />
+      <LoeschSperreHinweis p={hinweis} was="fgas" />
       <Kopf titel={a.bezeichnung} unter={`${ART_TEXT[a.art]}${a.hersteller ? ` · ${a.hersteller}` : ""}${a.modell ? ` ${a.modell}` : ""}`}>
         {bearbeiten && <Link href={`/anlagen/${id}/bearbeiten`} className="btn-zweit">Bearbeiten</Link>}
         {bearbeiten && <Link href={`/plantafel/neu?anlage=${id}`} className="btn-zweit">Einplanen</Link>}

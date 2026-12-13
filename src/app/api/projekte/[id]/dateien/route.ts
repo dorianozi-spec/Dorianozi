@@ -39,10 +39,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       const ap = await dateiSpeichern(a.inhalt, ordner, a.name);
       await db.projektEintrag.create({ data: { projektId: id, art: "DATEI", benutzerId: b.id, name: a.name, pfad: ap, typ: dateiTyp(a.inhalt)?.typ ?? (a.typ === "text/plain" ? "text/plain" : "application/octet-stream"), groesse: a.inhalt.length, betreff: `Anhang aus: ${m.betreff ?? "E-Mail"}` } });
     }
-    await protokoll(b.id, "E-Mail angehängt", "Projekt", id, m.betreff ?? datei.name);
+    await protokoll(b.id, "E-Mail angehängt", "Projekt", id);
     return NextResponse.json({ ok: true, id: mail.id, anhaenge: m.anhaenge.length });
   }
   const e = await db.projektEintrag.create({ data: { projektId: id, art: "DATEI", benutzerId: b.id, name: datei.name, pfad, typ: echterTyp, groesse: datei.size } });
-  await protokoll(b.id, "Datei angehängt", "Projekt", id, datei.name);
+  await protokoll(b.id, "Datei angehängt", "Projekt", id);
   return NextResponse.json({ ok: true, id: e.id });
 }

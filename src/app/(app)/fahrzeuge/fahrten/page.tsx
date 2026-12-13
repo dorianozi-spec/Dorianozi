@@ -15,7 +15,7 @@ const TAGE = [[1, "Mo"], [2, "Di"], [3, "Mi"], [4, "Do"], [5, "Fr"], [6, "Sa"], 
 export default async function FahrtenUndTanken() {
   const b = await requireBenutzer(NUR_ADMIN);
   await aufraeumen();
-  await protokoll(b.id, "angesehen", "Telematik", "-", "Fahrten & Tanken"); // Zugriffe auf Ortungsdaten werden protokolliert
+  await protokoll(b.id, "angesehen", "Telematik", "-", "Fahrten & Tanken", { kategorie: "zugriff" }); // Zugriffe auf Ortungsdaten werden protokolliert
   const seit = new Date(Date.now() - 180 * 86400_000);
   const [offen, geprueft, auffaellig, letzteTank, alleTank, fahrzeuge, az] = await Promise.all([
     db.fahrt.findMany({ where: { pruefung: "OFFEN" }, orderBy: { beginn: "desc" }, include: { fahrzeug: { select: { id: true, kennzeichen: true } } }, take: 50 }),

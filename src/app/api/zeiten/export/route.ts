@@ -3,6 +3,7 @@ import { apiBenutzer, DARF_BEARBEITEN } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { stundenVon, berlinTag, berlinZeit } from "@/lib/team";
 import { csvText as esc } from "@/lib/csv";
+import { protokoll } from "@/lib/protokoll";
 
 /** Monatsliste der Arbeitszeiten als CSV (Excel-tauglich, Semikolon, UTF-8 mit BOM). */
 export async function GET(req: Request) {
@@ -16,5 +17,6 @@ export async function GET(req: Request) {
   const zeilen = [["Mitarbeiter", "Datum", "Beginn", "Ende", "Pause (Min.)", "Stunden", "Art", "Projekt", "Notiz"].join(";")];
   for (const e of z)
     zeilen.push([esc(`${e.mitarbeiter.nachname}, ${e.mitarbeiter.vorname}`), berlinTag(e.beginn).split("-").reverse().join("."), berlinZeit(e.beginn), berlinZeit(e.ende!), String(e.pauseMin), stundenVon(e).toFixed(2).replace(".", ","), esc(e.art), esc(e.projekt ? `${e.projekt.nummer} ${e.projekt.titel}` : ""), esc(e.notiz ?? "")].join(";"));
+  await protokoll(b.id, "Arbeitszeiten exportiert", "Zeiten", undefined, `Monat ${monat}, ${z.length} Einträge`, { kategorie: "export" });
   return new NextResponse("﻿" + zeilen.join("\r\n"), { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="Arbeitszeiten-${monat}.csv"`, "Cache-Control": "no-store" } });
 }

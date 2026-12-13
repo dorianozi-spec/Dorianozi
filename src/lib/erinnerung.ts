@@ -55,6 +55,7 @@ export function erinnerungsText(p: {
   const text =
     `${anrede(p.kunde, p.ansprechpartner)}\n\n${kern}\n\n` +
     `Gern vereinbaren wir einen Termin mit Ihnen. Antworten Sie einfach auf diese E-Mail oder rufen Sie uns an.\n\n` +
+    `Wenn Sie keine Erinnerungen mehr von uns erhalten möchten, genügt eine kurze Antwort auf diese E-Mail.\n\n` +
     `Mit freundlichen Grüßen\n${p.absender}\n${FIRMA}`;
   return { betreff, text };
 }

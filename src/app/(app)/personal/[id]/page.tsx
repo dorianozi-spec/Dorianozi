@@ -3,17 +3,20 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireBenutzer, NUR_ADMIN } from "@/lib/auth";
 import { decrypt } from "@/lib/crypto";
+import { protokoll } from "@/lib/protokoll";
 import { datum, datumInput } from "@/lib/format";
 import { stammText } from "@/lib/stamm";
 import { MITARBEITER_GRUPPEN, ABWESENHEIT_TEXT, ABWESENHEIT_STIL, EREIGNIS_TEXT, EINSATZ_TEXT, naechsterGeburtstag } from "@/lib/team";
 import { mitarbeiterLoeschen, ereignisHinzufuegen, ereignisLoeschen, abwesenheitEintragen, abwesenheitLoeschen, ausruestungAusgeben, ausruestungZurueck } from "@/lib/aktionen/team";
 import { Formular, Absenden, LoeschenKnopf } from "@/components/formular";
 import { Kopf, Zurueck, Info, Leer } from "@/components/ui";
+import { LoeschSperreHinweis } from "@/components/loeschsperre-hinweis";
 
 export const dynamic = "force-dynamic";
 
-export default async function Personalakte({ params }: { params: Promise<{ id: string }> }) {
-  await requireBenutzer(NUR_ADMIN);
+export default async function Personalakte({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ loeschen?: string; bis?: string }> }) {
+  const hinweis = await searchParams;
+  const b = await requireBenutzer(NUR_ADMIN);
   const { id } = await params;
   const jahr = new Date().getUTCFullYear();
   const start = new Date(Date.UTC(jahr, 0, 1));
@@ -29,6 +32,8 @@ export default async function Personalakte({ params }: { params: Promise<{ id: s
     },
   });
   if (!m) notFound();
+  // Nur der erste Aufruf (ohne Rückmeldung einer Aktion) wird als Zugriff protokolliert.
+  if (!hinweis.loeschen) await protokoll(b.id, "Personalakte angesehen", "Mitarbeiter", id, undefined, { kategorie: "zugriff" });
   const imJahr = m.abwesenheiten.filter((a) => a.von >= start);
   const urlaub = imJahr.filter((a) => a.art === "URLAUB").reduce((s, a) => s + a.tage, 0);
   const krank = imJahr.filter((a) => a.art === "KRANK").reduce((s, a) => s + a.tage, 0);
@@ -39,6 +44,7 @@ export default async function Personalakte({ params }: { params: Promise<{ id: s
   return (
     <>
       <Zurueck href="/personal" text="Team" />
+      <LoeschSperreHinweis p={hinweis} was="zeiten" />
       <Kopf
         titel={`${m.vorname} ${m.nachname}`}
         unter={<span className="flex items-center gap-2"><span className="inline-block h-3 w-3 rounded-full" style={{ background: m.farbe }} />{m.position ?? "Mitarbeiter"}{!m.aktiv && " · ausgeschieden"}{g && ` · wird am ${datum(g.am)} ${g.alter} Jahre alt`}</span>}

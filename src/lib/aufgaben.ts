@@ -133,7 +133,9 @@ export async function aufgabenFuer(b: { id: string; rolle: Rolle }, jetzt = new 
         href: `/anlagen/${a.id}`, wann, ton: status === "ueberfaellig" ? "gefahr" : "warnung", aktion: "Einplanen",
       });
     }
-    if (buero) {
+    // Kein Erinnerungs-Vorschlag, wenn der Kunde Werbung widersprochen hat oder die Verarbeitung eingeschränkt ist (Art. 18, 21 DSGVO).
+    const erinnernErlaubt = !a.standort.kunde.werbewiderspruchAm && !a.standort.kunde.einschraenkungAm;
+    if (buero && erinnernErlaubt) {
       const was = erinnerungFaellig(t.naechsteDichtheit, a.letzteErinnerung, jetzt) ? "dichtheit" : erinnerungFaellig(t.naechsteWartung, a.letzteErinnerung, jetzt) ? "wartung" : null;
       if (was) {
         const wann = (was === "dichtheit" ? t.naechsteDichtheit : t.naechsteWartung)!;

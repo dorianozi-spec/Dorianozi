@@ -7,6 +7,7 @@ import { darfAnlage } from "@/lib/objektrechte";
 import { encrypt } from "@/lib/crypto";
 import { datum, ganzzahl, haken, text, zahl } from "@/lib/formdaten";
 import { protokoll } from "@/lib/protokoll";
+import { fgasPflichtBis } from "@/lib/datenschutz/loeschsperre";
 import type { FormZustand } from "@/components/formular";
 
 const ARTEN = ["KLIMA", "KAELTE", "WAERMEPUMPE"] as const;
@@ -75,6 +76,8 @@ export async function pruefungErledigt(id: string, was: "dichtheit" | "wartung",
 
 export async function anlageLoeschen(id: string) {
   const b = await requireBenutzer(DARF_BEARBEITEN);
+  const bis = await fgasPflichtBis({ anlageId: id }); // Datenschutz/F-Gas: Pflichtunterlagen nicht per Kaskade mitlöschen
+  if (bis) redirect(`/anlagen/${id}?loeschen=gesperrt&bis=${bis.toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" })}`);
   const a = await db.anlage.delete({ where: { id } });
   await protokoll(b.id, "gelöscht", "Anlage", id);
   redirect(`/standorte/${a.standortId}`);
@@ -83,6 +86,8 @@ export async function anlageLoeschen(id: string) {
 /** Vermerkt, dass der Kunde erinnert wurde (nach dem Öffnen in Outlook). */
 export async function erinnerungVermerken(id: string, was: string) {
   const b = await requireBenutzer(DARF_BEARBEITEN);
+  const kunde = (await db.anlage.findUnique({ where: { id }, select: { standort: { select: { kunde: { select: { werbewiderspruchAm: true, einschraenkungAm: true } } } } } }))?.standort.kunde;
+  if (!kunde || kunde.werbewiderspruchAm || kunde.einschraenkungAm) redirect(`/anlagen/${id}/erinnerung`);
   await db.anlage.update({ where: { id }, data: { letzteErinnerung: new Date() } });
   await protokoll(b.id, `Kunde erinnert (${was === "wartung" ? "Wartung" : "Dichtheitsprüfung"})`, "Anlage", id);
   revalidatePath("/");

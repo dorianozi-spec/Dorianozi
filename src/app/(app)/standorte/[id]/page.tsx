@@ -10,10 +10,12 @@ import { standortLoeschen } from "@/lib/aktionen/standorte";
 import { LoeschenKnopf } from "@/components/formular";
 import { Info, Kopf, Leer, StatusPunkt, Zurueck } from "@/components/ui";
 import { DEFINITIONEN, nummerText, type ProtokollTyp } from "@/lib/protokolle";
+import { LoeschSperreHinweis } from "@/components/loeschsperre-hinweis";
 
 export const dynamic = "force-dynamic";
 
-export default async function StandortDetail({ params }: { params: Promise<{ id: string }> }) {
+export default async function StandortDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ loeschen?: string; bis?: string }> }) {
+  const hinweis = await searchParams;
   const b = await requireBenutzer();
   const { id } = await params;
   const roh = await db.standort.findUnique({ where: { id }, include: { kunde: true, anlagen: { orderBy: { bezeichnung: "asc" } }, protokolle: { orderBy: { datum: "desc" }, take: 8, include: { anlage: true } } } });
@@ -26,6 +28,7 @@ export default async function StandortDetail({ params }: { params: Promise<{ id:
   return (
     <>
       <Zurueck href={`/kunden/${s.kundeId}?tab=einsatzadressen`} text={kundenName(roh.kunde)} kette={[{ href: "/kunden", text: "Kunden" }, { href: `/kunden/${s.kundeId}?tab=einsatzadressen`, text: kundenName(roh.kunde) }]} aktuell={s.bezeichnung} />
+      <LoeschSperreHinweis p={hinweis} was="fgas" />
       <Kopf titel={s.bezeichnung} unter={<><span className="font-semibold text-slate-700">Einsatzadresse</span> · {adresse || "Keine Adresse"}</>}>
         {adresse && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(adresse)}`} target="_blank" rel="noreferrer" className="btn-zweit">Navigation</a>}
         <Link href={`/standorte/${id}/arbeitsbericht`} className="btn-zweit">+ Arbeitsbericht</Link>
