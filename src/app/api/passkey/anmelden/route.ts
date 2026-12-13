@@ -6,6 +6,7 @@ import { sitzungAnlegen } from "@/lib/auth";
 import { anmeldungOptionen, anmeldungPruefen, herkunftOk, jsonLesen } from "@/lib/passkey";
 import { fehlversuchBremse, ipAusKopf, LOGIN_FENSTER_MINUTEN, LOGIN_MAX_JE_IP } from "@/lib/bremse";
 import { protokoll } from "@/lib/protokoll";
+import { geraetPruefen } from "@/lib/sicherheitshinweis";
 
 const KEIN_CACHE = { "Cache-Control": "no-store" };
 // Fehlversuche je Anschluss wie beim Passwort; dazu eine Grenze für das Anfordern von Herausforderungen
@@ -31,6 +32,7 @@ export async function POST(req: Request) {
     }
     await sitzungAnlegen(b.id, true, "passkey");
     await protokoll(b.id, "Anmeldung mit Passkey", "Benutzer", b.id);
+    await geraetPruefen(b, req.headers, ip);
     return antwort({ weiter: b.mussPasswortAendern ? "/login/passwort-festlegen" : "/" });
   }
   return antwort({ fehler: "Ungültige Anfrage" }, 400);

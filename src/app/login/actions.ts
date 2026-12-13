@@ -11,17 +11,21 @@ import { decrypt } from "@/lib/crypto";
 import { totpSchritt } from "@/lib/totp";
 import { protokoll } from "@/lib/protokoll";
 import { fehlversuchBremse, ipAusKopf, LOGIN_FENSTER_MINUTEN, LOGIN_MAX_JE_IP } from "@/lib/bremse";
+import { geraetPruefen, hinweisSenden } from "@/lib/sicherheitshinweis";
 import type { FormZustand } from "@/components/formular";
 
 let dummyHash: string | null = null;
 
-async function fehlversuch(id: string, anzahl: number) {
-  const neu = anzahl + 1;
+async function fehlversuch(b: { id: string; email: string; name: string; fehlversuche: number }, ip: string) {
+  const neu = b.fehlversuche + 1;
   await db.benutzer.update({
-    where: { id },
+    where: { id: b.id },
     data: { fehlversuche: neu, gesperrtBis: neu >= MAX_FEHLVERSUCHE ? new Date(Date.now() + SPERRE_MINUTEN * 60_000) : null },
   });
-  if (neu >= MAX_FEHLVERSUCHE) await protokoll(id, "gesperrt", "Benutzer", id, "Zu viele Fehlversuche");
+  if (neu >= MAX_FEHLVERSUCHE) {
+    await protokoll(b.id, "gesperrt", "Benutzer", b.id, "Zu viele Fehlversuche");
+    await hinweisSenden(b, "gesperrt", { ip, details: `${MAX_FEHLVERSUCHE} Fehlversuche, ${SPERRE_MINUTEN} Minuten gesperrt` });
+  }
 }
 
 const GESPERRT = `Zu viele Fehlversuche. Bitte in ${SPERRE_MINUTEN} Minuten erneut versuchen.`;
@@ -51,7 +55,7 @@ export async function anmelden(_: FormZustand, fd: FormData): Promise<FormZustan
   }
   if (!(await passwortPruefen(b.passwortHash, pw))) {
     bremse.fehlversuch(ip);
-    await fehlversuch(b.id, b.fehlversuche);
+    await fehlversuch(b, ip);
     return { fehler: ANMELDUNG_FALSCH };
   }
   await sitzungAnlegen(b.id);
@@ -69,7 +73,7 @@ export async function codePruefen(_: FormZustand, fd: FormData): Promise<FormZus
   const schritt = secret ? totpSchritt(secret, String(fd?.get("code") ?? "")) : null;
   if (schritt === null) {
     bremse.fehlversuch(ip);
-    await fehlversuch(b.id, b.fehlversuche);
+    await fehlversuch(b, ip);
     return { fehler: "Der Code stimmt nicht. Bitte den aktuellen Code aus der App eingeben." };
   }
   if (!(await totpSchrittVerbrauchen(b.id, schritt))) {
@@ -80,6 +84,7 @@ export async function codePruefen(_: FormZustand, fd: FormData): Promise<FormZus
   await db.benutzer.update({ where: { id: b.id }, data: { fehlversuche: 0, gesperrtBis: null } });
   await zweiFaktorBestaetigen(s.id, b.id);
   await protokoll(b.id, "angemeldet", "Benutzer", b.id);
+  await geraetPruefen(b, await headers(), ip);
   redirect(b.mussPasswortAendern ? "/login/passwort-festlegen" : "/");
 }
 
@@ -98,6 +103,8 @@ export async function zweiFaktorAktivieren(_: FormZustand, fd: FormData): Promis
   await db.benutzer.update({ where: { id: s.benutzer.id }, data: { totpAktiv: true, fehlversuche: 0, gesperrtBis: null } });
   await zweiFaktorBestaetigen(s.id, s.benutzer.id);
   await protokoll(s.benutzer.id, "2FA eingerichtet", "Benutzer", s.benutzer.id);
+  await hinweisSenden(s.benutzer, "zwei-faktor-eingerichtet", { ip });
+  await geraetPruefen(s.benutzer, await headers(), ip);
   redirect(s.benutzer.mussPasswortAendern ? "/login/passwort-festlegen" : "/");
 }
 
@@ -121,6 +128,7 @@ export async function passwortFestlegen(_: FormZustand, fd: FormData): Promise<F
   await db.benutzer.update({ where: { id: b.id }, data: { passwortHash: await passwortHash(neu), mussPasswortAendern: false } });
   await db.sitzung.deleteMany({ where: { benutzerId: b.id, id: { not: s.id } } });
   await protokoll(b.id, "Startpasswort ersetzt", "Benutzer", b.id, p.leakUngeprueft ? "Leak-Prüfung nicht erreichbar" : undefined);
+  await hinweisSenden(b, "startpasswort-ersetzt", { ip: await absender() });
   redirect("/");
 }
 

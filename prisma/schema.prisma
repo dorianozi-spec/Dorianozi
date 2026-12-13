@@ -34,6 +34,7 @@ model Benutzer {
   sachkundeNr         String? // Sachkundenachweis Kältetechnik (Kat. I), erscheint auf Protokollen
   sitzungen           Sitzung[]
   passkeys            Passkey[]
+  geraete             Geraet[]
   protokoll           Protokoll[]
   protokolle          Protokolleintrag[] @relation("Monteur")
   logbuch             LogbuchEintrag[]
@@ -71,6 +72,20 @@ model Passkey {
   zuletztBenutztAm DateTime?
 
   @@index([benutzerId])
+}
+
+// Bekannte Geräte (Browser) je Konto: Anmeldung von einem unbekannten Gerät löst einen Hinweis aus.
+// Gespeichert wird nur der Hash einer Zufallskennung aus einem Cookie, keine Gerätemerkmale.
+model Geraet {
+  id          String   @id @default(cuid())
+  benutzerId  String
+  benutzer    Benutzer @relation(fields: [benutzerId], references: [id], onDelete: Cascade)
+  kennungHash String
+  bezeichnung String // grob, z. B. "Chrome · Windows"
+  erstelltAm  DateTime @default(now())
+  zuletztAm   DateTime @default(now())
+
+  @@unique([benutzerId, kennungHash])
 }
 
 // Einmal-Herausforderungen für Passkeys: höchstens 5 Minuten gültig, werden beim Benutzen gelöscht.

@@ -7,6 +7,8 @@ import { herkunftOk, jsonLesen, MAX_PASSKEYS, registrierungOptionen, registrieru
 import { fehlversuchBremse, ipAusKopf, LOGIN_FENSTER_MINUTEN, LOGIN_MAX_JE_IP } from "@/lib/bremse";
 import { db } from "@/lib/db";
 import { protokoll } from "@/lib/protokoll";
+import { geraetAusAgent } from "@/lib/hinweis-text";
+import { hinweisSenden } from "@/lib/sicherheitshinweis";
 
 const KEIN_CACHE = { "Cache-Control": "no-store" };
 const bremse = fehlversuchBremse(LOGIN_MAX_JE_IP, LOGIN_FENSTER_MINUTEN * 60_000);
@@ -33,6 +35,7 @@ export async function POST(req: Request) {
     const fehler = await registrierungPruefen(s.benutzer, s.id, body.antwort, name);
     if (fehler) return antwort({ fehler }, 400);
     await protokoll(s.benutzer.id, "Passkey hinzugefügt", "Benutzer", s.benutzer.id, name);
+    await hinweisSenden(s.benutzer, "passkey-hinzugefuegt", { details: name, geraet: geraetAusAgent(req.headers.get("user-agent")), ip });
     return antwort({ ok: true });
   }
   return antwort({ fehler: "Ungültige Anfrage" }, 400);

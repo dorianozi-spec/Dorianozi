@@ -6,6 +6,7 @@ import { requireBenutzer, getSitzung, NUR_ADMIN, passwortHash, passwortPruefen }
 import { neuesPasswortPruefen } from "@/lib/passwort";
 import { text } from "@/lib/formdaten";
 import { protokoll } from "@/lib/protokoll";
+import { hinweisSenden } from "@/lib/sicherheitshinweis";
 import type { FormZustand } from "@/components/formular";
 
 const ROLLEN = ["ADMIN", "BUERO", "MONTEUR"] as const;
@@ -54,7 +55,7 @@ function startpasswort() {
 export async function zweiFaktorZuruecksetzen(id: string, _: FormZustand): Promise<FormZustand> {
   const admin = await requireBenutzer(NUR_ADMIN);
   if (id === admin.id) return { fehler: "Den eigenen Zwei-Faktor-Schutz bitte nicht hier zurücksetzen." };
-  const b = await db.benutzer.findUnique({ where: { id }, select: { id: true, name: true } });
+  const b = await db.benutzer.findUnique({ where: { id }, select: { id: true, name: true, email: true } });
   if (!b) return { fehler: "Benutzer nicht gefunden." };
   const pw = startpasswort();
   await db.benutzer.update({
@@ -65,6 +66,7 @@ export async function zweiFaktorZuruecksetzen(id: string, _: FormZustand): Promi
   // Auch Passkeys entfernen: Das Zurücksetzen ist für verlorene oder gestohlene Geräte gedacht
   const pk = await db.passkey.deleteMany({ where: { benutzerId: id } });
   await protokoll(admin.id, "2FA zurückgesetzt", "Benutzer", id, `neues Startpasswort vergeben${pk.count ? `, ${pk.count} Passkey(s) entfernt` : ""}`);
+  await hinweisSenden(b, "zwei-faktor-zurueckgesetzt", { details: `durch ${admin.name}` });
   revalidatePath("/benutzer");
   return { ok: `Neues Startpasswort für ${b.name}: ${pw} – nur persönlich oder am Telefon weitergeben, nicht per E-Mail. Es wird nicht noch einmal angezeigt.` };
 }
@@ -83,6 +85,7 @@ export async function passwortAendern(_: FormZustand, fd: FormData): Promise<For
   const weg = await db.sitzung.deleteMany({ where: { benutzerId: b.id, ...(jetzt ? { id: { not: jetzt.id } } : {}) } });
   const hinweis = [weg.count ? `${weg.count} andere Sitzung(en) beendet` : "", pf.leakUngeprueft ? "Leak-Prüfung nicht erreichbar" : ""].filter(Boolean).join(", ");
   await protokoll(b.id, "Passwort geändert", "Benutzer", b.id, hinweis || undefined);
+  await hinweisSenden(b, "passwort-geaendert");
   revalidatePath("/sicherheit");
   return { ok: weg.count ? `Passwort wurde geändert. Andere Geräte (${weg.count}) wurden abgemeldet.` : "Passwort wurde geändert." };
 }
@@ -95,6 +98,7 @@ export async function passkeyEntfernen(id: string, _: FormZustand): Promise<Form
   if (!pk) return { fehler: "Passkey nicht gefunden." };
   await db.passkey.deleteMany({ where: { id: pk.id, benutzerId: b.id } });
   await protokoll(b.id, "Passkey entfernt", "Benutzer", b.id, pk.name);
+  await hinweisSenden(b, "passkey-entfernt", { details: pk.name });
   revalidatePath("/sicherheit");
   return { ok: `Passkey „${pk.name}“ entfernt.` };
 }

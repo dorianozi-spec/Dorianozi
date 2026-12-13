@@ -3,6 +3,7 @@
 // Prüft Einrichten, Anmelden und alles, was abgelehnt werden muss: fremde Adresse, falsche Domain,
 // Wiederholung, Zähler rückwärts, ohne Benutzerprüfung, verfälschte Signatur, fremde Sitzung, falsches
 // Passwort, deaktiviertes Konto, Entfernen durch Fremde, 2FA-Zurücksetzen entfernt Passkeys.
+// Dazu der Hinweis "Anmeldung von neuem Gerät" (nicht beim ersten und nicht bei bekannten Geräten).
 //
 //   ZUGRIFFSTEST_ERLAUBT=ja node node_modules/tsx/dist/cli.mjs tests/zugriff/passkeytest.mts
 import { createHash, generateKeyPairSync, randomBytes, randomInt, sign, type KeyObject } from "node:crypto";
@@ -194,6 +195,13 @@ try {
   const nachFehlern = await anmelden(new Browser());
   pruefe(nachFehlern.status === 200, `Echte Anmeldung nach abgelehnten Versuchen geht nicht mehr: ${nachFehlern.status}`);
 
+  // Hinweis "neues Gerät": erstes Gerät nie, weiteres unbekanntes Gerät ja, bekanntes Gerät nicht noch einmal
+  const neueGeraete = () => db.protokoll.count({ where: { objektId: buero.b.id, aktion: "Anmeldung von neuem Gerät" } });
+  pruefe((await neueGeraete()) === 1, `Hinweis "neues Gerät": erwartet 1 (zweiter Browser), gefunden ${await neueGeraete()}`);
+  pruefe([...neu.cookies.keys()].some((k) => k.endsWith("oz_geraet")), "Kein Geräte-Cookie gesetzt");
+  pruefe((await anmelden(neu)).status === 200 && (await neueGeraete()) === 1, "Bekanntes Gerät löst trotzdem einen Hinweis aus");
+  pruefe((await db.geraet.count({ where: { benutzerId: buero.b.id } })) === 2, "Bekannte Geräte nicht gespeichert");
+
   // Deaktiviertes Konto
   await db.benutzer.update({ where: { id: buero.b.id }, data: { aktiv: false } });
   pruefe((await anmelden(new Browser())).status === 400, "Deaktiviertes Konto konnte sich mit Passkey anmelden");
@@ -226,4 +234,4 @@ if (fehler.length) {
   console.error(`\n${fehler.length} von ${schritte} Prüfungen fehlgeschlagen.`);
   process.exit(1);
 }
-console.log(`Passkeys ok: ${schritte} Prüfungen (Einrichten, Anmelden, Phishing-Adresse, falsche Domain, Wiederholung, Zähler, ohne PIN/Biometrie, Signatur, fremde Sitzung, Entfernen, 2FA-Zurücksetzen).`);
+console.log(`Passkeys ok: ${schritte} Prüfungen (Einrichten, Anmelden, Phishing-Adresse, falsche Domain, Wiederholung, Zähler, ohne PIN/Biometrie, Signatur, fremde Sitzung, Entfernen, 2FA-Zurücksetzen, Hinweis neues Gerät).`);
