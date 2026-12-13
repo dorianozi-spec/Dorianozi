@@ -2,14 +2,17 @@
 // mit bestätigter Identität und zugeordneter Person. Jeder Abruf wird protokolliert (Kategorie Export).
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { apiBenutzer, NUR_ADMIN } from "@/lib/auth";
+import { NUR_ADMIN } from "@/lib/auth";
+import { apiBestaetigung } from "@/lib/bestaetigung";
 import { protokoll } from "@/lib/protokoll";
 import { bewerbungAuskunft, kundenAuskunft, mitarbeiterAuskunft } from "@/lib/datenschutz/auskunft";
 import { ipAusKopf } from "@/lib/bremse";
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const b = await apiBenutzer(NUR_ADMIN);
-  if (!b) return new NextResponse("Kein Zugriff", { status: 403 });
+  // Datenexport: nur mit frischer Bestätigung (Code), sonst erst zur Bestätigungsseite
+  const pruefung = await apiBestaetigung(req, NUR_ADMIN);
+  if (pruefung.antwort) return pruefung.antwort;
+  const b = pruefung.benutzer;
   const { id } = await params;
   const a = await db.datenschutzAnfrage.findUnique({ where: { id } });
   if (!a) return new NextResponse("Nicht gefunden", { status: 404 });

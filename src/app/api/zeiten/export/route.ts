@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { apiBenutzer, DARF_BEARBEITEN } from "@/lib/auth";
+import { DARF_BEARBEITEN } from "@/lib/auth";
+import { apiBestaetigung } from "@/lib/bestaetigung";
 import { db } from "@/lib/db";
 import { stundenVon, berlinTag, berlinZeit } from "@/lib/team";
 import { csvText as esc } from "@/lib/csv";
@@ -7,8 +8,10 @@ import { protokoll } from "@/lib/protokoll";
 
 /** Monatsliste der Arbeitszeiten als CSV (Excel-tauglich, Semikolon, UTF-8 mit BOM). */
 export async function GET(req: Request) {
-  const b = await apiBenutzer(DARF_BEARBEITEN);
-  if (!b) return new NextResponse("Kein Zugriff", { status: 403 });
+  // Datenexport: nur mit frischer Bestätigung (Code), sonst erst zur Bestätigungsseite
+  const pruefung = await apiBestaetigung(req, DARF_BEARBEITEN);
+  if (pruefung.antwort) return pruefung.antwort;
+  const b = pruefung.benutzer;
   const monat = new URL(req.url).searchParams.get("monat") ?? new Date().toISOString().slice(0, 7);
   if (!/^\d{4}-\d{2}$/.test(monat)) return new NextResponse("Ungültiger Monat", { status: 400 });
   const start = new Date(`${monat}-01T00:00:00Z`);

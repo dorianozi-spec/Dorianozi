@@ -6,6 +6,7 @@ import { kundeAusKontakt } from "@/lib/eingang";
 import { requireBenutzer, DARF_BEARBEITEN, NUR_ADMIN } from "@/lib/auth";
 import { datum, text, zahl } from "@/lib/formdaten";
 import { protokoll } from "@/lib/protokoll";
+import { darfEinkauf } from "@/lib/rechte";
 import { anfragenNachAuftrag } from "@/lib/anfragen-sync";
 import { firmendaten, schreib, kalkulationsBasis } from "@/lib/einstellungen";
 import { abzugNetto } from "@/lib/belege";
@@ -120,12 +121,24 @@ function positionenAus(json: string | null): Position[] {
   }
 }
 
+async function einkaufspreiseBehalten(belegId: string, positionen: Position[]): Promise<Position[]> {
+  const schluessel = (p: { materialId?: string | null; bezeichnung: string }) => `${p.materialId ?? ""}|${p.bezeichnung}`;
+  const alt = await db.belegPosition.findMany({ where: { belegId }, select: { materialId: true, bezeichnung: true, ekPreis: true } });
+  const altEk = new Map(alt.map((p) => [schluessel(p), p.ekPreis]));
+  const ids = [...new Set(positionen.map((p) => p.materialId).filter((x): x is string => !!x))];
+  const katalog = new Map((await db.material.findMany({ where: { id: { in: ids } }, select: { id: true, ekPreis: true } })).map((m) => [m.id, m.ekPreis]));
+  return positionen.map((p) => ({ ...p, ekPreis: altEk.get(schluessel(p)) ?? (p.materialId ? katalog.get(p.materialId) ?? null : null) }));
+}
+
 export async function belegSpeichern(id: string, _: FormZustand, fd: FormData): Promise<FormZustand> {
   const b = await requireBenutzer(DARF_BEARBEITEN);
   const beleg = await db.beleg.findUnique({ where: { id } });
   if (!beleg) return { fehler: "Beleg nicht gefunden." };
   if (beleg.status !== "ENTWURF") return { fehler: "Festgeschriebene Belege können nicht mehr geändert werden (GoBD). Bitte stornieren und neu erstellen." };
-  const positionen = positionenAus(text(fd, "positionen"));
+  let positionen = positionenAus(text(fd, "positionen"));
+  // Ohne Einkaufspreis-Recht kennt der Browser die EK-Werte nicht: die gespeicherten bleiben erhalten
+  // (Zuordnung über Material + Bezeichnung, neue Katalog-Positionen bekommen den EK aus dem Katalog).
+  if (!darfEinkauf(b)) positionen = await einkaufspreiseBehalten(id, positionen);
   const mwstSatz = zahl(fd, "mwstSatz") ?? 19;
   const rabattProzent = Math.min(100, Math.max(0, zahl(fd, "rabattProzent") ?? 0));
   const s = belegSummen(positionen, mwstSatz, rabattProzent, await abzugFuer(beleg));
@@ -257,8 +270,10 @@ export async function stundensatzSpeichern(_: FormZustand, fd: FormData): Promis
 }
 
 export async function materialPreis(id: string, _: FormZustand, fd: FormData): Promise<FormZustand> {
-  await requireBenutzer(DARF_BEARBEITEN);
-  await db.material.update({ where: { id }, data: { ekPreis: zahl(fd, "ekPreis"), vkPreis: zahl(fd, "vkPreis"), artikelNr: text(fd, "artikelNr") } });
+  const b = await requireBenutzer(DARF_BEARBEITEN);
+  // Einkaufspreis nur von Berechtigten änderbar; sonst bleibt der gespeicherte Wert, egal was mitgeschickt wird
+  const ek = darfEinkauf(b) ? { ekPreis: zahl(fd, "ekPreis") } : {};
+  await db.material.update({ where: { id }, data: { ...ek, vkPreis: zahl(fd, "vkPreis"), artikelNr: text(fd, "artikelNr") } });
   revalidatePath("/material");
   return { ok: "✓" };
 }

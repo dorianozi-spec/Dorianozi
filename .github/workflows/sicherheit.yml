@@ -94,6 +94,11 @@ jobs:
           ZUGRIFFSTEST_ERLAUBT: "ja"
           BASIS_URL: http://localhost:3000
         run: node node_modules/tsx/dist/cli.mjs tests/zugriff/admintest.mts
+      - name: Produktionsfreigabe (Bestätigung vor Exporten, Notfall-Codes, Einkaufspreise, Sitzungsgrenze, Sicherheitslage)
+        env:
+          ZUGRIFFSTEST_ERLAUBT: "ja"
+          BASIS_URL: http://localhost:3000
+        run: node node_modules/tsx/dist/cli.mjs tests/zugriff/freigabetest.mts
       - name: Schlüsselwechsel und verschlüsselte Datei-Ablage
         env:
           ZUGRIFFSTEST_ERLAUBT: "ja"

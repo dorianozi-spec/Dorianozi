@@ -10,7 +10,7 @@ export function geraetAusAgent(ua: string | null | undefined): string {
 
 export type HinweisArt =
   | "neues-geraet" | "gesperrt" | "passwort-geaendert" | "startpasswort-ersetzt" | "zwei-faktor-eingerichtet"
-  | "zwei-faktor-zurueckgesetzt" | "passkey-hinzugefuegt" | "passkey-entfernt";
+  | "zwei-faktor-zurueckgesetzt" | "passkey-hinzugefuegt" | "passkey-entfernt" | "notfall-code-benutzt" | "notfall-codes-neu";
 
 const TITEL: Record<HinweisArt, string> = {
   "neues-geraet": "Anmeldung von einem neuen Gerät",
@@ -21,6 +21,8 @@ const TITEL: Record<HinweisArt, string> = {
   "zwei-faktor-zurueckgesetzt": "Ihr Zwei-Faktor-Schutz wurde zurückgesetzt",
   "passkey-hinzugefuegt": "Neuer Passkey eingerichtet",
   "passkey-entfernt": "Passkey entfernt",
+  "notfall-code-benutzt": "Anmeldung mit einem Notfall-Code",
+  "notfall-codes-neu": "Neue Notfall-Codes erzeugt",
 };
 
 export const hinweisTitel = (art: HinweisArt) => TITEL[art];

@@ -5,7 +5,7 @@ import type { Prisma, ProtokollKategorie } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireBenutzer, NUR_ADMIN } from "@/lib/auth";
 import { Chip, Filter, Kopf, Leer, Seiten, seiteAus, Suche, type Parameter } from "@/components/ui";
-import { KATEGORIE_TEXT, protokoll, protokollPruefen } from "@/lib/protokoll";
+import { KATEGORIE_TEXT, protokoll, protokollPruefenUndMerken } from "@/lib/protokoll";
 
 export const dynamic = "force-dynamic";
 const PRO_SEITE = 50;
@@ -20,7 +20,7 @@ export default async function Aenderungsprotokoll({ searchParams }: { searchPara
   const q = roh.q?.trim().slice(0, 100) || undefined;
   const kategorie = roh.kategorie && roh.kategorie in KATEGORIE_TEXT ? (roh.kategorie as ProtokollKategorie) : undefined;
   const p: Parameter = { objekt, wer, q, kategorie, seite: roh.seite };
-  const pruefung = roh.pruefen === "1" ? await protokollPruefen() : null;
+  const pruefung = roh.pruefen === "1" ? await protokollPruefenUndMerken("chef") : null;
   if (pruefung) await protokoll(ich.id, pruefung.ok ? "Kette geprüft: in Ordnung" : "Kette geprüft: FEHLER", "Protokoll", undefined, `${pruefung.geprueft} Einträge`, { kategorie: "sicherheit" });
 
   const where: Prisma.ProtokollWhereInput = {

@@ -7,7 +7,8 @@ import { neuesPasswortPruefen } from "@/lib/passwort";
 import { text } from "@/lib/formdaten";
 import { sicherheitsereignis } from "@/lib/sicherheitsereignis";
 import { hinweisSenden } from "@/lib/sicherheitshinweis";
-import { mitCodeBestaetigen } from "@/lib/bestaetigung";
+import { mitCodeBestaetigen, requireBestaetigung } from "@/lib/bestaetigung";
+import { notfallCodesErzeugen } from "@/lib/notfallcodes";
 import type { FormZustand } from "@/components/formular";
 
 const ROLLEN = ["ADMIN", "BUERO", "MONTEUR"] as const;
@@ -90,8 +91,9 @@ export async function zweiFaktorZuruecksetzen(id: string, _: FormZustand, fd?: F
     data: { totpAktiv: false, totpSecret: null, totpLetzterSchritt: null, passwortHash: await passwortHash(pw), mussPasswortAendern: true, fehlversuche: 0, gesperrtBis: null },
   });
   await db.sitzung.deleteMany({ where: { benutzerId: id } });
-  // Auch Passkeys entfernen: Das Zurücksetzen ist für verlorene oder gestohlene Geräte gedacht
+  // Auch Passkeys und Notfall-Codes entfernen: Das Zurücksetzen ist für verlorene oder gestohlene Geräte gedacht
   const pk = await db.passkey.deleteMany({ where: { benutzerId: id } });
+  await db.notfallCode.deleteMany({ where: { benutzerId: id } });
   await sicherheitsereignis(admin.id, "2FA zurückgesetzt", id, `neues Startpasswort vergeben${pk.count ? `, ${pk.count} Passkey(s) entfernt` : ""}`);
   await hinweisSenden(b, "zwei-faktor-zurueckgesetzt", { details: `durch ${admin.name}` });
   revalidatePath("/benutzer");
@@ -120,7 +122,8 @@ export async function passwortAendern(_: FormZustand, fd: FormData): Promise<For
 /** Mein Zugang: alle anderen Sitzungen dieses Benutzers beenden (z. B. Handy verloren). */
 /** Eigenen Passkey entfernen (z. B. Handy verloren). Nur eigene; fremde IDs tun nichts. */
 export async function passkeyEntfernen(id: string, _: FormZustand): Promise<FormZustand> {
-  const b = await requireBenutzer();
+  // Änderung an der eigenen Anmeldung: nur mit frischer Bestätigung (Code)
+  const b = await requireBestaetigung("/sicherheit");
   const pk = await db.passkey.findFirst({ where: { id, benutzerId: b.id }, select: { id: true, name: true } });
   if (!pk) return { fehler: "Passkey nicht gefunden." };
   await db.passkey.deleteMany({ where: { id: pk.id, benutzerId: b.id } });
@@ -138,4 +141,35 @@ export async function andereSitzungenBeenden(_: FormZustand): Promise<FormZustan
   await sicherheitsereignis(b.id, "Andere Sitzungen beendet", b.id, `${weg.count} Sitzung(en)`);
   revalidatePath("/sicherheit");
   return { ok: weg.count ? `${weg.count} andere Sitzung${weg.count === 1 ? "" : "en"} beendet.` : "Es gab keine anderen Sitzungen." };
+}
+
+/**
+ * Einkaufspreise, Margen und interne Kalkulation für ein Büro-Konto freischalten (mit Zwei-Faktor-Code)
+ * oder wieder entziehen (sofort, ohne Code: Schutzmaßnahme). Chef-Konten sehen sie immer, Monteure nie.
+ */
+export async function einkaufsrechtUmschalten(id: string, _: FormZustand, fd?: FormData): Promise<FormZustand> {
+  const admin = await requireBenutzer(NUR_ADMIN);
+  const b = await db.benutzer.findUnique({ where: { id }, select: { id: true, name: true, rolle: true, darfEinkaufspreise: true } });
+  if (!b) return { fehler: "Benutzer nicht gefunden." };
+  if (b.rolle !== "BUERO") return { fehler: "Das Recht gibt es nur für Büro-Konten (der Chef sieht Einkaufspreise immer, Monteure nie)." };
+  if (!b.darfEinkaufspreise) {
+    const nein = await mitCodeBestaetigen(admin, fd?.get("bestaetigung"), "Einkaufspreise freischalten");
+    if (nein) return { fehler: nein };
+  }
+  await db.benutzer.update({ where: { id }, data: { darfEinkaufspreise: !b.darfEinkaufspreise } });
+  await sicherheitsereignis(admin.id, b.darfEinkaufspreise ? "Recht entzogen" : "Recht vergeben", id, "Einkaufspreise und Margen");
+  revalidatePath("/benutzer");
+  return { ok: b.darfEinkaufspreise ? `${b.name} sieht keine Einkaufspreise mehr.` : `${b.name} sieht jetzt Einkaufspreise und Margen.` };
+}
+
+export type NotfallZustand = { codes?: string[]; fehler?: string } | undefined;
+
+/** Neue Notfall-Codes für das eigene Konto (alte werden ungültig). Nur mit frischer Bestätigung. */
+export async function notfallCodesNeu(_: NotfallZustand): Promise<NotfallZustand> {
+  const b = await requireBestaetigung("/sicherheit");
+  const codes = await notfallCodesErzeugen(b.id);
+  await sicherheitsereignis(b.id, "Notfall-Codes erzeugt", b.id, `${codes.length} neue Codes, alte ungültig`);
+  await hinweisSenden(b, "notfall-codes-neu");
+  revalidatePath("/sicherheit");
+  return { codes };
 }

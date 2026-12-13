@@ -1,11 +1,14 @@
 import { NextResponse } from "next/server";
-import { apiBenutzer, DARF_BEARBEITEN } from "@/lib/auth";
+import { DARF_BEARBEITEN } from "@/lib/auth";
+import { apiBestaetigung } from "@/lib/bestaetigung";
 import { lexwareZip } from "@/lib/lexware";
 import { protokoll } from "@/lib/protokoll";
 
 export async function GET(req: Request) {
-  const b = await apiBenutzer(DARF_BEARBEITEN);
-  if (!b) return new NextResponse("Kein Zugriff", { status: 403 });
+  // Datenexport: nur mit frischer Bestätigung (Code), sonst erst zur Bestätigungsseite
+  const pruefung = await apiBestaetigung(req, DARF_BEARBEITEN);
+  if (pruefung.antwort) return pruefung.antwort;
+  const b = pruefung.benutzer;
   const q = new URL(req.url).searchParams;
   const monat = q.get("monat") ?? new Date().toISOString().slice(0, 7);
   const jahr = q.get("jahr");

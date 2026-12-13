@@ -61,6 +61,7 @@ export const BEREICHE: Bereich[] = [
   { id: "sicherheit", text: "Sicherheit", zeichen: "sicherheit", pfade: ["/sicherheit", "/benutzer", "/datenschutz"], reiter: [
     { href: "/sicherheit", text: "Mein Zugang" },
     { href: "/benutzer", text: "Benutzer & Rollen", rollen: CHEF },
+    { href: "/sicherheit/lage", text: "Sicherheitslage", rollen: CHEF },
     { href: "/sicherheit/protokoll", text: "Änderungsprotokoll", rollen: CHEF },
     { href: "/datenschutz", text: "Datenschutz", rollen: CHEF },
     { href: "/sicherheit/webseite", text: "Webseiten-Annahme", rollen: CHEF },

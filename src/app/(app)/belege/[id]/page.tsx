@@ -14,11 +14,15 @@ import { kiAktiv } from "@/lib/ki";
 import { Formular, Absenden, LoeschenKnopf } from "@/components/formular";
 import { Kopf, Zurueck } from "@/components/ui";
 import { BelegStatus } from "@/components/beleg-status";
+import { darfEinkauf } from "@/lib/rechte";
+import { katalogVk } from "@/lib/kalkulation";
 
 export const dynamic = "force-dynamic";
 
 export default async function BelegSeite({ params }: { params: Promise<{ id: string }> }) {
-  await requireBenutzer(DARF_BEARBEITEN);
+  const ich = await requireBenutzer(DARF_BEARBEITEN);
+  // Einkaufspreise, Margen und Lohn-Selbstkosten nur für Berechtigte (serverseitig, nicht nur ausgeblendet)
+  const intern = darfEinkauf(ich);
   const { id } = await params;
   const b = await db.beleg.findUnique({
     where: { id },
@@ -26,14 +30,17 @@ export default async function BelegSeite({ params }: { params: Promise<{ id: str
   });
   if (!b) notFound();
   const [k, abzug, firma] = await Promise.all([kalkulationsBasis(), abzugNetto(b), firmendaten()]);
-  const positionen: Position[] = b.positionen.map((p) => ({ art: p.art, bezeichnung: p.bezeichnung, beschreibung: p.beschreibung, menge: p.menge, einheit: p.einheit, ekPreis: p.ekPreis, einzelpreis: p.einzelpreis, alternativ: p.alternativ, materialId: p.materialId }));
+  const positionen: Position[] = b.positionen.map((p) => ({ art: p.art, bezeichnung: p.bezeichnung, beschreibung: p.beschreibung, menge: p.menge, einheit: p.einheit, ekPreis: intern ? p.ekPreis : null, einzelpreis: p.einzelpreis, alternativ: p.alternativ, materialId: p.materialId }));
   const pdf = `/api/belege/${id}/pdf`;
   const entwurf = b.status === "ENTWURF";
   const ueberfaellig = b.status === "OFFEN" && !!b.faelligAm && b.faelligAm < new Date();
   const kundenMail = decrypt(b.kunde.email);
   const mailBetreff = `${BELEG_TEXT[b.art]} ${b.nummer ?? ""} – ${b.betreff}`;
   const mailText = `${b.kunde.anrede && b.kunde.nachname ? `Guten Tag ${b.kunde.anrede} ${b.kunde.nachname}` : "Sehr geehrte Damen und Herren"},\n\nanbei erhalten Sie unser${b.art === "ANGEBOT" ? " Angebot" : "e Rechnung"} ${b.nummer ?? ""} über ${euro(b.brutto)}.\n\nMit freundlichen Grüßen\n${firma.geschaeftsfuehrer}\n${firma.name}`;
-  const katalog = entwurf ? await db.material.findMany({ where: { aktiv: true }, orderBy: [{ kategorie: "asc" }, { bezeichnung: "asc" }], select: { id: true, bezeichnung: true, einheit: true, kategorie: true, ekPreis: true, vkPreis: true } }) : [];
+  const katalogRoh = entwurf ? await db.material.findMany({ where: { aktiv: true }, orderBy: [{ kategorie: "asc" }, { bezeichnung: "asc" }], select: { id: true, bezeichnung: true, einheit: true, kategorie: true, ekPreis: true, vkPreis: true } }) : [];
+  const aufschlag = k.gespeichert.materialAufschlagProzent;
+  // Ohne Recht: nur der fertige Verkaufspreis geht an den Browser, kein EK und kein Aufschlag
+  const katalog = intern ? katalogRoh : katalogRoh.map((m) => ({ ...m, ekPreis: null, vkPreis: katalogVk(m, aufschlag) || null }));
   const a = auswertung(positionen, b.rabattProzent, k.ergebnis.selbstkosten);
   const abschlaege = b.folgen.filter((f) => f.art === "ABSCHLAG" && f.status !== "STORNIERT");
 
@@ -62,8 +69,9 @@ export default async function BelegSeite({ params }: { params: Promise<{ id: str
             positionen={positionen}
             katalog={katalog}
             satz={k.satz}
-            selbstkosten={k.ergebnis.selbstkosten}
-            aufschlag={k.gespeichert.materialAufschlagProzent}
+            selbstkosten={intern ? k.ergebnis.selbstkosten : 0}
+            aufschlag={intern ? aufschlag : 0}
+            intern={intern}
             abzugNetto={abzug}
             action={belegSpeichern.bind(null, id)}
             ki={kiAktiv()}
@@ -124,12 +132,12 @@ export default async function BelegSeite({ params }: { params: Promise<{ id: str
               </section>
             )}
 
-            <section className="karte bg-slate-50 text-sm">
+            {intern && <section className="karte bg-slate-50 text-sm">
               <h2 className="mb-2 font-semibold">Kalkulation <span className="text-xs font-normal text-slate-500">(intern)</span></h2>
               <div className="flex justify-between"><span>Material EK → VK</span><span>{euro(a.materialEk)} → {euro(a.materialVk)}</span></div>
               <div className="flex justify-between"><span>Arbeit {a.stunden} Std.</span><span>{euro(a.lohnVk)}</span></div>
               <div className={`mt-1 flex justify-between font-semibold ${a.deckungsbeitrag < 0 ? "text-red-700" : "text-emerald-700"}`}><span>Deckungsbeitrag</span><span>{euro(a.deckungsbeitrag)} ({a.marge} %)</span></div>
-            </section>
+            </section>}
 
             {b.status !== "STORNIERT" && b.status !== "BEZAHLT" && (
               <LoeschenKnopf action={belegStatus.bind(null, id, "STORNIERT")} frage="Beleg stornieren? Er bleibt zur Nachvollziehbarkeit erhalten.">Stornieren</LoeschenKnopf>

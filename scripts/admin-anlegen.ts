@@ -2,6 +2,8 @@
 import { createInterface } from "node:readline";
 import { PrismaClient } from "@prisma/client";
 import { passwortHash, neuesPasswortPruefen } from "../src/lib/passwort";
+import { protokoll } from "../src/lib/protokoll";
+import { db as appDb } from "../src/lib/db";
 
 async function main() {
   const rl = createInterface({ input: process.stdin });
@@ -26,9 +28,14 @@ async function main() {
     // Vorhandener Zugang: Passwort neu, 2FA wird zurückgesetzt (Notfall, z. B. Handy verloren)
     update: { name, rolle: "ADMIN", passwortHash: await passwortHash(pw), aktiv: true, fehlversuche: 0, gesperrtBis: null, totpAktiv: false, totpSecret: null, totpLetzterSchritt: null },
   });
-  // Notfall-Zugang: alle bisherigen Sitzungen dieses Kontos beenden
+  // Notfall-Zugang: alle bisherigen Sitzungen, Passkeys und Notfall-Codes dieses Kontos beenden
+  // (das Handy mit Passkey/Codes ist vermutlich weg), und im Änderungsprotokoll festhalten.
   await db.sitzung.deleteMany({ where: { benutzerId: b.id } });
+  const pk = await db.passkey.deleteMany({ where: { benutzerId: b.id } });
+  await db.notfallCode.deleteMany({ where: { benutzerId: b.id } });
+  await protokoll(null, "Notfallzugang über Server-Skript", "Benutzer", b.id, `Chef-Zugang neu gesetzt, 2FA zurückgesetzt${pk.count ? `, ${pk.count} Passkey(s) entfernt` : ""}`, { kategorie: "sicherheit" });
   await db.$disconnect();
+  await appDb.$disconnect();
   console.log(`✓ Admin ${email} ist angelegt. Beim ersten Login wird der Zwei-Faktor-Schutz eingerichtet.`);
 }
 

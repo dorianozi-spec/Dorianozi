@@ -30,11 +30,13 @@ model Benutzer {
   gesperrtBis         DateTime?
   totpLetzterSchritt  Int? // zuletzt benutzter 2FA-Zeitschritt: jeder Code gilt nur einmal
   mussPasswortAendern Boolean            @default(false) // Startpasswort vom Admin: nach dem Login eigenes Passwort festlegen
+  darfEinkaufspreise  Boolean            @default(false) // Einkaufspreise, Margen, Lieferantenpreise sehen (Chef immer; Büro nur, wenn ausdrücklich freigeschaltet)
   erstelltAm          DateTime           @default(now())
   sachkundeNr         String? // Sachkundenachweis Kältetechnik (Kat. I), erscheint auf Protokollen
   sitzungen           Sitzung[]
   passkeys            Passkey[]
   geraete             Geraet[]
+  notfallCodes        NotfallCode[]
   protokoll           Protokoll[]
   protokolle          Protokolleintrag[] @relation("Monteur")
   logbuch             LogbuchEintrag[]
@@ -51,6 +53,7 @@ model Sitzung {
   erstelltAm     DateTime @default(now())
   zuletztAktivAm DateTime @default(now()) // für die Abmeldung nach Leerlauf
   verfahren      String   @default("passwort") // "passwort" (Passwort + 2FA-Code) oder "passkey"
+  bestaetigtAm   DateTime? // zuletzt mit Code erneut bestätigt (für Exporte und Sicherheits-Einstellungen, gilt 10 Minuten)
 
   @@index([benutzerId])
 }
@@ -76,6 +79,19 @@ model Passkey {
 
 // Bekannte Geräte (Browser) je Konto: Anmeldung von einem unbekannten Gerät löst einen Hinweis aus.
 // Gespeichert wird nur der Hash einer Zufallskennung aus einem Cookie, keine Gerätemerkmale.
+/// Notfall-Codes (Wiederherstellungscodes): je Code nur der SHA-256-Wert, jeder Code gilt einmal.
+/// Ersetzen den Zwei-Faktor-Code, wenn das Handy weg ist (Schutz gegen Aussperren).
+model NotfallCode {
+  id         String    @id @default(cuid())
+  benutzerId String
+  benutzer   Benutzer  @relation(fields: [benutzerId], references: [id], onDelete: Cascade)
+  codeHash   String    @unique
+  erstelltAm DateTime  @default(now())
+  benutztAm  DateTime?
+
+  @@index([benutzerId])
+}
+
 model Geraet {
   id          String   @id @default(cuid())
   benutzerId  String

@@ -121,6 +121,24 @@ export async function protokollPruefen(): Promise<PruefErgebnis & { unversiegelt
   return { ...alle, unversiegelt };
 }
 
+/** Ergebnis der letzten Echtheitsprüfung (für die Sicherheitslage). Nur Zahlen, keine Inhalte. */
+export type GemerktePruefung = { zeit: string; ok: boolean; geprueft: number; letzteSeq: number | null; fehler: number; unversiegelt: number; von: "nacht" | "chef" };
+const PRUEFUNG_SCHLUESSEL = "protokoll-pruefung";
+
+/** Prüft die Kette und merkt sich das Ergebnis (nachts im Backup-Lauf und auf Knopfdruck des Chefs). */
+export async function protokollPruefenUndMerken(von: GemerktePruefung["von"]) {
+  const e = await protokollPruefen();
+  const wert: GemerktePruefung = { zeit: new Date().toISOString(), ok: e.ok, geprueft: e.geprueft, letzteSeq: e.letzteSeq, fehler: e.fehler.length, unversiegelt: e.unversiegelt, von };
+  await db.einstellung.upsert({ where: { schluessel: PRUEFUNG_SCHLUESSEL }, create: { schluessel: PRUEFUNG_SCHLUESSEL, wert }, update: { wert } });
+  return e;
+}
+
+export async function letzteProtokollPruefung(): Promise<GemerktePruefung | null> {
+  const e = await db.einstellung.findUnique({ where: { schluessel: PRUEFUNG_SCHLUESSEL } });
+  const w = e?.wert as Partial<GemerktePruefung> | null;
+  return w && typeof w.zeit === "string" && typeof w.ok === "boolean" ? (w as GemerktePruefung) : null;
+}
+
 /**
  * Löscht Protokoll-Einträge, die älter als die Aufbewahrungsfrist sind, nur als zusammenhängenden Anfang
  * der Kette, und merkt sich den letzten gelöschten Hash als neuen Anker (damit die Prüfung weiter klappt).
