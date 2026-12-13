@@ -2,14 +2,14 @@
 // mit bestätigter Identität und zugeordneter Person. Jeder Abruf wird protokolliert (Kategorie Export).
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { getSitzung } from "@/lib/auth";
+import { apiBenutzer, NUR_ADMIN } from "@/lib/auth";
 import { protokoll } from "@/lib/protokoll";
 import { bewerbungAuskunft, kundenAuskunft, mitarbeiterAuskunft } from "@/lib/datenschutz/auskunft";
 import { ipAusKopf } from "@/lib/bremse";
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const s = await getSitzung();
-  if (!s || !s.zweiFaktorOk || s.benutzer.rolle !== "ADMIN") return new NextResponse("Kein Zugriff", { status: 403 });
+  const b = await apiBenutzer(NUR_ADMIN);
+  if (!b) return new NextResponse("Kein Zugriff", { status: 403 });
   const { id } = await params;
   const a = await db.datenschutzAnfrage.findUnique({ where: { id } });
   if (!a) return new NextResponse("Nicht gefunden", { status: 404 });
@@ -22,7 +22,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (!auskunft) return new NextResponse("Keine Person zugeordnet oder Daten nicht mehr vorhanden.", { status: 404 });
   await db.datenschutzAnfrage.update({ where: { id }, data: { exportAm: new Date() } });
   const ip = ipAusKopf(req.headers.get("x-forwarded-for"));
-  await protokoll(s.benutzer.id, a.art === "AUSKUNFT" ? "Auskunft erstellt (Art. 15)" : "Datenübertragung erstellt (Art. 20)", "DatenschutzAnfrage", id, `Nr. ${a.nummer}`, { kategorie: "export", ip: ip === "unbekannt" ? null : ip });
+  await protokoll(b.id, a.art === "AUSKUNFT" ? "Auskunft erstellt (Art. 15)" : "Datenübertragung erstellt (Art. 20)", "DatenschutzAnfrage", id, `Nr. ${a.nummer}`, { kategorie: "export", ip: ip === "unbekannt" ? null : ip });
   return new NextResponse(JSON.stringify(auskunft, null, 2), {
     headers: {
       "Content-Type": "application/json; charset=utf-8",

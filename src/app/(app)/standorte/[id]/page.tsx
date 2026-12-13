@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireBenutzer } from "@/lib/auth";
+import { darfStandort, sonst404 } from "@/lib/objektrechte";
 import { decryptFields, VERSCHLUESSELT } from "@/lib/crypto";
 import { datum, kundenName, ART_TEXT } from "@/lib/format";
 import { anlageTermine } from "@/lib/termine";
@@ -17,6 +18,7 @@ export default async function StandortDetail({ params }: { params: Promise<{ id:
   const { id } = await params;
   const roh = await db.standort.findUnique({ where: { id }, include: { kunde: true, anlagen: { orderBy: { bezeichnung: "asc" } }, protokolle: { orderBy: { datum: "desc" }, take: 8, include: { anlage: true } } } });
   if (!roh) notFound();
+  sonst404(await darfStandort(b, id)); // Monteure: nur Standorte ihrer Einsätze
   const s = decryptFields(roh, VERSCHLUESSELT.standort);
   const bearbeiten = b.rolle !== "MONTEUR";
   const adresse = [s.strasse, [s.plz, s.ort].filter(Boolean).join(" ")].filter(Boolean).join(", ");

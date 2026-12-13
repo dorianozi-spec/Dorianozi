@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireBenutzer, DARF_BEARBEITEN, NUR_ADMIN } from "@/lib/auth";
+import { darfEinsatz } from "@/lib/objektrechte";
 import { encrypt } from "@/lib/crypto";
 import { datum, text, zahl } from "@/lib/formdaten";
 import { protokoll } from "@/lib/protokoll";
@@ -230,7 +231,7 @@ function bild(fd: FormData, name: string): string | null {
 /** Abschluss vor Ort: Kunde und Monteur unterschreiben einmal – die Unterschrift gilt für alle Protokolle des Einsatzes. */
 export async function einsatzAbschliessen(id: string, _: FormZustand, fd: FormData): Promise<FormZustand> {
   const b = await requireBenutzer();
-  const e = await db.einsatz.findUnique({ where: { id } });
+  const e = (await darfEinsatz(b, id)) ? await db.einsatz.findUnique({ where: { id } }) : null; // Monteure: nur eigene
   if (!e) return { fehler: "Einsatz nicht gefunden." };
   if (e.abgeschlossenAm) return { fehler: "Der Einsatz ist schon abgeschlossen." };
   const stand = await mappenStand(id, e.protokolle);

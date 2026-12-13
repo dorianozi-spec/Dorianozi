@@ -18,33 +18,36 @@ enum Rolle {
 }
 
 model Benutzer {
-  id           String             @id @default(cuid())
-  email        String             @unique
-  name         String
-  rolle        Rolle              @default(MONTEUR)
-  passwortHash String
-  totpSecret   String? // verschlüsselt
-  totpAktiv    Boolean            @default(false)
-  aktiv        Boolean            @default(true)
-  fehlversuche Int                @default(0)
-  gesperrtBis  DateTime?
-  erstelltAm   DateTime           @default(now())
-  sachkundeNr  String? // Sachkundenachweis Kältetechnik (Kat. I), erscheint auf Protokollen
-  sitzungen    Sitzung[]
-  protokoll    Protokoll[]
-  protokolle   Protokolleintrag[] @relation("Monteur")
-  logbuch      LogbuchEintrag[]
-  mitarbeiter  Mitarbeiter?
+  id                  String             @id @default(cuid())
+  email               String             @unique
+  name                String
+  rolle               Rolle              @default(MONTEUR)
+  passwortHash        String
+  totpSecret          String? // verschlüsselt
+  totpAktiv           Boolean            @default(false)
+  aktiv               Boolean            @default(true)
+  fehlversuche        Int                @default(0)
+  gesperrtBis         DateTime?
+  totpLetzterSchritt  Int? // zuletzt benutzter 2FA-Zeitschritt: jeder Code gilt nur einmal
+  mussPasswortAendern Boolean            @default(false) // Startpasswort vom Admin: nach dem Login eigenes Passwort festlegen
+  erstelltAm          DateTime           @default(now())
+  sachkundeNr         String? // Sachkundenachweis Kältetechnik (Kat. I), erscheint auf Protokollen
+  sitzungen           Sitzung[]
+  protokoll           Protokoll[]
+  protokolle          Protokolleintrag[] @relation("Monteur")
+  logbuch             LogbuchEintrag[]
+  mitarbeiter         Mitarbeiter?
 }
 
 model Sitzung {
-  id           String   @id @default(cuid())
-  tokenHash    String   @unique
-  benutzerId   String
-  benutzer     Benutzer @relation(fields: [benutzerId], references: [id], onDelete: Cascade)
-  zweiFaktorOk Boolean  @default(false)
-  laeuftAbAm   DateTime
-  erstelltAm   DateTime @default(now())
+  id             String   @id @default(cuid())
+  tokenHash      String   @unique
+  benutzerId     String
+  benutzer       Benutzer @relation(fields: [benutzerId], references: [id], onDelete: Cascade)
+  zweiFaktorOk   Boolean  @default(false)
+  laeuftAbAm     DateTime
+  erstelltAm     DateTime @default(now())
+  zuletztAktivAm DateTime @default(now()) // für die Abmeldung nach Leerlauf
 
   @@index([benutzerId])
 }

@@ -1,7 +1,12 @@
 node_modules
 .next
 .env
+.env.*
 .git
+.github
 backups
 daten
 webseite
+docs
+tests
+*.tsbuildinfo

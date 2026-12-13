@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
-import { getSitzung } from "@/lib/auth";
+import { apiBenutzer, DARF_BEARBEITEN } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { dateiLesen } from "@/lib/dateien";
 
 const ANZEIGEN = ["application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain"];
 
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
-  const s = await getSitzung();
-  if (!s || !s.zweiFaktorOk || s.benutzer.rolle === "MONTEUR") return new NextResponse("Kein Zugriff", { status: 403 });
+  const b = await apiBenutzer(DARF_BEARBEITEN);
+  if (!b) return new NextResponse("Kein Zugriff", { status: 403 });
   const e = await db.projektEintrag.findUnique({ where: { id: (await params).id } });
   const inhalt = e?.pfad ? await dateiLesen(e.pfad) : null;
   if (!e || !inhalt) return new NextResponse("Nicht gefunden", { status: 404 });

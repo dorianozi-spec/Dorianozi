@@ -1,0 +1,6 @@
+# Geprüfte Funde der statischen Code-Analyse (Semgrep), die bewusst akzeptiert sind.
+# Format: <Regel-Kurzname> <Pfad oder *>   # Begründung, Datum
+# Neue Einträge nur nach Prüfung, mit Begründung. Alles andere mit Schweregrad ERROR stoppt die Pipeline.
+insecure-innerhtml webseite/assets/js/main.js        # setzt nur den vorher gemerkten eigenen Knopftext zurück, keine Eingaben (geprüft 12.12.2026)
+insecure-document-method webseite/assets/js/main.js  # gleiche Stelle wie oben (geprüft 12.12.2026)
+useless-ternary *                                     # Code-Stil, keine Sicherheitsfrage

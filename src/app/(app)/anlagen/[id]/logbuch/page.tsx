@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireBenutzer } from "@/lib/auth";
+import { imBereich, monteurBereich, sonst404 } from "@/lib/objektrechte";
 import { datum, datumInput, kundenName } from "@/lib/format";
 import { LOGBUCH_TEXT } from "@/lib/pdf";
 import { logbuchEintragen } from "@/lib/aktionen/protokolle";
@@ -12,10 +13,11 @@ import { Kopf, Leer, Zurueck } from "@/components/ui";
 export const dynamic = "force-dynamic";
 
 export default async function Logbuch({ params }: { params: Promise<{ id: string }> }) {
-  await requireBenutzer();
+  const b = await requireBenutzer();
   const { id } = await params;
   const a = await db.anlage.findUnique({ where: { id }, include: { standort: { include: { kunde: true } }, logbuch: { orderBy: { datum: "desc" } } } });
   if (!a) notFound();
+  sonst404(imBereich(await monteurBereich(b), "standort", a.standortId));
   const summe = (art: string) => a.logbuch.filter((e) => e.art === art).reduce((s, e) => s + (e.mengeKg ?? 0), 0);
 
   return (

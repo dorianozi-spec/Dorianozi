@@ -7,11 +7,22 @@
 #   web      nur Caddy ↔ Webseite, ohne Internet. Die Webseite hat keinen Weg zum CRM oder zur Datenbank.
 #
 # Protokolle: höchstens 3 × 10 MB je Dienst, ältere werden überschrieben (keine endlosen Logs)
+#
+# Container-Härtung (Abschnitt 13): kein Dienst darf sich zusätzliche Rechte holen (no-new-privileges),
+# alle Linux-Sonderrechte sind abgeschaltet (cap_drop: ALL) und nur einzeln wieder erlaubt, wo nötig.
+# App, Caddy und Webseite laufen mit schreibgeschütztem Dateisystem; jeder Dienst hat Speicher- und
+# Prozessgrenzen, damit ein Fehler oder Angriff nicht den ganzen Server lahmlegt (Server: 4 GB RAM).
 x-protokoll: &protokoll
   driver: json-file
   options:
     max-size: "10m"
     max-file: "3"
+
+x-gehaertet: &gehaertet
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
 
 services:
   db:
@@ -30,6 +41,11 @@ services:
     # Kein Port nach außen: die Datenbank ist nur für die App erreichbar
     networks: [intern]
     logging: *protokoll
+    <<: *gehaertet
+    # Postgres startet als root und wechselt dann zum Benutzer "postgres": dafür diese fünf Rechte
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    mem_limit: 1g
+    pids_limit: 200
 
   app:
     build: .
@@ -43,6 +59,15 @@ services:
       - ./daten:/app/daten # hochgeladene Belege (Eingangsrechnungen, Anhänge)
     networks: [intern, extern]
     logging: *protokoll
+    # Läuft als Benutzer "node" (Dockerfile). Die Ordner daten/ und backups/ müssen diesem Benutzer
+    # gehören (einmalig: chown -R 1000:1000 daten backups, siehe docs/sicherheit/BETRIEB.md).
+    <<: *gehaertet
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+      - /app/.next/cache:size=256m,uid=1000,gid=1000,mode=0700
+    mem_limit: 1536m
+    pids_limit: 300
 
   webseite:
     # Firmen-Webseite (oz-kaelte.de): reine HTML-Dateien aus dem Ordner webseite/, Anleitung: docs/WEBSEITE.md
@@ -53,6 +78,16 @@ services:
       WEBSEITE_ORDNER: ${WEBSEITE_ORDNER:-/srv/bald}
     networks: [web]
     logging: *protokoll
+    <<: *gehaertet
+    # Läuft ohne root und ganz ohne Sonderrechte; Port 80 freigeben nur innerhalb dieses Containers
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: 0
+    read_only: true
+    tmpfs:
+      - /config:size=16m,uid=1000,gid=1000,mode=0700
+      - /data:size=16m,uid=1000,gid=1000,mode=0700
+    mem_limit: 256m
+    pids_limit: 100
 
   caddy:
     # Webserver mit automatischem HTTPS-Zertifikat (Let's Encrypt) und Begrenzung je Absender
@@ -76,6 +111,16 @@ services:
       - webseite
     networks: [extern, web]
     logging: *protokoll
+    <<: *gehaertet
+    # Läuft ohne root (Benutzer 1000, deploy/caddy/Dockerfile) und ganz ohne Sonderrechte;
+    # Ports 80/443 freigeben nur innerhalb dieses Containers
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: 0
+    read_only: true
+    tmpfs: # Zertifikate liegen im Volume caddydaten (/data)
+      - /config:size=16m,uid=1000,gid=1000,mode=0700
+    mem_limit: 512m
+    pids_limit: 200
 
 networks:
   extern: {}

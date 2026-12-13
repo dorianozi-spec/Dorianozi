@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireBenutzer, DARF_BEARBEITEN } from "@/lib/auth";
+import { darfProtokoll, sonst404 } from "@/lib/objektrechte";
 import { belegNeu } from "@/lib/aktionen/belege";
 import { ladeProtokoll } from "@/lib/protokoll-laden";
 import { DEFINITIONEN, nummerText, wertText, type MaterialZeile } from "@/lib/protokolle";
@@ -15,6 +16,7 @@ export default async function ProtokollAnsicht({ params, searchParams }: { param
   const { neu } = await searchParams;
   const p = await ladeProtokoll(id);
   if (!p) notFound();
+  sonst404(await darfProtokoll(benutzer, p)); // Monteure: eigene und die ihrer Einsätze
   const def = DEFINITIONEN[p.typ];
   const zurueck = p.anlage ? { href: `/anlagen/${p.anlage.id}`, text: p.anlage.bezeichnung } : { href: `/standorte/${p.standortId}`, text: p.standort.bezeichnung };
   const rot = (v: unknown) => v === "mangel" || v === "undicht";

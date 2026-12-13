@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireBenutzer, DARF_BEARBEITEN } from "@/lib/auth";
+import { darfEinsatz, sonst404 } from "@/lib/objektrechte";
 import { decrypt } from "@/lib/crypto";
 import { datum, kundenName, zahl, ART_TEXT } from "@/lib/format";
 import { EINSATZ_TEXT, berlinTag, berlinZeit, stundenVon, stundenText } from "@/lib/team";
@@ -33,6 +34,7 @@ export default async function EinsatzSeite({ params, searchParams }: { params: P
     include: { mitarbeiter: true, fahrzeug: true, anlage: true, standort: { include: { kunde: true } }, projekt: { select: { id: true, nummer: true, titel: true, beschreibung: true } } },
   });
   if (!e) notFound();
+  sonst404(await darfEinsatz(b, id)); // Monteure: nur Einsätze, für die sie eingeteilt sind
   const darf = DARF_BEARBEITEN.includes(b.rolle);
   const meins = e.mitarbeiter.some((m) => m.benutzerId === b.id);
   const tab: ReiterId = REITER.includes(sp.tab as ReiterId) ? (sp.tab as ReiterId) : "auftrag";

@@ -1,0 +1,108 @@
+# Sicherer Betrieb: Container, Backups, Wiederherstellung
+
+## Gehärtete Container
+
+Alle vier Dienste (`docker-compose.yml`):
+
+- dürfen sich keine zusätzlichen Rechte holen (`no-new-privileges`) und haben alle Linux-Sonderrechte
+  abgegeben (`cap_drop: ALL`). Nur die Datenbank behält fünf Rechte, die Postgres zum Start braucht.
+- haben Speicher- und Prozessgrenzen (Server: 4 GB RAM).
+- App, Caddy und Webseite laufen als Benutzer 1000 (nicht root) mit schreibgeschütztem Dateisystem.
+  Schreiben dürfen sie nur in ihre Datenordner (`daten/`, `backups/`, Caddy-Zertifikate) und in
+  Zwischenspeicher im Arbeitsspeicher (`tmpfs`).
+- Im App-Image gibt es kein npm/npx mehr. Skripte laufen so:
+  `docker compose exec app node node_modules/tsx/dist/cli.mjs scripts/<skript>.ts`
+
+### Einmalige Umstellung auf dem Server
+
+Die Ordner `daten/`, `backups/` und das Zertifikats-Volume müssen danach Benutzer 1000 gehören.
+Das erledigt ein Skript, das vorher einen Wiederherstellungspunkt anlegt (Datenbank, `.env`, Commit):
+
+```bash
+cd /opt/oz-crm && git pull && bash deploy/haertung-umstellen.sh
+```
+
+Zurück, falls nötig: `git checkout <Commit aus /root/oz-crm-commit-vor-haertung-…> && docker compose up -d --build`.
+
+## Backups
+
+`deploy/backup.sh` (jede Nacht 2:30 Uhr) sichert:
+
+| Was | Wie | Aufbewahrung |
+|---|---|---|
+| Datenbank | `pg_dump`, verschlüsselt (`backups/Datenbank/*.dump.gpg`) | 30 Tage |
+| Hochgeladene Dateien | `tar` von `daten/`, verschlüsselt (`backups/Dateien-verschluesselt/*.tar.gpg`) | 14 Tage |
+| Lesbare Ordnerstruktur | Export Kunden/Standorte/Anlagen (`backups/Ordner`) | jeweils aktuell |
+| Papierkorb (nur Storage Box) | Was in der Ordnerstruktur gelöscht oder geändert wurde (`Papierkorb/<Datum>/Ordner/…`) | höchstens 30 Tage |
+| Lösch-Journal | Nur Tabelle, Datensatz-ID, Datum, Grund-Kategorie (`backups/Loeschjournal/loeschjournal.json`), sobald das Datenschutz-Modul eingespielt ist | jeweils aktuell |
+
+Alles wird per SSH auf die Hetzner Storage Box übertragen. Halb fertige Dateien heißen `*.teil` und
+werden nie übertragen. Verschlüsselte Sicherungen gehen nicht in den Papierkorb, damit die Fristen oben
+genau gelten. Der Papierkorb wird bei jedem Lauf aufgeräumt (mit `rsync`, weil die Storage Box kein
+`find` kennt).
+
+### Verschlüsselung: zwei Modi
+
+1. **Backup-Passwort** (Standard): `BACKUP_PASSPHRASE` in der `.env`. Einfach, aber wer den Server
+   übernimmt, kann mit dem Passwort auch alle Backups lesen.
+2. **Öffentlicher Schlüssel** (empfohlen): Der Server bekommt nur den öffentlichen Schlüssel und kann
+   damit nur verschlüsseln. Lesen kann nur, wer den geheimen Schlüssel hat (offline, z. B. auf einem
+   USB-Stick im Tresor und im Passwort-Manager).
+
+   Einrichtung (auf einem eigenen Rechner, nicht auf dem Server):
+   ```bash
+   gpg --quick-gen-key "OZ CRM Backup <backup@oz-kaelte.de>" rsa4096 encr never
+   gpg --armor --export backup@oz-kaelte.de > backup-oeffentlich.asc        # darf auf den Server
+   gpg --armor --export-secret-keys backup@oz-kaelte.de > backup-GEHEIM.asc # NIE auf den Server
+   ```
+   Auf dem Server:
+   ```bash
+   gpg --import backup-oeffentlich.asc
+   gpg --list-keys --with-colons backup@oz-kaelte.de | awk -F: '/^fpr/{print $10; exit}'
+   # Ausgabe in die .env: BACKUP_GPG_EMPFAENGER="<Fingerabdruck>"
+   ```
+   Ältere Backups bleiben mit dem Passwort lesbar; das Passwort also erst löschen, wenn diese abgelaufen sind.
+
+### Schutz gegen Löschen (unveränderliche Kopie)
+
+Der Server hat einen SSH-Schlüssel für die Storage Box und könnte dort auch löschen. Deshalb zusätzlich
+in der Hetzner Console für die Storage Box **automatische Snapshots** einschalten (z. B. täglich;
+BX11 hat 10 Plätze, der älteste wird automatisch ersetzt). Das Snapshot-Verzeichnis ist über SSH nur
+lesbar (laut Hetzner-Doku "Storage Box Snapshots"); verwaltet und gelöscht werden Snapshots nur in der
+Hetzner Console (dort Zwei-Faktor-Anmeldung verwenden). Ergänzend eine zweite Kopie an einem anderen Ort
+(z. B. monatlich verschlüsselt auf eine externe Festplatte im Büro).
+
+## Wiederherstellungstest
+
+```bash
+bash /opt/oz-crm/deploy/wiederherstellung-test.sh            # neuestes Backup
+bash /opt/oz-crm/deploy/wiederherstellung-test.sh <datei>    # bestimmtes Backup
+```
+
+Das Skript entschlüsselt das Backup, spielt es in eine Wegwerf-Datenbank ohne Netzwerk ein und vergleicht
+die Anzahl der Einträge je Tabelle mit der echten Datenbank. Es zeigt nur Zahlen, keine Inhalte, und
+verändert die echte Datenbank nicht. Empfehlung: einmal im Monat ausführen und das Ergebnis notieren.
+
+### Echte Wiederherstellung: Lösch-Journal anwenden
+
+Nach dem Einspielen eines alten Datenbank-Backups und **bevor** die App wieder für Nutzer freigegeben wird,
+muss alles, was seit dem Backup gelöscht wurde (z. B. nach einem Löschantrag), wieder gelöscht werden:
+
+```bash
+docker compose exec -T app node node_modules/tsx/dist/cli.mjs scripts/loeschjournal-anwenden.ts /backups/Loeschjournal/loeschjournal.json --probe   # nur anzeigen
+docker compose exec -T app node node_modules/tsx/dist/cli.mjs scripts/loeschjournal-anwenden.ts /backups/Loeschjournal/loeschjournal.json           # anwenden
+```
+
+Ist der Server weg, liegt die Datei auf der Storage Box unter `OZ-CRM-Backup/Loeschjournal/`.
+
+Im Modus "öffentlicher Schlüssel" liegt der geheime Schlüssel nicht auf dem Server: den Test dann auf
+einem eigenen Rechner mit Docker ausführen oder den Schlüssel nur für den Test importieren und danach
+wieder löschen (`gpg --delete-secret-keys`).
+
+## Eigener Datenbank-Zugang für die App (vorbereitet)
+
+Heute verbindet sich die App mit dem Datenbank-Hauptbenutzer. Besser: eine eigene Rolle, die nur Daten
+lesen und schreiben, aber keine Tabellen anlegen/löschen und keine Serverbefehle ausführen darf.
+Schemaänderungen (Migrationen) laufen dann mit einem getrennten Zugang (`MIGRATIONS_DATABASE_URL`,
+vom Start-Befehl im Dockerfile bereits unterstützt). Diese Umstellung ändert die Datenbank und
+Zugangsdaten und wird nur nach ausdrücklicher Freigabe durchgeführt.

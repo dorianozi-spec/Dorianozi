@@ -3,10 +3,12 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import {
-  abmelden, getSitzung, MAX_FEHLVERSUCHE, passwortHash, passwortPruefen, SPERRE_MINUTEN, sitzungAnlegen, zweiFaktorBestaetigen,
+  abmelden, getSitzung, MAX_FEHLVERSUCHE, passwortHash, passwortPruefen, SPERRE_MINUTEN, sitzungAnlegen, totpSchrittVerbrauchen,
+  zweiFaktorBestaetigen,
 } from "@/lib/auth";
+import { neuesPasswortPruefen } from "@/lib/passwort";
 import { decrypt } from "@/lib/crypto";
-import { verifyTotp } from "@/lib/totp";
+import { totpSchritt } from "@/lib/totp";
 import { protokoll } from "@/lib/protokoll";
 import { fehlversuchBremse, ipAusKopf, LOGIN_FENSTER_MINUTEN, LOGIN_MAX_JE_IP } from "@/lib/bremse";
 import type { FormZustand } from "@/components/formular";
@@ -23,6 +25,9 @@ async function fehlversuch(id: string, anzahl: number) {
 }
 
 const GESPERRT = `Zu viele Fehlversuche. Bitte in ${SPERRE_MINUTEN} Minuten erneut versuchen.`;
+// Eine Meldung für alles, was beim Passwort-Schritt schiefgeht: Unbekannte E-Mail, falsches Passwort und
+// gesperrtes Konto sehen gleich aus, damit niemand herausfinden kann, welche Konten es gibt (ASVS 6.3.8).
+const ANMELDUNG_FALSCH = `E-Mail oder Passwort ist falsch. Nach ${MAX_FEHLVERSUCHE} Fehlversuchen ist die Anmeldung ${SPERRE_MINUTEN} Minuten gesperrt.`;
 
 // Login-Bremse pro Anschluss (zusätzlich zur Kontosperre), siehe src/lib/bremse.ts
 const bremse = fehlversuchBremse(LOGIN_MAX_JE_IP, LOGIN_FENSTER_MINUTEN * 60_000);
@@ -36,20 +41,18 @@ export async function anmelden(_: FormZustand, fd: FormData): Promise<FormZustan
   const pw = String(fd.get("passwort") ?? "");
   const b = await db.benutzer.findUnique({ where: { email } });
 
-  if (!b || !b.aktiv) {
+  const gesperrt = Boolean(b?.gesperrtBis && b.gesperrtBis > new Date());
+  if (!b || !b.aktiv || gesperrt) {
     bremse.fehlversuch(ip);
+    // gleiche Rechenzeit wie eine echte Prüfung, damit die Antwortzeit nichts verrät
     dummyHash ??= await passwortHash("dummy-passwort-zum-zeitausgleich");
     await passwortPruefen(dummyHash, pw);
-    return { fehler: "E-Mail oder Passwort ist falsch." };
-  }
-  if (b.gesperrtBis && b.gesperrtBis > new Date()) {
-    bremse.fehlversuch(ip);
-    return { fehler: GESPERRT };
+    return { fehler: ANMELDUNG_FALSCH };
   }
   if (!(await passwortPruefen(b.passwortHash, pw))) {
     bremse.fehlversuch(ip);
     await fehlversuch(b.id, b.fehlversuche);
-    return { fehler: "E-Mail oder Passwort ist falsch." };
+    return { fehler: ANMELDUNG_FALSCH };
   }
   await sitzungAnlegen(b.id);
   redirect(b.totpAktiv ? "/login/code" : "/login/zwei-faktor-einrichten");
@@ -63,27 +66,61 @@ export async function codePruefen(_: FormZustand, fd: FormData): Promise<FormZus
   if (bremse.gesperrt(ip)) return { fehler: GEBREMST };
   if (b.gesperrtBis && b.gesperrtBis > new Date()) return { fehler: GESPERRT };
   const secret = decrypt(b.totpSecret);
-  if (!secret || !verifyTotp(secret, String(fd.get("code") ?? ""))) {
+  const schritt = secret ? totpSchritt(secret, String(fd?.get("code") ?? "")) : null;
+  if (schritt === null) {
     bremse.fehlversuch(ip);
     await fehlversuch(b.id, b.fehlversuche);
     return { fehler: "Der Code stimmt nicht. Bitte den aktuellen Code aus der App eingeben." };
   }
+  if (!(await totpSchrittVerbrauchen(b.id, schritt))) {
+    bremse.fehlversuch(ip);
+    await protokoll(b.id, "2FA-Code doppelt benutzt", "Benutzer", b.id);
+    return { fehler: "Dieser Code wurde schon benutzt. Bitte auf den nächsten Code in der App warten." };
+  }
   await db.benutzer.update({ where: { id: b.id }, data: { fehlversuche: 0, gesperrtBis: null } });
-  await zweiFaktorBestaetigen(s.id);
+  await zweiFaktorBestaetigen(s.id, b.id);
   await protokoll(b.id, "angemeldet", "Benutzer", b.id);
-  redirect("/");
+  redirect(b.mussPasswortAendern ? "/login/passwort-festlegen" : "/");
 }
 
 export async function zweiFaktorAktivieren(_: FormZustand, fd: FormData): Promise<FormZustand> {
   const s = await getSitzung();
   if (!s) redirect("/login");
+  if (s.benutzer.totpAktiv) redirect("/login/code"); // schon eingerichtet: nicht ein zweites Mal ohne Code
+  const ip = await absender();
+  if (bremse.gesperrt(ip)) return { fehler: GEBREMST };
   const secret = decrypt(s.benutzer.totpSecret);
-  if (!secret || !verifyTotp(secret, String(fd.get("code") ?? ""))) {
+  const schritt = secret ? totpSchritt(secret, String(fd?.get("code") ?? "")) : null;
+  if (schritt === null || !(await totpSchrittVerbrauchen(s.benutzer.id, schritt))) {
+    bremse.fehlversuch(ip);
     return { fehler: "Der Code stimmt nicht. Bitte QR-Code scannen und den angezeigten 6-stelligen Code eingeben." };
   }
   await db.benutzer.update({ where: { id: s.benutzer.id }, data: { totpAktiv: true, fehlversuche: 0, gesperrtBis: null } });
-  await zweiFaktorBestaetigen(s.id);
+  await zweiFaktorBestaetigen(s.id, s.benutzer.id);
   await protokoll(s.benutzer.id, "2FA eingerichtet", "Benutzer", s.benutzer.id);
+  redirect(s.benutzer.mussPasswortAendern ? "/login/passwort-festlegen" : "/");
+}
+
+/**
+ * Startpasswort ersetzen: Wer ein Passwort vom Admin bekommen hat (neues Konto oder 2FA zurückgesetzt),
+ * legt nach Passwort + 2FA zuerst ein eigenes fest. Vorher sind keine anderen Seiten erreichbar.
+ */
+export async function passwortFestlegen(_: FormZustand, fd: FormData): Promise<FormZustand> {
+  const s = await getSitzung();
+  if (!s) redirect("/login");
+  if (!s.zweiFaktorOk) redirect(s.benutzer.totpAktiv ? "/login/code" : "/login/zwei-faktor-einrichten");
+  if (!s.benutzer.mussPasswortAendern) redirect("/");
+  const b = s.benutzer;
+  const alt = String(fd?.get("alt") ?? "");
+  const neu = String(fd?.get("neu") ?? "");
+  if (!(await passwortPruefen(b.passwortHash, alt))) return { fehler: "Das Startpasswort stimmt nicht." };
+  if (neu !== String(fd?.get("neu2") ?? "")) return { fehler: "Die beiden neuen Passwörter sind nicht gleich." };
+  if (neu === alt) return { fehler: "Bitte ein neues Passwort wählen, nicht das Startpasswort." };
+  const p = await neuesPasswortPruefen(neu, [b.email, b.name]);
+  if (p.fehler) return { fehler: p.fehler };
+  await db.benutzer.update({ where: { id: b.id }, data: { passwortHash: await passwortHash(neu), mussPasswortAendern: false } });
+  await db.sitzung.deleteMany({ where: { benutzerId: b.id, id: { not: s.id } } });
+  await protokoll(b.id, "Startpasswort ersetzt", "Benutzer", b.id, p.leakUngeprueft ? "Leak-Prüfung nicht erreichbar" : undefined);
   redirect("/");
 }
 

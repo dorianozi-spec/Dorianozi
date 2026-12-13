@@ -1,0 +1,201 @@
+# Prüfung und Sicherheit (Abschnitt 15 "DevSecOps") bei jedem Push auf main, jedem Pull Request
+# und einmal pro Woche (neue Lücken in vorhandenen Paketen). Läuft nur auf GitHub-Servern:
+# keine Geheimnisse nötig, keine Verbindung zum echten Server, nur synthetische Testdaten.
+#
+# Rot = nicht auf den Server spielen. Ablauf bei einem Fund: docs/sicherheit/PIPELINE.md
+# Alle fremden Bausteine sind auf eine feste Version UND Prüfsumme (sha256) festgelegt, damit eine
+# manipulierte neue Version nicht unbemerkt mitläuft. Aktualisierung: Dependabot bzw. von Hand.
+name: Prüfung und Sicherheit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "23 3 * * 1" # montags 4:23 Uhr deutscher Winterzeit
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  code:
+    name: Typen, Tests, Build, Zugriffsschutz
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
+        env:
+          POSTGRES_USER: ozcrm
+          POSTGRES_PASSWORD: nur-fuer-ci
+          POSTGRES_DB: ozcrm
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ozcrm" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://ozcrm:nur-fuer-ci@localhost:5432/ozcrm
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Pakete installieren (exakt nach package-lock.json)
+        run: npm ci
+      - run: npx prisma generate
+      - name: Typprüfung
+        run: npm run lint
+      - name: Unit-Tests
+        run: npm test
+      - name: Build
+        run: npm run build
+      - name: Datenbank-Migrationen auf leerer Testdatenbank
+        run: npx prisma migrate deploy
+      - name: App starten (Testschlüssel, nur für diesen Lauf)
+        run: |
+          # Zufälliger Testschlüssel; der Anmelde-Test braucht denselben, um 2FA-Geheimnisse zu verschlüsseln
+          KEY="$(openssl rand -base64 32)"
+          echo "::add-mask::$KEY"
+          echo "DATA_ENCRYPTION_KEY=$KEY" >> "$GITHUB_ENV"
+          DATA_ENCRYPTION_KEY="$KEY" LEAD_DIENST_TOKEN="$(openssl rand -hex 32)" \
+            nohup npx next start -p 3000 > next.log 2>&1 &
+          for _ in $(seq 1 60); do curl -fsS -o /dev/null http://localhost:3000/login && exit 0; sleep 1; done
+          tail -50 next.log; exit 1
+      - name: Zugriffsschutz-Test (alle Seiten, APIs und Server-Aktionen × 5 Besucherarten)
+        env:
+          ZUGRIFFSTEST_ERLAUBT: "ja"
+          BASIS_URL: http://localhost:3000
+        run: node tests/zugriff/zugriffstest.mjs
+      - name: Anmelde-Test (Konto-Erkennung, Sitzung nach 2FA, Code nur einmal, Leerlauf, Startpasswort)
+        env:
+          ZUGRIFFSTEST_ERLAUBT: "ja"
+          BASIS_URL: http://localhost:3000
+        run: node node_modules/tsx/dist/cli.mjs tests/zugriff/anmeldetest.mts
+      - name: Rechte pro Datensatz (Monteur sieht nur Kunden, Anlagen, Protokolle seiner Einsätze)
+        env:
+          ZUGRIFFSTEST_ERLAUBT: "ja"
+          BASIS_URL: http://localhost:3000
+        run: node node_modules/tsx/dist/cli.mjs tests/zugriff/objekttest.mts
+      - name: DAST-Grundprüfung (OWASP ZAP, nur passiv, gegen die Testinstanz)
+        run: |
+          mkdir -p zap && chmod 777 zap
+          docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:2.17.1@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c \
+            zap-baseline.py -t http://localhost:3000/login -I -r zap-bericht.html -J zap-bericht.json
+      - name: ZAP-Bericht aufheben
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zap-bericht
+          path: zap/
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Server-Protokoll bei Fehler
+        if: failure()
+        run: tail -100 next.log || true
+
+  abhaengigkeiten:
+    name: Abhängigkeiten (npm audit, Signaturen)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Pakete ohne Installationsskripte laden
+        run: npm ci --ignore-scripts
+      - name: Bekannte Lücken (hoch oder kritisch stoppt)
+        run: npm audit --audit-level=high
+      - name: Herkunft der Pakete prüfen (Registry-Signaturen)
+        run: npm audit signatures
+
+  geheimnisse:
+    name: Secret-Scan (ganze Git-Historie)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: gitleaks (Fundstellen werden geschwärzt ausgegeben)
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            git /repo --redact=100 --no-banner --exit-code 1 --log-opts="--all"
+
+  sast:
+    name: Statische Code-Analyse (Semgrep)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    container:
+      image: semgrep/semgrep:1.189.0@sha256:2408c330d17e5454690bb878ecbe48161ca20dca131c763128f0dc4b01e27d40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Semgrep (Regelpakete OWASP Top 10, TypeScript, React, Next.js, Node, Docker, Secrets)
+        run: |
+          semgrep scan --metrics=off --disable-version-check \
+            --config p/owasp-top-ten --config p/typescript --config p/javascript --config p/react \
+            --config p/nextjs --config p/nodejs --config p/dockerfile --config p/secrets \
+            --config p/github-actions \
+            --exclude node_modules --exclude .next \
+            --json -o semgrep.json .
+      - name: Auswerten (ERROR stoppt, außer geprüft akzeptiert)
+        run: python3 .github/semgrep-auswerten.py semgrep.json .github/semgrep-akzeptiert.txt
+
+  container:
+    name: Container-Images und Dockerfiles (Trivy), SBOM
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Images bauen (wie auf dem Server)
+        run: |
+          docker build --pull -t oz-crm-app:ci .
+          docker build --pull -t oz-caddy:ci deploy/caddy
+          docker build --pull -t oz-webseite:ci webseite
+      - name: Lücken in den Images (hoch oder kritisch mit verfügbarem Update stoppt)
+        run: |
+          mkdir -p sbom
+          FEHLER=0
+          for img in oz-crm-app:ci oz-caddy:ci oz-webseite:ci; do
+            echo "== $img"
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$HOME/.cache/trivy:/root/.cache" \
+              aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed \
+              --exit-code 1 --no-progress "$img" || FEHLER=1
+          done
+          exit $FEHLER
+      - name: Dockerfiles prüfen (z. B. kein root, keine unsicheren Einstellungen)
+        run: |
+          docker run --rm -v "$PWD:/src:ro" -v "$HOME/.cache/trivy:/root/.cache" aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+            config --severity HIGH,CRITICAL --exit-code 1 --skip-dirs node_modules /src
+      - name: Stückliste (SBOM, CycloneDX) der Images erzeugen
+        if: always()
+        run: |
+          mkdir -p sbom
+          for img in oz-crm-app oz-caddy oz-webseite; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$HOME/.cache/trivy:/root/.cache" \
+              -v "$PWD/sbom:/sbom" aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 image --format cyclonedx --output "/sbom/$img.cdx.json" \
+              --no-progress "$img:ci" || true
+          done
+      - name: SBOM aufheben
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom
+          path: sbom/
+          if-no-files-found: ignore
+          retention-days: 90
