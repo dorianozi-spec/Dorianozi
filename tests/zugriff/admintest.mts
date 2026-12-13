@@ -133,6 +133,11 @@ try {
   pruefe(!(await db.benutzer.findUnique({ where: { email: mail("neu2") } })) && /Zu viele falsche Codes/.test(gebremst.text), "Nach 5 falschen Codes nicht gebremst");
   const fehlgeschlagen = await db.protokoll.count({ where: { benutzerId: admin.b.id, aktion: "Bestätigung fehlgeschlagen" } });
   pruefe(fehlgeschlagen >= 5, `Fehlgeschlagene Bestätigungen nicht protokolliert (${fehlgeschlagen})`);
+  // Alle Admin-Aktionen an Konten stehen im Protokoll unter "Sicherheit"
+  const ereignisse = await db.protokoll.findMany({ where: { benutzerId: admin.b.id }, select: { aktion: true, kategorie: true } });
+  const arten = new Set(ereignisse.map((e) => e.aktion));
+  pruefe(["Bestätigung fehlgeschlagen", "angelegt", "Sitzungen beendet", "2FA zurückgesetzt", "deaktiviert", "aktiviert"].every((x) => arten.has(x)) && ereignisse.every((e) => e.kategorie === "SICHERHEIT"),
+    `Admin-Aktionen nicht als Sicherheitsereignis protokolliert: ${JSON.stringify(ereignisse.map((e) => [e.aktion, e.kategorie]))}`);
 } catch (e) {
   fehler.push(`Abbruch: ${(e as Error).message}`);
 } finally {

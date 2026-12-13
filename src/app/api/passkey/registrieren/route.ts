@@ -34,7 +34,7 @@ export async function POST(req: Request) {
     const name = (typeof body.name === "string" ? body.name : "").replace(/[\u0000-\u001f\u007f<>]/g, "").trim().slice(0, 60) || "Passkey";
     const fehler = await registrierungPruefen(s.benutzer, s.id, body.antwort, name);
     if (fehler) return antwort({ fehler }, 400);
-    await protokoll(s.benutzer.id, "Passkey hinzugefügt", "Benutzer", s.benutzer.id, name);
+    await protokoll(s.benutzer.id, "Passkey hinzugefügt", "Benutzer", s.benutzer.id, name, { kategorie: "sicherheit", ip });
     await hinweisSenden(s.benutzer, "passkey-hinzugefuegt", { details: name, geraet: geraetAusAgent(req.headers.get("user-agent")), ip });
     return antwort({ ok: true });
   }

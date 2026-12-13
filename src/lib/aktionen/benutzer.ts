@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { requireBenutzer, getSitzung, NUR_ADMIN, passwortHash, passwortPruefen } from "@/lib/auth";
 import { neuesPasswortPruefen } from "@/lib/passwort";
 import { text } from "@/lib/formdaten";
-import { protokoll } from "@/lib/protokoll";
+import { sicherheitsereignis } from "@/lib/sicherheitsereignis";
 import { hinweisSenden } from "@/lib/sicherheitshinweis";
 import { mitCodeBestaetigen } from "@/lib/bestaetigung";
 import type { FormZustand } from "@/components/formular";
@@ -31,7 +31,7 @@ export async function benutzerAnlegen(_: FormZustand, fd: FormData): Promise<For
   const b = await db.benutzer.create({
     data: { email, name, rolle: rolle as (typeof ROLLEN)[number], passwortHash: await passwortHash(pw), mussPasswortAendern: true },
   });
-  await protokoll(admin.id, "angelegt", "Benutzer", b.id, rolle);
+  await sicherheitsereignis(admin.id, "angelegt", b.id, rolle);
   revalidatePath("/benutzer");
   return { ok: `${name} wurde angelegt. Startpasswort: ${pw} – nur persönlich oder am Telefon weitergeben, nicht per E-Mail. Es wird nicht noch einmal angezeigt. Beim ersten Login richtet die Person den Zwei-Faktor-Schutz ein und ersetzt das Startpasswort durch ein eigenes.` };
 }
@@ -48,7 +48,7 @@ export async function benutzerAktivUmschalten(id: string, _: FormZustand, fd?: F
   }
   await db.benutzer.update({ where: { id }, data: { aktiv: !b.aktiv } });
   if (b.aktiv) await db.sitzung.deleteMany({ where: { benutzerId: id } });
-  await protokoll(admin.id, b.aktiv ? "deaktiviert" : "aktiviert", "Benutzer", id);
+  await sicherheitsereignis(admin.id, b.aktiv ? "deaktiviert" : "aktiviert", id);
   revalidatePath("/benutzer");
   return { ok: b.aktiv ? `${b.name} ist gesperrt und überall abgemeldet.` : `${b.name} ist wieder freigegeben.` };
 }
@@ -60,7 +60,7 @@ export async function sitzungenBeenden(id: string, _: FormZustand): Promise<Form
   const b = await db.benutzer.findUnique({ where: { id }, select: { id: true, name: true } });
   if (!b) return { fehler: "Benutzer nicht gefunden." };
   const weg = await db.sitzung.deleteMany({ where: { benutzerId: id } });
-  await protokoll(admin.id, "Sitzungen beendet", "Benutzer", id, `${weg.count} Sitzung(en)`);
+  await sicherheitsereignis(admin.id, "Sitzungen beendet", id, `${weg.count} Sitzung(en)`);
   revalidatePath("/benutzer");
   return { ok: weg.count ? `${b.name} wurde auf ${weg.count} Gerät${weg.count === 1 ? "" : "en"} abgemeldet.` : `${b.name} war nirgends angemeldet.` };
 }
@@ -92,7 +92,7 @@ export async function zweiFaktorZuruecksetzen(id: string, _: FormZustand, fd?: F
   await db.sitzung.deleteMany({ where: { benutzerId: id } });
   // Auch Passkeys entfernen: Das Zurücksetzen ist für verlorene oder gestohlene Geräte gedacht
   const pk = await db.passkey.deleteMany({ where: { benutzerId: id } });
-  await protokoll(admin.id, "2FA zurückgesetzt", "Benutzer", id, `neues Startpasswort vergeben${pk.count ? `, ${pk.count} Passkey(s) entfernt` : ""}`);
+  await sicherheitsereignis(admin.id, "2FA zurückgesetzt", id, `neues Startpasswort vergeben${pk.count ? `, ${pk.count} Passkey(s) entfernt` : ""}`);
   await hinweisSenden(b, "zwei-faktor-zurueckgesetzt", { details: `durch ${admin.name}` });
   revalidatePath("/benutzer");
   return { ok: `Neues Startpasswort für ${b.name}: ${pw} – nur persönlich oder am Telefon weitergeben, nicht per E-Mail. Es wird nicht noch einmal angezeigt.` };
@@ -111,7 +111,7 @@ export async function passwortAendern(_: FormZustand, fd: FormData): Promise<For
   const jetzt = await getSitzung();
   const weg = await db.sitzung.deleteMany({ where: { benutzerId: b.id, ...(jetzt ? { id: { not: jetzt.id } } : {}) } });
   const hinweis = [weg.count ? `${weg.count} andere Sitzung(en) beendet` : "", pf.leakUngeprueft ? "Leak-Prüfung nicht erreichbar" : ""].filter(Boolean).join(", ");
-  await protokoll(b.id, "Passwort geändert", "Benutzer", b.id, hinweis || undefined);
+  await sicherheitsereignis(b.id, "Passwort geändert", b.id, hinweis || undefined);
   await hinweisSenden(b, "passwort-geaendert");
   revalidatePath("/sicherheit");
   return { ok: weg.count ? `Passwort wurde geändert. Andere Geräte (${weg.count}) wurden abgemeldet.` : "Passwort wurde geändert." };
@@ -124,7 +124,7 @@ export async function passkeyEntfernen(id: string, _: FormZustand): Promise<Form
   const pk = await db.passkey.findFirst({ where: { id, benutzerId: b.id }, select: { id: true, name: true } });
   if (!pk) return { fehler: "Passkey nicht gefunden." };
   await db.passkey.deleteMany({ where: { id: pk.id, benutzerId: b.id } });
-  await protokoll(b.id, "Passkey entfernt", "Benutzer", b.id, pk.name);
+  await sicherheitsereignis(b.id, "Passkey entfernt", b.id, pk.name);
   await hinweisSenden(b, "passkey-entfernt", { details: pk.name });
   revalidatePath("/sicherheit");
   return { ok: `Passkey „${pk.name}“ entfernt.` };
@@ -135,7 +135,7 @@ export async function andereSitzungenBeenden(_: FormZustand): Promise<FormZustan
   const jetzt = await getSitzung();
   if (!jetzt) return { fehler: "Bitte neu anmelden." };
   const weg = await db.sitzung.deleteMany({ where: { benutzerId: b.id, id: { not: jetzt.id } } });
-  await protokoll(b.id, "Andere Sitzungen beendet", "Benutzer", b.id, `${weg.count} Sitzung(en)`);
+  await sicherheitsereignis(b.id, "Andere Sitzungen beendet", b.id, `${weg.count} Sitzung(en)`);
   revalidatePath("/sicherheit");
   return { ok: weg.count ? `${weg.count} andere Sitzung${weg.count === 1 ? "" : "en"} beendet.` : "Es gab keine anderen Sitzungen." };
 }

@@ -8,7 +8,7 @@ import { decrypt } from "./crypto";
 import { totpSchritt } from "./totp";
 import { totpSchrittVerbrauchen } from "./auth";
 import { fehlversuchBremse } from "./bremse";
-import { protokoll } from "./protokoll";
+import { sicherheitsereignis } from "./sicherheitsereignis";
 
 const bremse = fehlversuchBremse(5, 15 * 60_000);
 
@@ -21,7 +21,7 @@ export async function mitCodeBestaetigen(b: Pick<Benutzer, "id" | "totpSecret">,
   const schritt = secret ? totpSchritt(secret, eingabe) : null;
   if (schritt === null || !(await totpSchrittVerbrauchen(b.id, schritt))) {
     bremse.fehlversuch(b.id);
-    await protokoll(b.id, "Bestätigung fehlgeschlagen", "Benutzer", b.id, aktion);
+    await sicherheitsereignis(b.id, "Bestätigung fehlgeschlagen", b.id, aktion);
     return "Der Zwei-Faktor-Code stimmt nicht oder wurde schon benutzt. Bitte den nächsten Code aus der Authenticator-App eingeben.";
   }
   return null;
