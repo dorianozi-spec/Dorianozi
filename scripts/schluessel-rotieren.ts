@@ -31,8 +31,9 @@ import { dateiEntschluesseln, dateiVerschluesseln } from "../src/lib/datei-schut
 
 // Spalten mit verschlüsselten Bytes (bytea). Andere bytea-Spalten werden nicht angefasst.
 const BYTES_VERSCHLUESSELT: [tabelle: string, spalte: string][] = [["Bewerbung", "datei"]];
-// Tabellen, die nie umgeschrieben werden (Migrationsverwaltung; Änderungsprotokoll ist nur anhängbar).
-const AUSGENOMMEN = new Set(["_prisma_migrations"]);
+// Tabellen, die nie umgeschrieben werden.
+// "Protokoll" hat keine verschlüsselten Spalten, und ein Trigger lässt dort nur Anhängen zu.
+const AUSGENOMMEN = new Set(["_prisma_migrations", "Protokoll"]);
 const NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const q = (n: string) => {
   if (!NAME.test(n)) throw new Error(`Unerwarteter Name: ${n}`);

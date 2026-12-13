@@ -2,6 +2,7 @@ import { Formular, Absenden } from "@/components/formular";
 import { Feld } from "@/components/feld";
 import { anmelden } from "./actions";
 import { LoginHuelle } from "./huelle";
+import { PasskeyAnmelden } from "@/components/passkey";
 
 export default function LoginSeite() {
   return (
@@ -11,6 +12,7 @@ export default function LoginSeite() {
         <Feld name="passwort" label="Passwort" typ="password" pflicht autoComplete="current-password" />
         <Absenden className="btn-primaer w-full">Weiter</Absenden>
       </Formular>
+      <PasskeyAnmelden />
     </LoginHuelle>
   );
 }
