@@ -20,7 +20,7 @@ import path from "node:path";
 const WURZEL = path.resolve(import.meta.dirname, "../..");
 const ERWARTUNG_DATEI = path.join(import.meta.dirname, "erwartung.json");
 const PLATZHALTER = "zugriffstest0nicht0vorhanden";
-const STUFEN = ["oeffentlich", "dienst", "angemeldet", "bearbeiten", "admin"];
+const STUFEN = ["oeffentlich", "dienst", "angemeldet", "bearbeiten", "draussen", "admin", "weiterleitung"];
 
 // ---------- Quelltext durchsuchen ----------
 function dateien(ordner, name) {
@@ -37,20 +37,21 @@ const urlAus = (rel) =>
   "/" + rel.split(path.sep).filter((s) => !/^\(.*\)$/.test(s)).join("/").replace(/\/?$/, "");
 const mitPlatzhalter = (url) => url.replace(/\[[^\]]+\]/g, PLATZHALTER) || "/";
 
-function stufeAusText(t) {
+function stufeAusText(t, seite = false) {
   const r = t.match(/requireBenutzer\(([^)]*)\)/);
-  if (r) return r[1].includes("NUR_ADMIN") ? "admin" : r[1].includes("DARF_BEARBEITEN") ? "bearbeiten" : "angemeldet";
+  if (r) return r[1].includes("NUR_ADMIN") ? "admin" : r[1].includes("DARF_BEARBEITEN") ? "bearbeiten" : r[1].includes("DRAUSSEN") ? "draussen" : "angemeldet";
   if (/dienstPruefen|geheimOk|CRON_SECRET|signaturOk|WHATSAPP_VERIFY_TOKEN/.test(t)) return "dienst";
   if (/rolle\s*!==\s*"ADMIN"/.test(t)) return "admin";
   if (/rolle\s*===\s*"MONTEUR"/.test(t)) return "bearbeiten";
   if (/getSitzung\(\)/.test(t)) return "angemeldet";
+  if (seite && /\bredirect\(/.test(t) && !/\bdb\./.test(t)) return "weiterleitung";
   return "oeffentlich";
 }
 
 function seitenAusQuelle() {
   const app = path.join(WURZEL, "src/app");
   const m = {};
-  for (const f of dateien(app, "page.tsx")) m[urlAus(path.relative(app, path.dirname(f)))] = stufeAusText(lies(f));
+  for (const f of dateien(app, "page.tsx")) m[urlAus(path.relative(app, path.dirname(f)))] = stufeAusText(lies(f), true);
   return m;
 }
 
@@ -73,11 +74,25 @@ function aktionenAusQuelle() {
   for (const f of kandidaten) {
     const t = lies(f);
     if (!/^["']use server["']/m.test(t)) continue;
-    const teile = t.split(/(?=export async function )/);
-    for (const teil of teile) {
-      const n = teil.match(/^export async function (\w+)/);
-      if (n) m[`${path.relative(WURZEL, f).split(path.sep).join("/")}#${n[1]}`] = stufeAusText(teil);
+    // Alle Funktionen der Datei, damit auch Prüfungen in Hilfsfunktionen (z. B. statusWechseln) erkannt werden.
+    const bloecke = {};
+    for (const teil of t.split(/(?=^(?:export )?async function )/m)) {
+      const n = teil.match(/^(export )?async function (\w+)/);
+      if (n) bloecke[n[2]] = { text: teil, export: Boolean(n[1]) };
     }
+    const stufeVon = (name, besucht = new Set()) => {
+      besucht.add(name);
+      const eigen = stufeAusText(bloecke[name].text);
+      if (eigen !== "oeffentlich") return eigen;
+      for (const [, aufruf] of bloecke[name].text.matchAll(/\b(\w+)\(/g))
+        if (bloecke[aufruf] && !besucht.has(aufruf)) {
+          const s = stufeVon(aufruf, besucht);
+          if (s !== "oeffentlich") return s;
+        }
+      return eigen;
+    };
+    for (const [name, b] of Object.entries(bloecke))
+      if (b.export) m[`${path.relative(WURZEL, f).split(path.sep).join("/")}#${name}`] = stufeVon(name);
   }
   return m;
 }
@@ -147,6 +162,7 @@ function darf(besucher, stufe) {
   if (besucher === "anonym" || besucher === "ohne2fa") return false;
   if (stufe === "angemeldet") return true;
   if (stufe === "bearbeiten") return besucher !== "MONTEUR";
+  if (stufe === "draussen") return besucher !== "BUERO";
   return besucher === "ADMIN";
 }
 const ZIEL = { anonym: "/login", ohne2fa: "/login/code", MONTEUR: "/?keinZugriff=1", BUERO: "/?keinZugriff=1", ADMIN: "/?keinZugriff=1" };
@@ -170,6 +186,13 @@ async function seiteTesten(url, stufe, besucher) {
   await res.arrayBuffer();
   geprueft++;
   const ziel = pfadVon(res.headers.get("location"));
+  if (stufe === "weiterleitung") {
+    // Alte Adressen: liefern selbst nie Inhalt, nur eine Weiterleitung innerhalb der Seite (das Ziel prüft die Rechte).
+    const intern = res.headers.get("location") && new URL(res.headers.get("location"), BASIS).origin === new URL(BASIS).origin;
+    if (!((res.status >= 300 && res.status < 400 && intern) || (dynamisch && res.status === 404)))
+      fehler.push(`Seite ${url} als ${besucher}: erwartet interne Weiterleitung, bekommen ${res.status} ${ziel}`);
+    return;
+  }
   if (darf(besucher, stufe)) {
     if (url.startsWith("/login")) return; // Login-Seiten leiten je nach Zustand weiter
     if (!dynamisch && res.status !== 200) fehler.push(`Seite ${url} als ${besucher}: erwartet 200, bekommen ${res.status} ${ziel}`);

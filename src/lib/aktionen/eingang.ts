@@ -50,7 +50,8 @@ async function statusWechseln(id: string, nach: AnfrageStatus, opt: { automatisc
 }
 
 export async function anfrageStatusSetzen(id: string, fd: FormData) {
-  const nach = String(fd.get("nach") ?? "") as AnfrageStatus;
+  await requireBenutzer(DARF_BEARBEITEN); // Rechte zuerst prüfen, erst dann Eingaben lesen
+  const nach = String(fd?.get("nach") ?? "") as AnfrageStatus;
   if (!ANFRAGE_STATUS.some((s) => s.wert === nach)) return;
   await statusWechseln(id, nach);
 }
