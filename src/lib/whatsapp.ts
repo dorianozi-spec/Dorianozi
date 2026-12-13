@@ -1,4 +1,5 @@
 import "server-only";
+import { freigabePruefen } from "./datenschutz/dienste";
 // WhatsApp Business (Meta Cloud API).
 //  • Nachrichten vom Team (Nummern in WHATSAPP_ERLAUBTE_NUMMERN) → KI-Assistent beantwortet Fragen
 //    ("Was steht heute an?", "Adresse Bäckerei Müller?", "Welche Dichtheitsprüfungen sind fällig?")
@@ -32,6 +33,7 @@ export function signaturOk(rohtext: string, kopf: string | null): boolean {
 }
 
 export async function whatsappSenden(an: string, text: string) {
+  await freigabePruefen("whatsapp"); // Datenschutz: nur mit Freigabe
   const r = await fetch(`https://graph.facebook.com/${API}/${process.env.WHATSAPP_PHONE_ID}/messages`, {
     method: "POST",
     headers: { Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`, "Content-Type": "application/json" },

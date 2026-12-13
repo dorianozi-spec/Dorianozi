@@ -5,6 +5,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import * as z from "zod/v4";
 import type { Position } from "./kalkulation";
+import { freigabePruefen } from "./datenschutz/dienste";
 
 export const MODELL = process.env.KI_MODELL || "claude-opus-5-5";
 export const kiAktiv = () => Boolean(process.env.ANTHROPIC_API_KEY);
@@ -26,6 +27,7 @@ export const fremdText = (s: string) => `<nachricht>\n${s.replace(/<\/?\s*nachri
 
 /** Strukturierte Antwort holen. Lehnt das Modell aus Sicherheitsgründen ab, übernimmt automatisch ein Ersatzmodell. */
 async function strukturiert<T extends z.ZodType>(schema: T, system: string, content: Anthropic.Beta.BetaContentBlockParam[], effort: "low" | "medium" | "high" = "medium"): Promise<z.infer<T>> {
+  await freigabePruefen("anthropic"); // Datenschutz: nur mit Freigabe (Vertrag/Transfergrundlage geprüft)
   const antwort = await ki().beta.messages.parse({
     model: MODELL,
     max_tokens: 16000,

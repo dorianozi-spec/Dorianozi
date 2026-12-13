@@ -70,7 +70,7 @@ export async function abwesenheitEintragen(festerMitarbeiter: string | null, _: 
   if (!mitarbeiterId || !von || !bis || !ABWESENHEITEN.includes(art)) return { fehler: "Bitte Mitarbeiter, Art und Zeitraum angeben." };
   if (bis < von) return { fehler: "Das Ende liegt vor dem Beginn." };
   const tage = zahl(fd, "tage") ?? arbeitstage(von, bis);
-  await db.abwesenheit.create({ data: { mitarbeiterId, art, von, bis, tage, notiz: text(fd, "notiz") } });
+  await db.abwesenheit.create({ data: { mitarbeiterId, art, von, bis, tage, notiz: encrypt(text(fd, "notiz")) } }); // Notiz verschlüsselt (kann Gesundheitsangaben enthalten)
   await protokoll(b.id, "Abwesenheit eingetragen", "Mitarbeiter", mitarbeiterId);
   revalidatePath("/plantafel");
   revalidatePath(`/personal/${mitarbeiterId}`);

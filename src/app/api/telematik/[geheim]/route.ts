@@ -8,6 +8,7 @@
 //   • Tankvorgänge (z. B. aus einer UTA-Anbindung): { "typ": "tank", "karte": "…", "kennzeichen": "…", "zeit": "…", "produkt": "Diesel", "liter": 55.2, "betrag": 98.4, "station": "…", "km": 123456 }
 import { NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
+import { dienstFreigegeben } from "@/lib/datenschutz/dienste";
 import { db } from "@/lib/db";
 import { positionVerarbeiten, fahrtUebernehmen, aufraeumen } from "@/lib/telematik";
 import { tankImportieren } from "@/lib/tanken";
@@ -76,6 +77,7 @@ async function verarbeiten(liste: Roh[]) {
 
 export async function POST(req: Request, { params }: { params: Promise<{ geheim: string }> }) {
   if (!geheimOk((await params).geheim)) return new NextResponse("Verboten", { status: 403 });
+  if (!(await dienstFreigegeben("telematik"))) return new NextResponse("Im Datenschutz nicht freigegeben", { status: 503 });
   const typ = req.headers.get("content-type") ?? "";
   if (typ.includes("json")) {
     const j = await req.json().catch(() => null);

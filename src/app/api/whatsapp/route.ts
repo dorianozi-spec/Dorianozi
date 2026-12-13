@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { after } from "next/server";
 import { fehlerText } from "@/lib/log";
 import { signaturOk, webhookVerarbeiten, whatsappAktiv } from "@/lib/whatsapp";
+import { dienstFreigegeben } from "@/lib/datenschutz/dienste";
 
 export async function GET(req: Request) {
   const u = new URL(req.url);
@@ -15,6 +16,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   if (!whatsappAktiv()) return new NextResponse("Nicht eingerichtet", { status: 404 });
+  if (!(await dienstFreigegeben("whatsapp"))) return new NextResponse("Im Datenschutz nicht freigegeben", { status: 503 });
   const roh = await req.text();
   if (!signaturOk(roh, req.headers.get("x-hub-signature-256"))) return new NextResponse("Signatur ungültig", { status: 401 });
   // Meta erwartet sofort "200 OK" – die Antwort der KI wird danach verschickt.
