@@ -139,3 +139,29 @@ prüft jede Datei durch Zurücklesen und kontrolliert am Ende, dass nichts offen
 
 Zum Wiederherstellen eines Backups braucht man also beides: das Backup-Passwort bzw. den geheimen
 Backup-Schlüssel **und** den `DATA_ENCRYPTION_KEY`, der zum Zeitpunkt des Backups galt.
+
+## Hochgeladene Dateien: Grenzen und Fotos
+
+- **Fotos** (Auftragsakte, Lebensläufe): GPS-Ort, Kamera/Handy, Seriennummer, Aufnahmezeit und Kommentare
+  (EXIF, XMP, IPTC) werden beim Hochladen entfernt, nur die Drehung bleibt. Das Bild selbst wird nicht neu
+  berechnet (keine Qualitätsverluste). Unterstützt: JPEG, PNG, WebP, HEIC.
+- **Belege und E-Mail-Anhänge** bleiben unverändert (Aufbewahrungspflicht, Originalzustand).
+- **Pixelgrenze:** Bilder über 120 Megapixel werden abgelehnt (Schutz vor "Pixel-Flut"-Dateien, die beim
+  Anzeigen den Speicher füllen). Normale Handyfotos (12 bis 108 Megapixel) gehen durch.
+- **Tagesgrenzen je Benutzer:** Auftragsakte 300 Dateien bzw. 3 GB in 24 Stunden, Belege 200 in
+  24 Stunden. Änderbar in der `.env` (`UPLOAD_DATEIEN_JE_TAG`, `UPLOAD_MB_JE_TAG`, `UPLOAD_BELEGE_JE_TAG`).
+- **Freier Speicher:** Bleiben nach dem Speichern weniger als 2 GB frei (`MIN_FREIER_SPEICHER_MB`), lehnt
+  das CRM Uploads ab und schreibt "Ablage: nur noch … MB frei" ins Log. So bleibt Platz für die Datenbank.
+
+## Meldungen über blockierte Inhalte (CSP-Berichte)
+
+Blockiert der Browser etwas, das die Content-Security-Policy nicht erlaubt (z. B. ein eingeschleustes
+Skript oder ein Bild von einer fremden Adresse), meldet er das an `/api/csp-bericht`. Das CRM schreibt
+jede Meldung als eine Zeile ins Container-Log, ohne Abfrageteil der Adressen:
+
+    docker compose logs app | grep csp-verstoss
+
+Einzelne Meldungen können von Browser-Erweiterungen der Mitarbeiter kommen. Viele gleichartige
+Meldungen zu `script-src` auf derselben Seite sind ein Warnsignal (möglicher Einschleusungsversuch).
+Die Meldeadresse ist ohne Anmeldung erreichbar (Browser schicken keine Anmeldung mit), darum: höchstens
+16 KB je Meldung, 60 Meldungen je Absender in 15 Minuten, 1.000 je Stunde insgesamt, keine Datenbank.

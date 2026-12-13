@@ -11,7 +11,8 @@ export const MODELL = process.env.KI_MODELL || "claude-opus-5-5";
 export const kiAktiv = () => Boolean(process.env.ANTHROPIC_API_KEY);
 
 let client: Anthropic | null = null;
-const ki = () => (client ??= new Anthropic());
+// Keiner Weiterleitung folgen (ASVS 15.3.2): der API-Schlüssel geht nur an api.anthropic.com
+const ki = () => (client ??= new Anthropic({ fetchOptions: { redirect: "error" } }));
 
 const FIRMA_KONTEXT = "Du arbeitest für OZ Kälte & Klimatechnik, einen deutschen Meisterbetrieb für Kälte-, Klima- und Wärmepumpentechnik. Antworte auf Deutsch, knapp und sachlich.";
 

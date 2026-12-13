@@ -8,6 +8,7 @@ import { fehlerText } from "./log";
 import { kiAktiv, nachrichtEinordnen, rechnungLesen, type Einordnung } from "./ki";
 import { alsGelesen, anhaenge, ungeleseneMails, outlookAktiv } from "./graph";
 import { dateiSpeichern, ERLAUBT, MAX_GROESSE } from "./dateien";
+import { bildZuGross } from "./bild-bereinigen";
 import { dateiTyp } from "./datei-pruefen";
 import { AUSGABE_KATEGORIEN, rund } from "./kalkulation";
 
@@ -91,6 +92,7 @@ export async function mailsAbrufen(): Promise<{ neu: number; ausgaben: number }>
         const bytes = Buffer.from(a.contentBytes, "base64");
         const echt = dateiTyp(bytes); // am Inhalt erkennen, nicht an der Angabe im Anhang
         if (!echt || !ERLAUBT[echt.typ]) continue;
+        if (bildZuGross(bytes)) { console.warn("Posteingang: Bildanhang mit zu vielen Pixeln übersprungen."); continue; }
         const pfad = await dateiSpeichern(bytes, `eingang/${new Date().toISOString().slice(0, 7)}`, `${a.name.replace(/\.[a-z0-9]{1,5}$/i, "")}.${echt.endung}`);
         gespeichert.push({ name: a.name, pfad, typ: echt.typ });
       }

@@ -54,6 +54,7 @@ export async function passwortGeleakt(pw: string, abruf: typeof fetch = fetch): 
       headers: { "Add-Padding": "true", "User-Agent": "oz-crm-passwortpruefung" },
       signal: AbortSignal.timeout(4000),
       cache: "no-store",
+      redirect: "error", // keiner Weiterleitung folgen (ASVS 15.3.2)
     });
     if (!res.ok) return null;
     for (const zeile of (await res.text()).split("\n")) {

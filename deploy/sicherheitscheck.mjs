@@ -130,6 +130,9 @@ for (const p of ["/api/lead", "/api/bewerbung"]) {
   punkt("Header", "CRM CSP mit Nonce, ohne unsafe-inline/unsafe-eval für Skripte", /'nonce-/.test(skript) && !/unsafe-inline|unsafe-eval/.test(skript), skript || "-");
   punkt("Header", "CRM Cross-Origin-Resource-Policy", r.headers["cross-origin-resource-policy"] === "same-origin", r.headers["cross-origin-resource-policy"] ?? "-");
   punkt("Header", "CRM /login nicht zwischengespeichert", /no-store/.test(String(r.headers["cache-control"] ?? "")), r.headers["cache-control"] ?? "-");
+  punkt("Header", "CRM CSP meldet Verstöße (report-to + report-uri)", /report-to csp/.test(csp) && /report-uri \/api\/csp-bericht/.test(csp) && /csp="\/api\/csp-bericht"/.test(String(r.headers["reporting-endpoints"] ?? "")), String(r.headers["reporting-endpoints"] ?? "-"));
+  const b = await hole(`https://${CRM}/api/csp-bericht`, { method: "POST", headers: { "Content-Type": "application/csp-report" }, body: JSON.stringify({ "csp-report": { "effective-directive": "img-src", "blocked-uri": "https://sicherheitscheck.example.invalid/", disposition: "report" } }) });
+  punkt("Header", "CRM nimmt CSP-Berichte an (204)", b.status === 204, `HTTP ${b.status}`);
 }
 
 // ---------- 6. CSRF: Anmeldeformular von fremder Webseite abschicken ----------
