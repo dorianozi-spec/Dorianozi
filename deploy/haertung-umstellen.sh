@@ -6,7 +6,10 @@
 #   cd /opt/oz-crm && git pull && bash deploy/haertung-umstellen.sh
 #
 # Vorher wird ein Wiederherstellungspunkt angelegt (Datenbank, .env, Commit).
-# Zurück (falls nötig): git checkout <alter Commit aus dem Protokoll> && docker compose up -d --build
+# Zurück (falls nötig), in dieser Reihenfolge:
+#   1. docker compose exec -T app node node_modules/tsx/dist/cli.mjs scripts/schluessel-rotieren.ts --zurueck-v1 --ausfuehren
+#      (die alte Version kennt das neue Verschlüsselungsformat und verschlüsselte Dateien nicht)
+#   2. git checkout <alter Commit aus dem Protokoll> && docker compose up -d --build
 # (Die geänderten Besitzer stören die alte Version nicht: root darf weiterhin alles lesen.)
 set -euo pipefail
 umask 077
@@ -53,4 +56,7 @@ done
 docker compose exec -T app node -e "fetch('http://localhost:3000/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" \
   && echo "✓ CRM antwortet" || { echo "✗ CRM antwortet nicht"; FEHLER=1; }
 echo "Benutzer: app=$(docker compose exec -T app id -u) caddy=$(docker compose exec -T caddy id -u) webseite=$(docker compose exec -T webseite id -u)"
+# Nur lesen: wie viele Werte/Dateien noch im alten Format liegen (verschlüsselt wird erst mit
+# deploy/ablage-verschluesseln.sh, nach eigener Freigabe).
+docker compose exec -T app node node_modules/tsx/dist/cli.mjs scripts/schluessel-rotieren.ts || true
 if [ "$FEHLER" = 0 ]; then echo; echo "== FERTIG: alle Dienste laufen gehärtet. Protokoll: $LOG"; else echo; echo "== PROBLEM: bitte Screenshot an Claude. Protokoll: $LOG"; exit 1; fi

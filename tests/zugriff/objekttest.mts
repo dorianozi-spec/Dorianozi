@@ -1,11 +1,11 @@
 // Rechte pro Datensatz (IDOR/BOLA) gegen eine laufende Testinstanz, mit synthetischen Daten:
 // Ein Monteur darf Kunde/Standort/Anlage/Protokoll/Einsatz seines eigenen Einsatzes sehen, fremde nicht
 // (Antwort 404, als gäbe es sie nicht). Das Büro sieht alles. Fremde Datensätze lassen sich auch über
-// Server-Aktionen nicht ändern.
+// Server-Aktionen nicht ändern. Hochgeladene Dateien liegen verschlüsselt auf der Platte.
 //
 //   ZUGRIFFSTEST_ERLAUBT=ja node node_modules/tsx/dist/cli.mjs tests/zugriff/objekttest.mts
 import { createHash, randomBytes } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { PrismaClient } from "@prisma/client";
 import { encrypt } from "../../src/lib/crypto";
@@ -62,6 +62,9 @@ const mails = [`objekttest-m-${kennung}@example.invalid`, `objekttest-b-${kennun
 const kundenIds: string[] = [];
 const einsatzIds: string[] = [];
 const mitarbeiterIds: string[] = [];
+const projektIds: string[] = [];
+const dateien: string[] = [];
+const DATEN_DIR = process.env.DATEN_DIR || path.resolve(import.meta.dirname, "../../daten");
 
 try {
   const monteur = await sitzung(mails[0], "MONTEUR");
@@ -123,9 +126,32 @@ try {
   const [af, ae] = await Promise.all([db.anlage.findUniqueOrThrow({ where: { id: fremd.a.id } }), db.anlage.findUniqueOrThrow({ where: { id: eigen.a.id } })]);
   pruefe(af.letzteWartung === null, "Monteur konnte Wartung an fremder Anlage eintragen");
   pruefe(ae.letzteWartung !== null, "Monteur konnte Wartung an eigener Anlage nicht eintragen (Aktionsaufruf im Test kaputt?)");
+
+  // Datei-Ablage: Upload in die Auftragsakte liegt verschlüsselt auf der Platte, Download liefert das Original
+  const pr = await db.projekt.create({ data: { titel: `Objekttest ${kennung}`, kundeId: eigen.k.id } });
+  projektIds.push(pr.id);
+  const original = Buffer.from(`%PDF-1.7\n% synthetischer Testbeleg ${kennung}\n%%EOF\n`);
+  const fd = new FormData();
+  fd.append("datei", new File([original], `Testbeleg ${kennung}.pdf`, { type: "application/pdf" }));
+  const hoch = await fetch(`${BASIS}/api/projekte/${pr.id}/dateien`, { method: "POST", body: fd, headers: { cookie: buero.cookie, origin: BASIS }, redirect: "manual" });
+  const antwort = await hoch.json().catch(() => ({})) as { id?: string };
+  pruefe(hoch.status === 200 && !!antwort.id, `Upload in die Auftragsakte: erwartet 200, bekommen ${hoch.status}`);
+  if (antwort.id) {
+    const eintrag = await db.projektEintrag.findUniqueOrThrow({ where: { id: antwort.id } });
+    dateien.push(path.join(DATEN_DIR, eintrag.pfad!));
+    const roh = readFileSync(path.join(DATEN_DIR, eintrag.pfad!));
+    pruefe(roh.subarray(0, 4).toString() === "OZK2", "Datei liegt nicht im verschlüsselten Format auf der Platte");
+    pruefe(!roh.includes(Buffer.from(kennung)), "Dateiinhalt im Klartext auf der Platte");
+    const runter = await fetch(`${BASIS}/api/dateien/projekt/${antwort.id}`, { headers: { cookie: buero.cookie } });
+    pruefe(runter.status === 200 && Buffer.from(await runter.arrayBuffer()).equals(original), `Download liefert nicht das Original (Status ${runter.status})`);
+    const mon = await fetch(`${BASIS}/api/dateien/projekt/${antwort.id}`, { headers: { cookie: monteur.cookie } });
+    pruefe(mon.status === 403, `Monteur lädt Datei der Auftragsakte: erwartet 403, bekommen ${mon.status}`);
+  }
 } catch (e) {
   fehler.push(`Abbruch: ${(e as Error).message}`);
 } finally {
+  for (const d of dateien) rmSync(d, { force: true });
+  await db.projekt.deleteMany({ where: { id: { in: projektIds } } });
   await db.einsatz.deleteMany({ where: { id: { in: einsatzIds } } });
   await db.kunde.deleteMany({ where: { id: { in: kundenIds } } }); // Standorte, Anlagen, Protokolle hängen daran (Cascade)
   await db.mitarbeiter.deleteMany({ where: { id: { in: mitarbeiterIds } } });
@@ -138,4 +164,4 @@ if (fehler.length) {
   console.error(`\n${fehler.length} von ${schritte} Prüfungen fehlgeschlagen.`);
   process.exit(1);
 }
-console.log(`Rechte pro Datensatz ok: ${schritte} Prüfungen (Monteur eigene/fremde Datensätze, Listen, Büro, Server-Aktion).`);
+console.log(`Rechte pro Datensatz ok: ${schritte} Prüfungen (Monteur eigene/fremde Datensätze, Listen, Büro, Server-Aktion, verschlüsselte Datei-Ablage).`);

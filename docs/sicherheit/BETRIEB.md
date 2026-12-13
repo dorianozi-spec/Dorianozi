@@ -31,7 +31,7 @@ Zurück, falls nötig: `git checkout <Commit aus /root/oz-crm-commit-vor-haertun
 | Was | Wie | Aufbewahrung |
 |---|---|---|
 | Datenbank | `pg_dump`, verschlüsselt (`backups/Datenbank/*.dump.gpg`) | 30 Tage |
-| Hochgeladene Dateien | `tar` von `daten/`, verschlüsselt (`backups/Dateien-verschluesselt/*.tar.gpg`) | 14 Tage |
+| Hochgeladene Dateien | `tar` von `daten/` (die Dateien darin sind selbst schon verschlüsselt, siehe unten), nochmals verschlüsselt (`backups/Dateien-verschluesselt/*.tar.gpg`) | 14 Tage |
 | Lesbare Ordnerstruktur | Export Kunden/Standorte/Anlagen (`backups/Ordner`) | jeweils aktuell |
 | Papierkorb (nur Storage Box) | Was in der Ordnerstruktur gelöscht oder geändert wurde (`Papierkorb/<Datum>/Ordner/…`) | höchstens 30 Tage |
 | Lösch-Journal | Nur Tabelle, Datensatz-ID, Datum, Grund-Kategorie (`backups/Loeschjournal/loeschjournal.json`), sobald das Datenschutz-Modul eingespielt ist | jeweils aktuell |
@@ -106,3 +106,36 @@ lesen und schreiben, aber keine Tabellen anlegen/löschen und keine Serverbefehl
 Schemaänderungen (Migrationen) laufen dann mit einem getrennten Zugang (`MIGRATIONS_DATABASE_URL`,
 vom Start-Befehl im Dockerfile bereits unterstützt). Diese Umstellung ändert die Datenbank und
 Zugangsdaten und wird nur nach ausdrücklicher Freigabe durchgeführt.
+
+## Verschlüsselte Ablage und Schlüsselwechsel
+
+**Was verschlüsselt ist:** sensible Datenbank-Felder (Telefon, E-Mail, Notizen, Zugangsinfos,
+Protokolldaten, Unterschriften, Lebensläufe …) und alle hochgeladenen Dateien in `daten/` (Belege,
+E-Mail-Anhänge, Auftragsakte). Verfahren: AES-256-GCM mit `DATA_ENCRYPTION_KEY`. Jeder Wert trägt eine
+Schlüsselkennung (8 Zeichen, verrät nichts über den Schlüssel), dadurch sind mehrere Schlüssel parallel
+lesbar. Die lesbare Ordnerstruktur im Backup wird beim Export entschlüsselt (gewollt: Notfall-Zugriff
+ohne CRM) und nur verschlüsselt übertragen.
+
+**Vorhandene Dateien einmalig verschlüsseln** (nach dem Update, nur nach Freigabe):
+
+    cd /opt/oz-crm && bash deploy/ablage-verschluesseln.sh
+
+Das Skript sichert vorher Datenbank und `daten/` unter `/root`, macht einen Probelauf, verschlüsselt,
+prüft jede Datei durch Zurücklesen und kontrolliert am Ende, dass nichts offen ist.
+
+**Schlüsselwechsel** (z. B. jährlich, bei Personalwechsel oder Verdacht auf Abfluss), nur nach Freigabe:
+
+1. Neuen Schlüssel erzeugen: `openssl rand -base64 32`, sofort im Passwort-Manager und ausgedruckt im
+   Tresor ablegen.
+2. In der `.env`: bisherigen Wert von `DATA_ENCRYPTION_KEY` nach `DATA_ENCRYPTION_KEYS_ALT` verschieben
+   (mehrere durch Komma), neuen Wert in `DATA_ENCRYPTION_KEY` eintragen. `docker compose up -d app`.
+   Ab jetzt wird alles Neue mit dem neuen Schlüssel verschlüsselt, Altes bleibt lesbar.
+3. `bash deploy/ablage-verschluesseln.sh` schreibt alle Felder, Lebensläufe und Dateien auf den neuen
+   Schlüssel um (mit Wiederherstellungspunkt).
+4. Erst wenn die Kontrolle "Alles mit dem aktuellen Schlüssel verschlüsselt" meldet: alten Schlüssel aus
+   `DATA_ENCRYPTION_KEYS_ALT` entfernen, `docker compose up -d app`.
+5. Den alten Schlüssel noch so lange im Tresor aufheben, wie Backups existieren, die ihn brauchen
+   (Datenbank 30 Tage, Dateien 14 Tage, unveränderliche Kopien entsprechend länger).
+
+Zum Wiederherstellen eines Backups braucht man also beides: das Backup-Passwort bzw. den geheimen
+Backup-Schlüssel **und** den `DATA_ENCRYPTION_KEY`, der zum Zeitpunkt des Backups galt.
