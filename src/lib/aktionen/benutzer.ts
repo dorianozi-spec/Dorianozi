@@ -7,37 +7,62 @@ import { neuesPasswortPruefen } from "@/lib/passwort";
 import { text } from "@/lib/formdaten";
 import { protokoll } from "@/lib/protokoll";
 import { hinweisSenden } from "@/lib/sicherheitshinweis";
+import { mitCodeBestaetigen } from "@/lib/bestaetigung";
 import type { FormZustand } from "@/components/formular";
 
 const ROLLEN = ["ADMIN", "BUERO", "MONTEUR"] as const;
 
+/**
+ * Neues Konto. Das Startpasswort erzeugt das CRM (ASVS 6.4.6: der Admin wählt kein Passwort für andere);
+ * es wird einmal angezeigt, persönlich übergeben und beim ersten Login ersetzt.
+ * Bestätigung mit dem Zwei-Faktor-Code des Admins (ASVS 7.5.3).
+ */
 export async function benutzerAnlegen(_: FormZustand, fd: FormData): Promise<FormZustand> {
   const admin = await requireBenutzer(NUR_ADMIN);
   const email = text(fd, "email")?.toLowerCase();
   const name = text(fd, "name");
-  const pw = String(fd.get("passwort") ?? "");
   const rolle = String(fd.get("rolle"));
   if (!email || !name) return { fehler: "Bitte Name und E-Mail angeben." };
   if (!(ROLLEN as readonly string[]).includes(rolle)) return { fehler: "Ungültige Rolle." };
-  const pf = await neuesPasswortPruefen(pw, [email, name]);
-  if (pf.fehler) return { fehler: pf.fehler };
   if (await db.benutzer.findUnique({ where: { email } })) return { fehler: "Diese E-Mail ist bereits vergeben." };
+  const nein = await mitCodeBestaetigen(admin, fd.get("bestaetigung"), "Benutzer anlegen");
+  if (nein) return { fehler: nein };
+  const pw = startpasswort();
   const b = await db.benutzer.create({
     data: { email, name, rolle: rolle as (typeof ROLLEN)[number], passwortHash: await passwortHash(pw), mussPasswortAendern: true },
   });
   await protokoll(admin.id, "angelegt", "Benutzer", b.id, rolle);
   revalidatePath("/benutzer");
-  return { ok: `${name} wurde angelegt. Beim ersten Login richtet die Person den Zwei-Faktor-Schutz ein und ersetzt das Startpasswort durch ein eigenes.` };
+  return { ok: `${name} wurde angelegt. Startpasswort: ${pw} – nur persönlich oder am Telefon weitergeben, nicht per E-Mail. Es wird nicht noch einmal angezeigt. Beim ersten Login richtet die Person den Zwei-Faktor-Schutz ein und ersetzt das Startpasswort durch ein eigenes.` };
 }
 
-export async function benutzerAktivUmschalten(id: string) {
+/** Konto sperren (sofort, ohne Code: Schutzmaßnahme) oder wieder freigeben (nur mit Zwei-Faktor-Code). */
+export async function benutzerAktivUmschalten(id: string, _: FormZustand, fd?: FormData): Promise<FormZustand> {
   const admin = await requireBenutzer(NUR_ADMIN);
-  if (id === admin.id) return;
-  const b = await db.benutzer.findUniqueOrThrow({ where: { id } });
+  if (id === admin.id) return { fehler: "Das eigene Konto lässt sich hier nicht sperren." };
+  const b = await db.benutzer.findUnique({ where: { id }, select: { id: true, aktiv: true, name: true } });
+  if (!b) return { fehler: "Benutzer nicht gefunden." };
+  if (!b.aktiv) {
+    const nein = await mitCodeBestaetigen(admin, fd?.get("bestaetigung"), "Konto freigeben");
+    if (nein) return { fehler: nein };
+  }
   await db.benutzer.update({ where: { id }, data: { aktiv: !b.aktiv } });
   if (b.aktiv) await db.sitzung.deleteMany({ where: { benutzerId: id } });
   await protokoll(admin.id, b.aktiv ? "deaktiviert" : "aktiviert", "Benutzer", id);
   revalidatePath("/benutzer");
+  return { ok: b.aktiv ? `${b.name} ist gesperrt und überall abgemeldet.` : `${b.name} ist wieder freigegeben.` };
+}
+
+/** Alle Sitzungen eines anderen Benutzers beenden (ASVS 7.4.5), z. B. Handy verloren. Schutzmaßnahme, daher ohne Code. */
+export async function sitzungenBeenden(id: string, _: FormZustand): Promise<FormZustand> {
+  const admin = await requireBenutzer(NUR_ADMIN);
+  if (id === admin.id) return { fehler: "Eigene Sitzungen bitte unter Mein Zugang beenden." };
+  const b = await db.benutzer.findUnique({ where: { id }, select: { id: true, name: true } });
+  if (!b) return { fehler: "Benutzer nicht gefunden." };
+  const weg = await db.sitzung.deleteMany({ where: { benutzerId: id } });
+  await protokoll(admin.id, "Sitzungen beendet", "Benutzer", id, `${weg.count} Sitzung(en)`);
+  revalidatePath("/benutzer");
+  return { ok: weg.count ? `${b.name} wurde auf ${weg.count} Gerät${weg.count === 1 ? "" : "en"} abgemeldet.` : `${b.name} war nirgends angemeldet.` };
 }
 
 /** Zufälliges Startpasswort, gut vorlesbar (keine verwechselbaren Zeichen wie 0/O, 1/l). */
@@ -52,11 +77,13 @@ function startpasswort() {
  * der nur das alte Passwort kennt, die 2FA auf seinem eigenen Handy neu einrichten. Das neue Startpasswort
  * wird einmal angezeigt und muss persönlich übergeben werden; danach legt die Person ein eigenes fest.
  */
-export async function zweiFaktorZuruecksetzen(id: string, _: FormZustand): Promise<FormZustand> {
+export async function zweiFaktorZuruecksetzen(id: string, _: FormZustand, fd?: FormData): Promise<FormZustand> {
   const admin = await requireBenutzer(NUR_ADMIN);
   if (id === admin.id) return { fehler: "Den eigenen Zwei-Faktor-Schutz bitte nicht hier zurücksetzen." };
   const b = await db.benutzer.findUnique({ where: { id }, select: { id: true, name: true, email: true } });
   if (!b) return { fehler: "Benutzer nicht gefunden." };
+  const nein = await mitCodeBestaetigen(admin, fd?.get("bestaetigung"), "Zwei-Faktor zurücksetzen");
+  if (nein) return { fehler: nein };
   const pw = startpasswort();
   await db.benutzer.update({
     where: { id },
