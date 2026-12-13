@@ -12,7 +12,7 @@ describe("Verschlüsselung", () => {
   it("ver- und entschlüsselt", () => {
     const c = encrypt("0171 1234567")!;
     expect(c).not.toContain("1234567");
-    expect(c.startsWith("v1:")).toBe(true);
+    expect(c.startsWith("v2:")).toBe(true);
     expect(decrypt(c)).toBe("0171 1234567");
   });
   it("gleicher Text ergibt unterschiedliche Geheimtexte", () => {
@@ -25,7 +25,7 @@ describe("Verschlüsselung", () => {
   it("erkennt Manipulation", () => {
     const c = encrypt("geheim")!;
     const p = c.split(":");
-    p[3] = Buffer.from("anders").toString("base64");
+    p[4] = Buffer.from("anders").toString("base64");
     expect(() => decrypt(p.join(":"))).toThrow();
   });
 });

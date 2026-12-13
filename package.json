@@ -13,6 +13,7 @@
     "db:dev": "prisma migrate dev",
     "admin:anlegen": "tsx scripts/admin-anlegen.ts",
     "export:ordner": "tsx scripts/export-ordner.ts",
+    "schluessel:rotieren": "tsx scripts/schluessel-rotieren.ts",
     "schluessel:erzeugen": "node -e \"console.log(require('crypto').randomBytes(32).toString('base64'))\""
   },
   "dependencies": {

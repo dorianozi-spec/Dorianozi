@@ -31,7 +31,7 @@ export default async function MeinZugang() {
       </Abschnitt>
 
       <Abschnitt titel="Angemeldete Geräte">
-        <p className="mb-3 text-sm text-slate-600">Jede Anmeldung gilt höchstens 12 Stunden. Haben Sie ein Gerät verloren oder sich an einem fremden Rechner angemeldet, beenden Sie hier alle anderen Sitzungen.</p>
+        <p className="mb-3 text-sm text-slate-600">Jede Anmeldung gilt höchstens 12 Stunden. Nach einer längeren Pause (Chef 30 Minuten, Büro 60, Monteure 120) melden Sie sich neu an. Haben Sie ein Gerät verloren oder sich an einem fremden Rechner angemeldet, beenden Sie hier alle anderen Sitzungen.</p>
         <div className="overflow-x-auto">
           <table className="tabelle">
             <thead><tr><th>Angemeldet seit</th><th>Gültig bis</th><th>Stand</th></tr></thead>
