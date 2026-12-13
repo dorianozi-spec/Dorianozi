@@ -25,6 +25,7 @@ Abnahme-Liste) liegen bewusst nicht im Repository, sondern im Projektordner des 
 | Datei | Inhalt |
 |---|---|
 | `src/lib/protokoll.ts`, `src/lib/protokoll-kette.ts` | Änderungsprotokoll mit Hash-Kette (HMAC), Kategorien, entschärften Details, Echtheitsprüfung |
+| `src/lib/protokoll-schluessel.ts` | eigener Schlüssel der Kette, verschlüsselt in der Tabelle `Systemschluessel`; wird beim Schlüsselwechsel mit umgeschlüsselt |
 | `prisma/migrations/20261213120000_datenschutz` | neue Tabellen, Datenbank-Trigger gegen Ändern und vorzeitiges Löschen des Protokolls |
 | `src/lib/datenschutz/fristen.ts` | Fristenkatalog und Fristberechnung (Jahresende, Monatsfrist, 72 Stunden) |
 | `src/lib/datenschutz/aufbewahrung.ts` | Lösch-Automatik; Standard ist „nur Vorschau“ |
