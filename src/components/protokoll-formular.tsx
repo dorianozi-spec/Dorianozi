@@ -19,7 +19,7 @@ function FeldEingabe({ f, katalog }: { f: Feld; katalog: KatalogEintrag[] }) {
               <label key={v} className="cursor-pointer">
                 <input type="radio" name={name} value={v} className="peer sr-only" />
                 <span className={`inline-block rounded-lg border px-3 py-2 text-sm peer-checked:text-white ${
-                  v === "ok" ? "peer-checked:border-emerald-600 peer-checked:bg-emerald-600" : v === "mangel" ? "peer-checked:border-red-600 peer-checked:bg-red-600" : "peer-checked:border-slate-500 peer-checked:bg-slate-500"
+                  v === "ok" ? "peer-checked:border-gruen peer-checked:bg-gruen" : v === "mangel" ? "peer-checked:border-red-600 peer-checked:bg-red-600" : "peer-checked:border-slate-500 peer-checked:bg-slate-500"
                 } border-slate-300 bg-flaeche`}>{t}</span>
               </label>
             ))}
@@ -133,7 +133,7 @@ export function ProtokollFormular({
       {def.abschnitte.map((ab) => <AbschnittBox key={ab.titel} ab={ab} katalog={katalog} />)}
 
       {sammel ? (
-        <div className="rounded-lg bg-oz-50 p-3 text-sm text-oz-900">✍ Unterschrieben wird am Ende <b>einmal für alle Protokolle</b> dieses Einsatzes – vom Kunden und von dir.</div>
+        <div className="rounded-lg bg-oz-50 p-3 text-sm text-oz-900">Unterschrieben wird am Ende <b>einmal für alle Protokolle</b> dieses Einsatzes – vom Kunden und von dir.</div>
       ) : (
       <section className="karte space-y-4">
         <h2 className="text-lg font-semibold">Unterschriften</h2>

@@ -16,7 +16,7 @@ export default async function Fahrzeuge() {
   return (
     <>
       <Kopf titel="Fahrzeuge" unter={liste.length > 0 ? `${liste.filter((f) => f.aktiv).length} im Einsatz · Raten gesamt ${euro(raten)} / Monat` : undefined}>
-        {b.rolle === "ADMIN" && <Link href="/fahrzeuge/fahrten" className="btn-zweit">🛰 Fahrten & Tanken{offen ? ` (${offen})` : ""}</Link>}
+        {b.rolle === "ADMIN" && <Link href="/fahrzeuge/fahrten" className="btn-zweit">Fahrten & Tanken{offen ? ` (${offen})` : ""}</Link>}
         {DARF_BEARBEITEN.includes(b.rolle) && <Link href="/fahrzeuge/neu" className="btn-primaer">+ Fahrzeug</Link>}
       </Kopf>
       {liste.length === 0 ? <Leer>Noch keine Fahrzeuge angelegt.</Leer> : (
@@ -31,10 +31,9 @@ export default async function Fahrzeuge() {
                     <div className="mt-2 font-medium">{[f.marke, f.modell].filter(Boolean).join(" ") || "–"}</div>
                     <div className="text-sm text-slate-500">{[f.typ, BESITZ_TEXT[f.besitzart], f.mitarbeiter && `${f.mitarbeiter.vorname} ${f.mitarbeiter.nachname}`].filter(Boolean).join(" · ")}</div>
                   </div>
-                  <span className="text-3xl">🚐</span>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-1.5">
-                  {fr.length === 0 ? <span className="text-sm text-slate-400">Keine Termine hinterlegt</span> : fr.slice(0, 3).map((x) => <FristChip key={x.was} f={x} />)}
+                  {fr.length === 0 ? <span className="text-sm text-slate-500">Keine Termine hinterlegt</span> : fr.slice(0, 3).map((x) => <FristChip key={x.was} f={x} />)}
                 </div>
               </Link>
             );

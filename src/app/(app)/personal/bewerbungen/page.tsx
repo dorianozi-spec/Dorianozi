@@ -30,7 +30,7 @@ export default async function Bewerbungen({ searchParams }: { searchParams: Prom
         <Link href={alle ? "/personal/bewerbungen" : "/personal/bewerbungen?alle=1"} className="btn-zweit">{alle ? "Nur offene" : "Alle anzeigen"}</Link>
         <Link href="/personal" className="btn-zweit">Personal</Link>
       </Kopf>
-      {neu > 0 && <div className="mb-4 rounded-lg bg-oz-50 p-3 text-oz-700">📨 {neu} neue Bewerbung{neu > 1 ? "en" : ""} – bitte innerhalb von 24 Stunden melden, gute Leute sind schnell weg.</div>}
+      {neu > 0 && <div className="mb-4 rounded-lg bg-oz-50 p-3 text-oz-700">{neu} neue Bewerbung{neu > 1 ? "en" : ""} – bitte innerhalb von 24 Stunden melden, gute Leute sind schnell weg.</div>}
       {liste.length === 0 ? (
         <Leer>{alle ? "Noch keine Bewerbungen." : "Keine offenen Bewerbungen."} Bewerbungen kommen über das Formular auf der Webseite (Karriere-Seite) hier an.</Leer>
       ) : (
@@ -43,7 +43,7 @@ export default async function Bewerbungen({ searchParams }: { searchParams: Prom
                 return (
                   <tr key={b.id}>
                     <td className="whitespace-nowrap"><span className={spaet ? "font-semibold text-red-700" : ""}>{alter(b.eingangAm)}</span><div className="text-xs text-slate-500">{datum(b.eingangAm)}</div></td>
-                    <td><Link href={`/personal/bewerbungen/${b.id}`} className="font-medium text-oz-700 hover:underline">{b.name}</Link>{b.hatDatei && <span className="ml-2 text-xs text-slate-500">📎 Lebenslauf</span>}</td>
+                    <td><Link href={`/personal/bewerbungen/${b.id}`} className="font-medium text-oz-700 hover:underline">{b.name}</Link>{b.hatDatei && <span className="ml-2 text-xs text-slate-500">Lebenslauf</span>}</td>
                     <td className="max-w-xs">{b.stelle}</td>
                     <td>{b.angaben.erfahrung ?? "–"}</td>
                     <td>{b.angaben.start ?? "–"}</td>

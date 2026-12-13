@@ -6,6 +6,7 @@ import { kundeAusKontakt } from "@/lib/eingang";
 import { requireBenutzer, DARF_BEARBEITEN, NUR_ADMIN } from "@/lib/auth";
 import { datum, text, zahl } from "@/lib/formdaten";
 import { protokoll } from "@/lib/protokoll";
+import { anfragenNachAuftrag } from "@/lib/anfragen-sync";
 import { firmendaten, schreib, kalkulationsBasis } from "@/lib/einstellungen";
 import { abzugNetto } from "@/lib/belege";
 import { ladeProtokoll } from "@/lib/protokoll-laden";
@@ -89,7 +90,10 @@ export async function belegNeu(fd: FormData) {
   const s = belegSummen(positionen as Position[], neu.mwstSatz, neu.rabattProzent, await abzugFuer(neu));
   await db.beleg.update({ where: { id: neu.id }, data: { netto: s.netto, mwst: s.mwst, brutto: s.brutto, lohnBrutto: s.lohnBrutto } });
   if (vorlage && vorlage.art === "ANGEBOT" && vorlage.status === "OFFEN") await db.beleg.update({ where: { id: vorlage.id }, data: { status: "ANGENOMMEN" } });
-  if (neu.projektId) await db.projekt.update({ where: { id: neu.projektId }, data: { status: istAngebot ? "ANGEBOT" : "AUFTRAG" } }).catch(() => {});
+  if (neu.projektId) {
+    const ok = await db.projekt.update({ where: { id: neu.projektId }, data: { status: istAngebot ? "ANGEBOT" : "AUFTRAG" } }).catch(() => null);
+    if (ok) await anfragenNachAuftrag(neu.projektId, ok.status, b.id);
+  }
   await protokoll(b.id, "angelegt", "Beleg", neu.id, art);
   redirect(`/belege/${neu.id}`);
 }
@@ -180,8 +184,8 @@ export async function belegStatus(id: string, status: BelegStatus) {
   const beleg = await db.beleg.findUniqueOrThrow({ where: { id } });
   if (beleg.status === "ENTWURF" && status !== "ENTWURF") return;
   await db.beleg.update({ where: { id }, data: { status, ...(status === "OFFEN" ? { bezahltAm: null, bezahltBetrag: null } : {}) } });
-  if (beleg.projektId && status === "ABGELEHNT") await db.projekt.update({ where: { id: beleg.projektId }, data: { status: "VERLOREN" } });
-  if (beleg.projektId && status === "ANGENOMMEN") await db.projekt.update({ where: { id: beleg.projektId }, data: { status: "AUFTRAG" } });
+  if (beleg.projektId && status === "ABGELEHNT") { await db.projekt.update({ where: { id: beleg.projektId }, data: { status: "VERLOREN" } }); await anfragenNachAuftrag(beleg.projektId, "VERLOREN", b.id); }
+  if (beleg.projektId && status === "ANGENOMMEN") { await db.projekt.update({ where: { id: beleg.projektId }, data: { status: "AUFTRAG" } }); await anfragenNachAuftrag(beleg.projektId, "AUFTRAG", b.id); }
   await protokoll(b.id, `Status ${status}`, "Beleg", id);
   revalidatePath(`/belege/${id}`);
 }

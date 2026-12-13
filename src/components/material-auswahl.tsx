@@ -44,7 +44,7 @@ export function MaterialAuswahl({ name, katalog }: { name: string; katalog: Kata
           <input name={`${name}_menge`} value={z.menge} onChange={(e) => aendern(i, { menge: e.target.value })} inputMode="decimal" className="feld w-16 px-1 text-center" />
           <button type="button" onClick={() => schritt(i, 1)} className="h-9 w-9 rounded-lg border border-slate-300 text-lg">+</button>
           <span className="w-14 text-sm text-slate-500">{z.einheit}</span>
-          <button type="button" onClick={() => setZeilen(zeilen.filter((_, j) => j !== i))} className="text-slate-400 hover:text-red-600" aria-label="Entfernen">✕</button>
+          <button type="button" onClick={() => setZeilen(zeilen.filter((_, j) => j !== i))} className="text-slate-500 hover:text-red-600" aria-label="Entfernen">✕</button>
         </div>
       ))}
 
@@ -63,7 +63,7 @@ export function MaterialAuswahl({ name, katalog }: { name: string; katalog: Kata
                 <div className="sticky top-0 bg-slate-50 px-3 py-1 text-xs font-medium uppercase tracking-wide text-slate-500">{k}</div>
                 {treffer.filter((t) => t.kategorie === k).map((t) => (
                   <button type="button" key={t.bezeichnung} onClick={() => hinzu(t.bezeichnung, t.einheit)} className="flex w-full justify-between px-3 py-2.5 text-left hover:bg-oz-50">
-                    <span>{t.bezeichnung}</span><span className="text-sm text-slate-400">{t.einheit}</span>
+                    <span>{t.bezeichnung}</span><span className="text-sm text-slate-500">{t.einheit}</span>
                   </button>
                 ))}
               </div>

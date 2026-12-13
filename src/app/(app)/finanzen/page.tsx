@@ -71,7 +71,7 @@ export default async function Finanzen({ searchParams }: { searchParams: Promise
           <div className="relative mt-6 h-56 pl-14">
             {skala.map((v) => (
               <div key={v} className="absolute left-0 right-0 flex items-center" style={{ bottom: `${(v / oben) * 100}%` }}>
-                <span className="w-12 -translate-y-1/2 pr-2 text-right text-[11px] tabular-nums text-slate-400">{v >= 1000 ? `${(v / 1000).toLocaleString("de-DE")}k` : v}</span>
+                <span className="w-12 -translate-y-1/2 pr-2 text-right text-[11px] tabular-nums text-slate-500">{v >= 1000 ? `${(v / 1000).toLocaleString("de-DE")}k` : v}</span>
                 <span className={`h-px flex-1 ${v === 0 ? "bg-slate-300" : "bg-slate-100"}`} />
               </div>
             ))}
@@ -90,9 +90,9 @@ export default async function Finanzen({ searchParams }: { searchParams: Promise
           <div className="flex gap-1 pl-14 pt-1">{monate.map((m) => <span key={m.name} className="flex-1 text-center text-[11px] text-slate-500">{m.name}</span>)}</div>
           <details className="mt-3">
             <summary className="cursor-pointer text-sm text-oz-600">Als Tabelle anzeigen</summary>
-            <table className="tabelle mt-2"><thead><tr><th>Monat</th><th className="text-right">Umsatz</th><th className="text-right">Ausgaben</th><th className="text-right">Differenz</th></tr></thead>
+            <div className="mt-2 overflow-x-auto"><table className="tabelle"><thead><tr><th>Monat</th><th className="text-right">Umsatz</th><th className="text-right">Ausgaben</th><th className="text-right">Differenz</th></tr></thead>
               <tbody>{monate.map((m) => <tr key={m.name}><td>{m.name}</td><td className="text-right tabular-nums">{euro(m.umsatz)}</td><td className="text-right tabular-nums">{euro(m.ausgaben)}</td><td className="text-right tabular-nums">{euro(m.umsatz - m.ausgaben)}</td></tr>)}</tbody>
-            </table>
+            </table></div>
           </details>
         </section>
 
@@ -116,7 +116,8 @@ export default async function Finanzen({ searchParams }: { searchParams: Promise
 
         <section className="karte lg:col-span-3">
           <h2 className="mb-3 text-lg font-semibold">Offene Posten</h2>
-          {offen.length === 0 ? <Leer>Alle Rechnungen bezahlt. 👍</Leer> : (
+          {offen.length === 0 ? <Leer>Alle Rechnungen bezahlt.</Leer> : (
+            <div className="overflow-x-auto">
             <table className="tabelle">
               <thead><tr><th>Rechnung</th><th>Kunde</th><th>Fällig</th><th className="text-right">Betrag</th><th></th></tr></thead>
               <tbody>
@@ -134,6 +135,7 @@ export default async function Finanzen({ searchParams }: { searchParams: Promise
                 })}
               </tbody>
             </table>
+            </div>
           )}
         </section>
       </div>

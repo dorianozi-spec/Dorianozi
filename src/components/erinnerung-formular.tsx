@@ -57,7 +57,7 @@ export function ErinnerungFormular({
             onClick={(e) => { if (!an) { e.preventDefault(); alert("Bitte eine E-Mail-Adresse eintragen."); return; } setGeoeffnet(true); }}
             className={`btn-primaer ${an ? "" : "opacity-50"}`}
           >
-            ✉ In Outlook öffnen
+            In Outlook öffnen
           </a>
           <button
             type="button"

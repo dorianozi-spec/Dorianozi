@@ -10,7 +10,7 @@ export default async function Scannen() {
   const projekte = await db.projekt.findMany({ where: { status: { notIn: ["ABGERECHNET", "VERLOREN"] } }, orderBy: { nummer: "desc" }, select: { id: true, nummer: true, titel: true } });
   return (
     <>
-      <Zurueck href="/finanzen/ausgaben" text="Ausgaben" />
+      <Zurueck href="/finanzen/ausgaben" text="Eingangsrechnungen" />
       <Kopf titel="Rechnung scannen" unter="Einfach die Lieferantenrechnung fotografieren – auch direkt am Handy." />
       <BelegUpload action={rechnungScannen} ki={kiAktiv()} projekte={projekte.map((p) => ({ id: p.id, text: `#${p.nummer} ${p.titel}` }))} />
     </>

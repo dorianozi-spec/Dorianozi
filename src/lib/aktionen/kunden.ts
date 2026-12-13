@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireBenutzer, DARF_BEARBEITEN, NUR_ADMIN } from "@/lib/auth";
 import { encrypt } from "@/lib/crypto";
+import { dublettenSuchen } from "@/lib/dubletten";
 import { text } from "@/lib/formdaten";
 import { protokoll } from "@/lib/protokoll";
 import type { FormZustand } from "@/components/formular";
@@ -37,6 +38,11 @@ export async function kundeAnlegen(_: FormZustand, fd: FormData): Promise<FormZu
   const d = kundenDaten(fd);
   const f = pruefen(d);
   if (f) return { fehler: f };
+  // Kontrollierte Dublettenprüfung: Treffer anzeigen, der Mensch entscheidet ("Trotzdem neu anlegen")
+  if (fd.get("trotzdem") !== "1") {
+    const dubletten = await dublettenSuchen({ firma: d.firma, vorname: d.vorname, nachname: d.nachname, plz: d.plz, ort: d.ort, emails: [text(fd, "email")], telefone: [text(fd, "telefon"), text(fd, "mobil")] });
+    if (dubletten.length) return { dubletten };
+  }
   const k = await db.kunde.create({ data: d });
   await protokoll(b.id, "angelegt", "Kunde", k.id, `Kd-Nr. ${k.kundennummer}`);
   redirect(`/kunden/${k.id}`);

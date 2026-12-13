@@ -38,7 +38,7 @@ export default async function Personalakte({ params }: { params: Promise<{ id: s
 
   return (
     <>
-      <Zurueck href="/personal" text="Personal" />
+      <Zurueck href="/personal" text="Team" />
       <Kopf
         titel={`${m.vorname} ${m.nachname}`}
         unter={<span className="flex items-center gap-2"><span className="inline-block h-3 w-3 rounded-full" style={{ background: m.farbe }} />{m.position ?? "Mitarbeiter"}{!m.aktiv && " · ausgeschieden"}{g && ` · wird am ${datum(g.am)} ${g.alter} Jahre alt`}</span>}
@@ -82,7 +82,7 @@ export default async function Personalakte({ params }: { params: Promise<{ id: s
                 {m.ereignisse.map((e) => (
                   <li key={e.id} className="flex items-start justify-between gap-3 py-2.5">
                     <div><div className="text-sm text-slate-500">{datum(e.datum)} · {EREIGNIS_TEXT[e.art]}</div><div>{decrypt(e.text)}</div></div>
-                    <form action={ereignisLoeschen.bind(null, e.id, id)}><button className="text-sm text-slate-400 hover:text-red-600" title="Eintrag löschen">✕</button></form>
+                    <form action={ereignisLoeschen.bind(null, e.id, id)}><button className="text-sm text-slate-500 hover:text-red-600" title="Eintrag löschen">✕</button></form>
                   </li>
                 ))}
               </ul>
@@ -124,7 +124,7 @@ export default async function Personalakte({ params }: { params: Promise<{ id: s
             </Formular>
             <ul className="divide-y divide-slate-100 text-sm">
               {m.ausruestung.map((a) => (
-                <li key={a.id} className={`flex items-center justify-between gap-2 py-2 ${a.zurueckAm ? "text-slate-400 line-through" : ""}`}>
+                <li key={a.id} className={`flex items-center justify-between gap-2 py-2 ${a.zurueckAm ? "text-slate-500 line-through" : ""}`}>
                   <span>{a.gegenstand}{a.seriennummer && ` (${a.seriennummer})`}<span className="block text-xs no-underline">seit {datum(a.ausgegebenAm)}{a.zurueckAm && ` · zurück ${datum(a.zurueckAm)}`}</span></span>
                   {!a.zurueckAm && <form action={ausruestungZurueck.bind(null, a.id)}><button className="text-oz-600 hover:underline">zurück</button></form>}
                 </li>
@@ -134,7 +134,7 @@ export default async function Personalakte({ params }: { params: Promise<{ id: s
 
           <section className="karte">
             <h2 className="mb-3 text-lg font-semibold">Fahrzeug & letzte Einsätze</h2>
-            {m.fahrzeuge.map((f) => <Link key={f.id} href={`/fahrzeuge/${f.id}`} className="mb-2 block font-medium text-oz-700 hover:underline">🚐 {f.kennzeichen} {f.marke} {f.modell}</Link>)}
+            {m.fahrzeuge.map((f) => <Link key={f.id} href={`/fahrzeuge/${f.id}`} className="mb-2 block font-medium text-oz-700 hover:underline">{f.kennzeichen} {f.marke} {f.modell}</Link>)}
             <ul className="text-sm">
               {m.einsaetze.slice(0, 8).map((e) => (
                 <li key={e.id} className="py-1"><Link href={`/plantafel/${e.id}`} className="hover:underline">{datum(e.beginn)} · {EINSATZ_TEXT[e.art]}: {e.titel}</Link></li>

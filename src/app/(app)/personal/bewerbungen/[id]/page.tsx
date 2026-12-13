@@ -12,8 +12,8 @@ import { Kopf, Zurueck, Info } from "@/components/ui";
 export const dynamic = "force-dynamic";
 
 const SCHRITTE: { status: BewerbungStatus; text: string }[] = [
-  { status: "KONTAKTIERT", text: "📞 Kontaktiert" },
-  { status: "GESPRAECH", text: "🤝 Gespräch vereinbart" },
+  { status: "KONTAKTIERT", text: "Kontaktiert" },
+  { status: "GESPRAECH", text: "Gespräch vereinbart" },
   { status: "ABSAGE", text: "Absage" },
 ];
 
@@ -28,8 +28,8 @@ export default async function BewerbungAnsehen({ params }: { params: Promise<{ i
     <>
       <Zurueck href="/personal/bewerbungen" text="Bewerbungen" />
       <Kopf titel={b.name} unter={<>{b.stelle} · eingegangen am {datum(b.eingangAm)} <span className={`ml-2 rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_STIL[b.status]}`}>{STATUS_TEXT[b.status]}</span></>}>
-        {tel && <a href={`tel:${tel}`} className="btn-primaer">📞 Anrufen</a>}
-        {b.email && <a href={`mailto:${b.email}?subject=${encodeURIComponent(`Deine Bewerbung: ${b.stelle}`)}`} className="btn-zweit">✉ E-Mail</a>}
+        {tel && <a href={`tel:${tel}`} className="btn-primaer">Anrufen</a>}
+        {b.email && <a href={`mailto:${b.email}?subject=${encodeURIComponent(`Deine Bewerbung: ${b.stelle}`)}`} className="btn-zweit">E-Mail</a>}
       </Kopf>
 
       <div className="grid gap-4 md:grid-cols-3">
@@ -40,7 +40,7 @@ export default async function BewerbungAnsehen({ params }: { params: Promise<{ i
             <Info label="Erfahrung">{b.angaben.erfahrung}</Info>
             <Info label="Führerschein B">{b.angaben.fuehrerschein}</Info>
             <Info label="Start ab">{b.angaben.start}</Info>
-            <Info label="Lebenslauf">{b.hatDatei ? <a href={`/api/bewerbung/${b.id}/datei`} target="_blank" className="text-oz-600 hover:underline">📎 {b.dateiName}</a> : "nicht angehängt"}</Info>
+            <Info label="Lebenslauf">{b.hatDatei ? <a href={`/api/bewerbung/${b.id}/datei`} target="_blank" className="text-oz-600 hover:underline">{b.dateiName}</a> : "nicht angehängt"}</Info>
           </div>
           {b.angaben.nachricht && <div className="mt-4"><Info label="Nachricht">{b.angaben.nachricht}</Info></div>}
           <Formular action={bewerbungNotiz.bind(null, b.id)} className="mt-6 space-y-2">
@@ -58,7 +58,7 @@ export default async function BewerbungAnsehen({ params }: { params: Promise<{ i
             ))}
             {b.mitarbeiterId
               ? <Link href={`/personal/${b.mitarbeiterId}`} className="btn-primaer block w-full text-center">Zur Personalakte</Link>
-              : <form action={bewerberEinstellen.bind(null, b.id)}><button type="submit" className="btn-primaer w-full">✅ Zusage: als Mitarbeiter anlegen</button></form>}
+              : <form action={bewerberEinstellen.bind(null, b.id)}><button type="submit" className="btn-primaer w-full">Zusage: als Mitarbeiter anlegen</button></form>}
           </div>
           <div className="karte space-y-2 text-sm text-slate-600">
             <h2 className="font-semibold text-slate-900">Datenschutz</h2>
@@ -67,7 +67,7 @@ export default async function BewerbungAnsehen({ params }: { params: Promise<{ i
               : <p>Nach einer Absage wird die Bewerbung automatisch nach 6 Monaten gelöscht.</p>}
             <LoeschenKnopf action={bewerbungLoeschen.bind(null, b.id)} frage="Bewerbung jetzt endgültig löschen?">Jetzt löschen</LoeschenKnopf>
           </div>
-          {b.angaben.seite && <p className="text-xs text-slate-400">Gesendet von: {b.angaben.seite}</p>}
+          {b.angaben.seite && <p className="text-xs text-slate-500">Gesendet von: {b.angaben.seite}</p>}
         </div>
       </div>
     </>

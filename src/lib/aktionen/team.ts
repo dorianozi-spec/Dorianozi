@@ -254,7 +254,7 @@ export async function einsatzAbschliessen(id: string, _: FormZustand, fd: FormDa
   await protokoll(b.id, "vom Kunden unterschrieben", "Einsatz", id, `${stand.protokolle.length} Protokolle, unterzeichnet von ${unterzeichner}${bewertung ? `, Bewertung ${bewertung}/5` : ""}`);
   revalidatePath("/");
   revalidatePath("/plantafel");
-  if (e.projektId) revalidatePath(`/projekte/${e.projektId}`);
+  if (e.projektId) revalidatePath(`/auftraege/${e.projektId}`);
   redirect(`/plantafel/${id}?abgeschlossen=1`);
 }
 
@@ -266,8 +266,11 @@ export async function einsatzLoeschen(id: string) {
 }
 
 export async function einsatzErledigt(id: string, erledigt: boolean) {
-  await requireBenutzer();
+  const b = await requireBenutzer();
+  // Monteure haken nur Einsätze ab, für die sie eingeteilt sind
+  if (b.rolle === "MONTEUR" && !(await db.einsatz.count({ where: { id, mitarbeiter: { some: { benutzerId: b.id } } } }))) return;
   await db.einsatz.update({ where: { id }, data: { erledigt } });
+  revalidatePath("/auftraege/meine");
   revalidatePath("/plantafel");
   revalidatePath(`/plantafel/${id}`);
   revalidatePath("/");

@@ -3,10 +3,12 @@ import { db } from "@/lib/db";
 import { requireBenutzer, DARF_BEARBEITEN } from "@/lib/auth";
 import { datum, datumInput } from "@/lib/format";
 import { stundenVon, stundenText, wochenstart, berlinZeit, berlinTag, arbeitstage } from "@/lib/team";
-import { zeitStarten, zeitStoppen, zeitNachtragen, zeitLoeschen } from "@/lib/aktionen/projekte";
+import { zeitNachtragen, zeitLoeschen } from "@/lib/aktionen/projekte";
+import { stempelStand } from "@/lib/stempel";
+import { Stempeluhr } from "@/components/stempeluhr";
 import { Formular, Absenden } from "@/components/formular";
 import { Kopf, Leer } from "@/components/ui";
-import { Laufzeit } from "@/components/laufzeit";
+import { Zeichen } from "@/components/symbole";
 
 export const dynamic = "force-dynamic";
 
@@ -19,9 +21,9 @@ export default async function Zeiten({ searchParams }: { searchParams: Promise<{
   const ich = await db.mitarbeiter.findUnique({ where: { benutzerId: b.id } });
   const mo = wochenstart(new Date());
   const projekte = await db.projekt.findMany({ where: { status: { in: ["AUFTRAG", "IN_ARBEIT", "ANGEBOT", "ANFRAGE"] } }, orderBy: { nummer: "desc" }, select: { id: true, nummer: true, titel: true } });
-  const [laeuft, woche] = ich
+  const [stand, woche] = ich
     ? await Promise.all([
-        db.zeiteintrag.findFirst({ where: { mitarbeiterId: ich.id, ende: null }, include: { projekt: true } }),
+        stempelStand(b.id),
         db.zeiteintrag.findMany({ where: { mitarbeiterId: ich.id, beginn: { gte: mo } }, orderBy: { beginn: "desc" }, include: { projekt: true } }),
       ])
     : [null, []];
@@ -44,8 +46,8 @@ export default async function Zeiten({ searchParams }: { searchParams: Promise<{
   const monatName = start.toLocaleDateString("de-DE", { month: "long", year: "numeric", timeZone: "UTC" });
 
   const projektAuswahl = (
-    <select name="projektId" className="feld" defaultValue="">
-      <option value="">– ohne Projekt –</option>
+    <select name="projektId" aria-label="Auftrag" className="feld" defaultValue="">
+      <option value="">– ohne Auftrag –</option>
       {projekte.map((p) => <option key={p.id} value={p.id}>#{p.nummer} {p.titel}</option>)}
     </select>
   );
@@ -57,35 +59,7 @@ export default async function Zeiten({ searchParams }: { searchParams: Promise<{
 
       {ich && (
         <div className="mb-8 grid gap-6 lg:grid-cols-2">
-          <section className={`rounded-2xl p-6 shadow-sm ${laeuft ? "bg-emerald-600 text-white" : "karte"}`}>
-            {laeuft ? (
-              <>
-                <div className="text-sm opacity-90">Läuft seit {berlinZeit(laeuft.beginn)} Uhr · {ART_TEXT[laeuft.art]}{laeuft.projekt ? ` · #${laeuft.projekt.nummer} ${laeuft.projekt.titel}` : ""}</div>
-                <div className="my-3 text-5xl font-semibold"><Laufzeit seit={laeuft.beginn.toISOString()} /></div>
-                <Formular action={zeitStoppen.bind(null, laeuft.id)} className="space-y-3">
-                  <div className="grid grid-cols-2 gap-3">
-                    <label><span className="text-sm opacity-90">Pause (Min.)</span><input name="pauseMin" inputMode="numeric" defaultValue={laeuft.pauseMin || ""} placeholder="0" className="feld text-slate-900" /></label>
-                    <label><span className="text-sm opacity-90">Notiz</span><input name="notiz" defaultValue={laeuft.notiz ?? ""} className="feld text-slate-900" /></label>
-                  </div>
-                  <Absenden className="w-full rounded-xl bg-flaeche py-4 text-lg font-semibold text-emerald-700 shadow">■ Stopp</Absenden>
-                </Formular>
-              </>
-            ) : (
-              <Formular action={zeitStarten} className="space-y-3">
-                <h2 className="text-lg font-semibold">Stempeluhr</h2>
-                <div className="grid grid-cols-3 gap-2">
-                  {Object.entries(ART_TEXT).map(([k, t], i) => (
-                    <label key={k} className="cursor-pointer">
-                      <input type="radio" name="art" value={k} defaultChecked={i === 0} className="peer sr-only" />
-                      <span className="block rounded-lg border border-slate-300 py-2 text-center peer-checked:border-oz-600 peer-checked:bg-oz-50 peer-checked:font-medium peer-checked:text-oz-700">{t}</span>
-                    </label>
-                  ))}
-                </div>
-                {projektAuswahl}
-                <Absenden className="w-full rounded-xl bg-emerald-600 py-4 text-lg font-semibold text-white shadow hover:bg-emerald-500">▶ Start</Absenden>
-              </Formular>
-            )}
-          </section>
+          <Stempeluhr stand={stand} mitLink={false} />
 
           <section className="karte">
             <h2 className="mb-3 text-lg font-semibold">Meine Woche</h2>
@@ -93,8 +67,8 @@ export default async function Zeiten({ searchParams }: { searchParams: Promise<{
               <ul className="divide-y divide-slate-100 text-sm">
                 {woche.map((z) => (
                   <li key={z.id} className="flex items-center justify-between gap-2 py-2">
-                    <span className="min-w-0"><b>{new Date(z.beginn).toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: "Europe/Berlin" })}</b> {berlinZeit(z.beginn)}–{z.ende ? berlinZeit(z.ende) : "läuft"} · {ART_TEXT[z.art]}{z.projekt ? ` · #${z.projekt.nummer}` : ""}{z.pauseMin ? ` · ${z.pauseMin} Min. Pause` : ""}<span className="block truncate text-slate-500">{z.notiz}</span></span>
-                    <span className="flex items-center gap-2 whitespace-nowrap tabular-nums">{stundenText(stundenVon(z))}<form action={zeitLoeschen.bind(null, z.id)}><button className="text-slate-300 hover:text-red-600" aria-label="löschen">✕</button></form></span>
+                    <span className="min-w-0"><b>{new Date(z.beginn).toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: "Europe/Berlin" })}</b> {berlinZeit(z.beginn)}–{z.ende ? berlinZeit(z.ende) : "läuft"} · {ART_TEXT[z.art]}{z.projekt ? ` · #${z.projekt.nummer}` : ""}{z.pauseMin ? ` · ${z.pauseMin} Min. Pause` : ""}{z.pauseSeit && !z.ende ? " · Pause läuft" : ""}<span className="block truncate text-slate-500">{z.notiz}</span></span>
+                    <span className="flex items-center gap-2 whitespace-nowrap tabular-nums">{stundenText(stundenVon(z))}<form action={zeitLoeschen.bind(null, z.id)}><button className="inline-flex h-9 w-9 items-center justify-center rounded-md text-slate-500 hover:bg-red-50 hover:text-red-700" aria-label={`Zeit vom ${new Date(z.beginn).toLocaleDateString("de-DE", { timeZone: "Europe/Berlin" })} löschen`}><Zeichen name="kreuz" className="h-4 w-4" /></button></form></span>
                   </li>
                 ))}
               </ul>
@@ -162,7 +136,7 @@ function NachtragFormular({ projektAuswahl, team }: { projektAuswahl: React.Reac
       <label><span className="label">bis</span><input type="time" name="bis" defaultValue="16:00" className="feld" /></label>
       <label className="col-span-2 sm:col-span-1"><span className="label">Pause (Min.)</span><input name="pauseMin" inputMode="numeric" defaultValue="30" className="feld" /></label>
       <label className="col-span-2"><span className="label">Art</span><select name="art" className="feld">{Object.entries(ART_TEXT).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
-      <label className="col-span-2"><span className="label">Projekt</span>{projektAuswahl}</label>
+      <label className="col-span-2"><span className="label">Auftrag</span>{projektAuswahl}</label>
       <label className="col-span-2 sm:col-span-4"><span className="label">Notiz</span><input name="notiz" className="feld" /></label>
       <div className="col-span-2 sm:col-span-4"><Absenden>Eintragen</Absenden></div>
     </Formular>

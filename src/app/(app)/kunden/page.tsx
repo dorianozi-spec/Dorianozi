@@ -1,67 +1,85 @@
+// Kunden: zentrale Liste. Suche, Filter, Sortierung und Seite stehen in der Adresse (bleiben beim Zurückgehen erhalten).
 import Link from "next/link";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireBenutzer } from "@/lib/auth";
 import { kundenName } from "@/lib/format";
-import { Kopf, Leer } from "@/components/ui";
+import { Chip, Filter, Kopf, Leer, Seiten, seiteAus, SortKopf, Suche, type Parameter } from "@/components/ui";
+import { Zeichen } from "@/components/symbole";
 
 export const dynamic = "force-dynamic";
+const PRO_SEITE = 50;
+const SORTIERUNG: Record<string, Prisma.KundeOrderByWithRelationInput[]> = {
+  "nr-auf": [{ kundennummer: "asc" }], "nr-ab": [{ kundennummer: "desc" }],
+  "name-auf": [{ firma: "asc" }, { nachname: "asc" }], "name-ab": [{ firma: "desc" }, { nachname: "desc" }],
+  "ort-auf": [{ ort: "asc" }], "ort-ab": [{ ort: "desc" }],
+};
 
-export default async function KundenListe({ searchParams }: { searchParams: Promise<{ q?: string; typ?: string }> }) {
+export default async function KundenListe({ searchParams }: { searchParams: Promise<Parameter> }) {
   const b = await requireBenutzer();
-  const { q = "", typ } = await searchParams;
-  const suche = q.trim();
-  const where: Prisma.KundeWhereInput = {};
-  if (suche) {
-    const i = { contains: suche, mode: "insensitive" as const };
-    where.OR = [{ firma: i }, { nachname: i }, { vorname: i }, { ort: i }, { plz: { startsWith: suche } }];
-    if (/^\d+$/.test(suche)) where.OR.push({ kundennummer: Number(suche) });
-  }
-  if (typ === "PRIVAT" || typ === "GEWERBE") where.typ = typ;
+  const roh = await searchParams;
+  const q = roh.q?.trim().slice(0, 100) || undefined;
+  const typ = roh.typ === "PRIVAT" || roh.typ === "GEWERBE" ? roh.typ : undefined;
+  const sort = roh.sort && SORTIERUNG[roh.sort] ? roh.sort : undefined;
+  const p: Parameter = { q, typ, sort, seite: roh.seite };
 
+  const suche: Prisma.KundeWhereInput = {};
+  if (q) {
+    const i = { contains: q, mode: "insensitive" as const };
+    suche.OR = [{ firma: i }, { nachname: i }, { vorname: i }, { ort: i }, { plz: { startsWith: q } }, { standorte: { some: { OR: [{ ort: i }, { bezeichnung: i }, { strasse: i }] } } }];
+    if (/^\d{1,9}$/.test(q)) suche.OR.push({ kundennummer: Number(q) });
+  }
+  const where: Prisma.KundeWhereInput = { ...suche, ...(typ ? { typ } : {}) };
+  const [gesamt, zaehler] = await Promise.all([db.kunde.count({ where }), db.kunde.groupBy({ by: ["typ"], where: suche, _count: true })]);
+  const { seite, seiten, skip } = seiteAus(p, gesamt, PRO_SEITE);
   const kunden = await db.kunde.findMany({
-    where,
-    orderBy: { kundennummer: "desc" },
-    take: 200,
-    include: { _count: { select: { standorte: true } } },
+    where, orderBy: SORTIERUNG[sort ?? "nr-ab"], skip, take: PRO_SEITE,
+    include: { _count: { select: { standorte: true } }, projekte: { where: { status: { in: ["AUFTRAG", "IN_ARBEIT"] } }, select: { id: true } }, standorte: { select: { _count: { select: { anlagen: true } } } } },
   });
+  const anzahl = (t: string) => zaehler.find((z) => z.typ === t)?._count ?? 0;
 
   return (
     <>
-      <Kopf titel="Kunden" unter={`${kunden.length} ${kunden.length === 1 ? "Kunde" : "Kunden"}`}>
-        {b.rolle !== "MONTEUR" && <Link href="/kunden/neu" className="btn-primaer">+ Neuer Kunde</Link>}
+      <Kopf titel="Kunden" unter={`${gesamt} ${gesamt === 1 ? "Kunde" : "Kunden"}${q ? ` für „${q}“` : ""}`}>
+        {b.rolle !== "MONTEUR" && <Link href="/kunden/neu" className="btn-primaer"><Zeichen name="plus" className="h-4 w-4" />Neuer Kunde</Link>}
       </Kopf>
-      <form className="mb-4 flex flex-wrap gap-2">
-        <input name="q" defaultValue={suche} placeholder="Name, Firma, Ort, PLZ oder Kundennummer" className="feld min-w-0 flex-1" />
-        <select name="typ" defaultValue={typ ?? ""} className="feld w-auto">
-          <option value="">Alle</option>
-          <option value="GEWERBE">Gewerbe</option>
-          <option value="PRIVAT">Privat</option>
-        </select>
-        <button className="btn-zweit">Suchen</button>
-      </form>
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <Suche basis="/kunden" p={p} platzhalter="Name, Firma, Ort, PLZ oder Kundennummer" behalten={["typ", "sort"]} />
+        <Filter basis="/kunden" p={p} schluessel="typ" label="Kundenart" optionen={[{ text: "Alle", anzahl: anzahl("GEWERBE") + anzahl("PRIVAT") }, { wert: "GEWERBE", text: "Gewerbe", anzahl: anzahl("GEWERBE") }, { wert: "PRIVAT", text: "Privat", anzahl: anzahl("PRIVAT") }]} />
+      </div>
       {kunden.length === 0 ? (
-        <Leer>{suche ? "Keine Kunden gefunden." : "Noch keine Kunden angelegt."}</Leer>
+        <Leer>{q || typ ? "Keine Kunden mit diesen Filtern gefunden." : "Noch keine Kunden angelegt."}</Leer>
       ) : (
-        <div className="karte overflow-x-auto p-0">
+        <div className="flaeche-plan overflow-x-auto">
           <table className="tabelle">
             <thead>
-              <tr><th>Kd-Nr.</th><th>Name</th><th className="hidden sm:table-cell">Art</th><th>Ort</th><th className="hidden sm:table-cell">Standorte</th></tr>
+              <tr>
+                <SortKopf basis="/kunden" p={p} feld="nr" className="w-24">Kd-Nr.</SortKopf>
+                <SortKopf basis="/kunden" p={p} feld="name">Name</SortKopf>
+                <th className="hidden md:table-cell">Art</th>
+                <SortKopf basis="/kunden" p={p} feld="ort">Ort</SortKopf>
+                <th className="hidden text-right sm:table-cell">Einsatzadressen</th>
+                <th className="hidden text-right lg:table-cell">Anlagen</th>
+                <th className="hidden text-right lg:table-cell">Offene Aufträge</th>
+              </tr>
             </thead>
             <tbody>
               {kunden.map((k) => (
-                <tr key={k.id} className="hover:bg-slate-50">
-                  <td className="text-slate-500">{k.kundennummer}</td>
-                  <td><Link href={`/kunden/${k.id}`} className="font-medium text-oz-700 hover:underline">{kundenName(k)}</Link></td>
-                  <td className="hidden sm:table-cell">{k.typ === "GEWERBE" ? "Gewerbe" : "Privat"}</td>
+                <tr key={k.id}>
+                  <td className="tabular-nums text-slate-600">{k.kundennummer}</td>
+                  <td><Link href={`/kunden/${k.id}`} className="font-semibold text-oz-700 hover:underline">{kundenName(k)}</Link></td>
+                  <td className="hidden md:table-cell"><Chip>{k.typ === "GEWERBE" ? "Gewerbe" : "Privat"}</Chip></td>
                   <td>{[k.plz, k.ort].filter(Boolean).join(" ") || "–"}</td>
-                  <td className="hidden sm:table-cell">{k._count.standorte}</td>
+                  <td className="hidden text-right tabular-nums sm:table-cell">{k._count.standorte}</td>
+                  <td className="hidden text-right tabular-nums lg:table-cell">{k.standorte.reduce((n, s) => n + s._count.anlagen, 0)}</td>
+                  <td className="hidden text-right tabular-nums lg:table-cell">{k.projekte.length || "–"}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
+      <Seiten basis="/kunden" p={p} seite={seite} seiten={seiten} gesamt={gesamt} />
     </>
   );
 }

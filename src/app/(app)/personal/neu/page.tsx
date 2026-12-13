@@ -9,7 +9,7 @@ export default async function NeuerMitarbeiter() {
   await requireBenutzer(NUR_ADMIN);
   return (
     <>
-      <Zurueck href="/personal" text="Personal" />
+      <Zurueck href="/personal" text="Team" />
       <Kopf titel="Neuer Mitarbeiter" unter="Nur Vor- und Nachname sind Pflicht – den Rest können Sie später ergänzen." />
       <StammFormular gruppen={MITARBEITER_GRUPPEN} werte={{ aktiv: true, urlaubstage: "30" }} action={mitarbeiterSpeichern.bind(null, null)} knopf="Mitarbeiter anlegen">
         <LoginAuswahl />

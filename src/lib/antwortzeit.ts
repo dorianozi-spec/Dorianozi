@@ -21,7 +21,7 @@ export async function antwortUebersicht(jetzt = new Date()) {
     db.anruf.findMany({ where: { richtung: "EIN", zeit: { gte: seit8w } }, select: { zeit: true, erledigtAm: true, status: true } }),
   ]);
   const offen: OffeneAnfrage[] = [
-    ...postOffen.map((p) => ({ id: p.id, art: "post" as const, titel: p.betreff ?? decrypt(p.zusammenfassung)?.slice(0, 80) ?? "Nachricht", von: p.von, seit: p.empfangenAm, dringend: p.dringend, href: `/posteingang/${p.id}`, quelle: p.quelle })),
+    ...postOffen.map((p) => ({ id: p.id, art: "post" as const, titel: p.betreff ?? decrypt(p.zusammenfassung)?.slice(0, 80) ?? "Nachricht", von: p.von, seit: p.empfangenAm, dringend: p.dringend, href: `/anfragen/${p.id}`, quelle: p.quelle })),
     ...anrufeOffen.map((a) => ({ id: a.id, art: "anruf" as const, titel: decrypt(a.anliegen) ?? "Anruf", von: [a.name, a.nummer].filter(Boolean).join(" · ") || "unbekannt", seit: a.zeit, dringend: a.dringend, href: "/anrufe", quelle: "TELEFON" })),
   ].map((x) => ({ ...x, restStunden: ZIEL_STUNDEN - (jetzt.getTime() - x.seit.getTime()) / H }))
     .sort((a, b) => a.restStunden - b.restStunden);

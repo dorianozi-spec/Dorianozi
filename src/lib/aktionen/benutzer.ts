@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { requireBenutzer, NUR_ADMIN, passwortHash, passwortPruefen, passwortRegelnFehler } from "@/lib/auth";
+import { requireBenutzer, getSitzung, NUR_ADMIN, passwortHash, passwortPruefen, passwortRegelnFehler } from "@/lib/auth";
 import { text } from "@/lib/formdaten";
 import { protokoll } from "@/lib/protokoll";
 import type { FormZustand } from "@/components/formular";
@@ -54,6 +54,21 @@ export async function passwortAendern(_: FormZustand, fd: FormData): Promise<For
   if (pf) return { fehler: pf };
   if (neu !== String(fd.get("neu2") ?? "")) return { fehler: "Die beiden neuen Passwörter sind nicht gleich." };
   await db.benutzer.update({ where: { id: b.id }, data: { passwortHash: await passwortHash(neu) } });
-  await protokoll(b.id, "Passwort geändert", "Benutzer", b.id);
-  return { ok: "Passwort wurde geändert." };
+  // Andere Geräte abmelden: Wer das alte Passwort kannte, bleibt nicht angemeldet.
+  const jetzt = await getSitzung();
+  const weg = await db.sitzung.deleteMany({ where: { benutzerId: b.id, ...(jetzt ? { id: { not: jetzt.id } } : {}) } });
+  await protokoll(b.id, "Passwort geändert", "Benutzer", b.id, weg.count ? `${weg.count} andere Sitzung(en) beendet` : undefined);
+  revalidatePath("/sicherheit");
+  return { ok: weg.count ? `Passwort wurde geändert. Andere Geräte (${weg.count}) wurden abgemeldet.` : "Passwort wurde geändert." };
+}
+
+/** Mein Zugang: alle anderen Sitzungen dieses Benutzers beenden (z. B. Handy verloren). */
+export async function andereSitzungenBeenden(_: FormZustand): Promise<FormZustand> {
+  const b = await requireBenutzer();
+  const jetzt = await getSitzung();
+  if (!jetzt) return { fehler: "Bitte neu anmelden." };
+  const weg = await db.sitzung.deleteMany({ where: { benutzerId: b.id, id: { not: jetzt.id } } });
+  await protokoll(b.id, "Andere Sitzungen beendet", "Benutzer", b.id, `${weg.count} Sitzung(en)`);
+  revalidatePath("/sicherheit");
+  return { ok: weg.count ? `${weg.count} andere Sitzung${weg.count === 1 ? "" : "en"} beendet.` : "Es gab keine anderen Sitzungen." };
 }

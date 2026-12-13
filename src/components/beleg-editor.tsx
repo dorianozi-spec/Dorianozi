@@ -11,7 +11,7 @@ const zahl = (s: string) => { const n = Number(s.replace(/\./g, "").replace(",",
 type Zeile = Position & { _k: number; _offen?: boolean };
 type Kopf = { betreff: string; datum: string; leistungVon: string; leistungBis: string; gueltigBis: string; einleitung: string; schluss: string; mwstSatz: number; rabattProzent: number };
 
-const ART_ICON: Record<Position["art"], string> = { MATERIAL: "📦", LOHN: "🔧", PAUSCHAL: "💶", TEXT: "📝" };
+const ART_ICON: Record<Position["art"], string> = { MATERIAL: "Mat", LOHN: "Lohn", PAUSCHAL: "Psch", TEXT: "Text" };
 const ART_NAME: Record<Position["art"], string> = { MATERIAL: "Material", LOHN: "Arbeit", PAUSCHAL: "Pauschale", TEXT: "Text" };
 
 export function BelegEditor({ art, kopf, positionen, katalog, satz, selbstkosten, aufschlag, abzugNetto, action, ki = false }: {
@@ -91,13 +91,13 @@ export function BelegEditor({ art, kopf, positionen, katalog, satz, selbstkosten
 
         {ki && (
           <section className="karte border-violet-200 bg-gradient-to-br from-violet-50 to-white">
-            <h2 className="font-semibold">✨ Positionen von der KI vorschlagen lassen</h2>
+            <h2 className="font-semibold">Positionen von der KI vorschlagen lassen</h2>
             <p className="mb-3 text-sm text-slate-500">Beschreiben Sie in eigenen Worten (oder diktieren Sie am Handy), was gemacht werden soll. Die KI nutzt Ihren Materialkatalog und Ihren Stundensatz. Sie prüfen und ändern danach alles.</p>
             <textarea value={kiText} onChange={(e) => setKiText(e.target.value)} rows={3} placeholder="z. B. Split-Klimaanlage 3,5 kW fürs Schlafzimmer im 1. OG, Außengerät auf Wandkonsole, 6 m Leitung, Kondensatpumpe, Wanddurchbruch" className="feld" />
             <div className="mt-2 flex flex-wrap items-center gap-3">
-              <button type="button" onClick={kiFragen} disabled={kiLaeuft || kiText.trim().length < 10} className="btn-primaer bg-violet-600 hover:bg-violet-500 disabled:opacity-50">{kiLaeuft ? "KI denkt nach …" : "✨ Vorschlag einfügen"}</button>
+              <button type="button" onClick={kiFragen} disabled={kiLaeuft || kiText.trim().length < 10} className="btn-primaer bg-violet-600 hover:bg-violet-500 disabled:opacity-50">{kiLaeuft ? "KI denkt nach …" : "Vorschlag einfügen"}</button>
               {kiInfo?.fehler && <span className="text-sm text-red-700">{kiInfo.fehler}</span>}
-              {kiInfo?.hinweis && <span className="text-sm text-violet-800">💡 {kiInfo.hinweis}</span>}
+              {kiInfo?.hinweis && <span className="text-sm text-violet-800">{kiInfo.hinweis}</span>}
             </div>
           </section>
         )}
@@ -113,10 +113,10 @@ export function BelegEditor({ art, kopf, positionen, katalog, satz, selbstkosten
             return (
               <div key={z._k} className={`border-b border-slate-100 px-4 py-3 ${z.alternativ ? "bg-amber-50/50" : ""}`}>
                 <div className="grid grid-cols-[28px_1fr] gap-2 lg:grid-cols-[28px_1fr_80px_70px_96px_96px_104px_64px] lg:items-start">
-                  <span className="pt-2.5 text-sm text-slate-400" title={ART_NAME[z.art]}>{nr || ART_ICON.TEXT}</span>
+                  <span className="pt-2.5 text-sm text-slate-500" title={ART_NAME[z.art]}>{nr || "–"}</span>
                   <div className="min-w-0">
                     <div className="flex gap-2">
-                      <span className="pt-2" title={ART_NAME[z.art]}>{ART_ICON[z.art]}</span>
+                      <span className="mt-2.5 h-fit shrink-0 rounded bg-slate-100 px-1.5 text-[11px] font-semibold uppercase text-slate-600" title={ART_NAME[z.art]}>{ART_ICON[z.art]}</span>
                       <input value={z.bezeichnung} onChange={(e) => aendern(z._k, { bezeichnung: e.target.value })} placeholder={z.art === "TEXT" ? "Überschrift / Hinweistext" : "Bezeichnung"} className={`feld ${z.art === "TEXT" ? "font-semibold" : ""}`} />
                     </div>
                     {(z._offen || z.beschreibung) ? (
@@ -135,16 +135,16 @@ export function BelegEditor({ art, kopf, positionen, katalog, satz, selbstkosten
                       <label title="Einkaufspreis – nur intern für die Kalkulation"><span className="label lg:hidden">EK</span><input inputMode="decimal" defaultValue={zahlText(z.ekPreis)} onChange={(e) => aendern(z._k, { ekPreis: e.target.value.trim() ? zahl(e.target.value) : null })} placeholder="–" className="feld bg-slate-50 px-2 text-right text-sm tabular-nums text-slate-600" /></label>
                       <label><span className="label lg:hidden">EP</span><input inputMode="decimal" defaultValue={zahlText(z.einzelpreis)} onChange={(e) => aendern(z._k, { einzelpreis: zahl(e.target.value) })} className="feld px-2 text-right tabular-nums" /></label>
                       <div className="col-span-4 flex items-center justify-between lg:col-span-1 lg:block lg:pt-2.5 lg:text-right">
-                        <span className="text-xs text-slate-400 lg:hidden">{marge !== null ? `Marge ${marge} %` : ""}</span>
-                        <span className={`font-medium tabular-nums ${z.alternativ ? "text-slate-400 line-through" : ""}`}>{eur(positionGesamt(z))}</span>
-                        {marge !== null && <div className="hidden text-xs text-slate-400 lg:block">Marge {marge} %</div>}
+                        <span className="text-xs text-slate-500 lg:hidden">{marge !== null ? `Marge ${marge} %` : ""}</span>
+                        <span className={`font-medium tabular-nums ${z.alternativ ? "text-slate-500 line-through" : ""}`}>{eur(positionGesamt(z))}</span>
+                        {marge !== null && <div className="hidden text-xs text-slate-500 lg:block">Marge {marge} %</div>}
                       </div>
                     </div>
                   ) : <div className="hidden lg:col-span-5 lg:block" />}
                   <div className="col-span-2 flex justify-end gap-1 lg:col-span-1 lg:pt-1.5">
-                    <button type="button" onClick={() => schieben(i, -1)} className="h-8 w-7 rounded text-slate-400 hover:bg-slate-100" aria-label="nach oben">↑</button>
-                    <button type="button" onClick={() => schieben(i, 1)} className="h-8 w-7 rounded text-slate-400 hover:bg-slate-100" aria-label="nach unten">↓</button>
-                    <button type="button" onClick={() => setZeilen((x) => x.filter((y) => y._k !== z._k))} className="h-8 w-7 rounded text-slate-400 hover:bg-red-50 hover:text-red-600" aria-label="löschen">✕</button>
+                    <button type="button" onClick={() => schieben(i, -1)} className="h-8 w-7 rounded text-slate-500 hover:bg-slate-100" aria-label="nach oben">↑</button>
+                    <button type="button" onClick={() => schieben(i, 1)} className="h-8 w-7 rounded text-slate-500 hover:bg-slate-100" aria-label="nach unten">↓</button>
+                    <button type="button" onClick={() => setZeilen((x) => x.filter((y) => y._k !== z._k))} className="h-8 w-7 rounded text-slate-500 hover:bg-red-50 hover:text-red-600" aria-label="löschen">✕</button>
                   </div>
                 </div>
               </div>
@@ -153,12 +153,12 @@ export function BelegEditor({ art, kopf, positionen, katalog, satz, selbstkosten
           <div className="flex flex-wrap items-start gap-2 p-4">
             <div className="relative min-w-0 flex-1 basis-64">
               <input value={suche} onChange={(e) => { setSuche(e.target.value); setOffen(true); }} onFocus={() => setOffen(true)} onBlur={() => setTimeout(() => setOffen(false), 200)}
-                placeholder="📦 Material aus Katalog suchen …" className="feld" />
+                placeholder="Material aus Katalog suchen …" className="feld" />
               {offen && (
                 <div className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-lg border border-slate-200 bg-flaeche shadow-lg">
                   {treffer.map((k) => (
                     <button key={k.id} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => ausKatalog(k)} className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left hover:bg-oz-50">
-                      <span className="min-w-0 truncate">{k.bezeichnung}<span className="ml-2 text-xs text-slate-400">{k.kategorie}</span></span>
+                      <span className="min-w-0 truncate">{k.bezeichnung}<span className="ml-2 text-xs text-slate-500">{k.kategorie}</span></span>
                       <span className="whitespace-nowrap text-sm tabular-nums text-slate-500">{katalogVk(k, aufschlag) ? `${eur(katalogVk(k, aufschlag))} / ${k.einheit}` : k.einheit}</span>
                     </button>
                   ))}
@@ -170,9 +170,9 @@ export function BelegEditor({ art, kopf, positionen, katalog, satz, selbstkosten
                 </div>
               )}
             </div>
-            <button type="button" onClick={() => neu({ art: "LOHN", bezeichnung: "Arbeitszeit Monteur", menge: 1, einheit: "Std.", einzelpreis: satz })} className="btn-zweit">🔧 + Arbeitszeit</button>
-            <button type="button" onClick={() => neu({ art: "PAUSCHAL", bezeichnung: "Anfahrtspauschale", menge: 1, einheit: "psch.", einzelpreis: 0 })} className="btn-zweit">💶 + Pauschale</button>
-            <button type="button" onClick={() => neu({ art: "TEXT", bezeichnung: "", menge: 0, einheit: "", einzelpreis: 0 })} className="btn-zweit">📝 + Text</button>
+            <button type="button" onClick={() => neu({ art: "LOHN", bezeichnung: "Arbeitszeit Monteur", menge: 1, einheit: "Std.", einzelpreis: satz })} className="btn-zweit">+ Arbeitszeit</button>
+            <button type="button" onClick={() => neu({ art: "PAUSCHAL", bezeichnung: "Anfahrtspauschale", menge: 1, einheit: "psch.", einzelpreis: 0 })} className="btn-zweit">+ Pauschale</button>
+            <button type="button" onClick={() => neu({ art: "TEXT", bezeichnung: "", menge: 0, einheit: "", einzelpreis: 0 })} className="btn-zweit">+ Text</button>
           </div>
         </section>
 
