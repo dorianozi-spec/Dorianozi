@@ -89,6 +89,11 @@ jobs:
           ZUGRIFFSTEST_ERLAUBT: "ja"
           BASIS_URL: http://localhost:3000
         run: node node_modules/tsx/dist/cli.mjs tests/zugriff/passkeytest.mts
+      - name: Kritische Admin-Aktionen (Zwei-Faktor-Bestätigung, Startpasswort, Überall abmelden)
+        env:
+          ZUGRIFFSTEST_ERLAUBT: "ja"
+          BASIS_URL: http://localhost:3000
+        run: node node_modules/tsx/dist/cli.mjs tests/zugriff/admintest.mts
       - name: Schlüsselwechsel und verschlüsselte Datei-Ablage
         env:
           ZUGRIFFSTEST_ERLAUBT: "ja"

@@ -11,6 +11,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { PrismaClient } from "@prisma/client";
 import { passwortHash } from "../../src/lib/passwort";
+import { encrypt } from "../../src/lib/crypto";
+import { generateSecret, totpCode } from "../../src/lib/totp";
 
 const BASIS = process.env.BASIS_URL ?? "http://localhost:3000";
 const host = new URL(BASIS).hostname;
@@ -121,9 +123,11 @@ function aktionsId(datei: string, name: string) {
   if (!e) throw new Error(`Aktion ${datei}#${name} nicht im Build`);
   return e[0];
 }
-async function aktion(id: string, token: string, args: unknown[]) {
+async function aktion(id: string, token: string, args: unknown[], felder?: Record<string, string>) {
   const fd = new FormData();
-  fd.append("0", JSON.stringify(args));
+  for (const [k, v] of Object.entries(felder ?? {})) fd.append(`_1_${k}`, v);
+  // Wurzel "0" zuletzt (wie der Browser): der Server liest die Teile der Reihe nach, "$K1" findet sonst noch keine Felder
+  fd.append("0", JSON.stringify(felder ? [...args, "$K1"] : args)); // "$K1" = Formulardaten mit Präfix "_1_" (wie der Browser)
   const res = await fetch(BASIS + "/sicherheit", { method: "POST", body: fd, headers: { cookie: `__Host-oz_sitzung=${token}; oz_sitzung=${token}`, "next-action": id, origin: BASIS, accept: "text/x-component" }, redirect: "manual" });
   return res.status;
 }
@@ -220,7 +224,10 @@ try {
   const o2 = await ich.post("/api/passkey/registrieren", { schritt: "optionen", passwort: PW });
   await ich.post("/api/passkey/registrieren", { schritt: "pruefen", antwort: registrieren(g2, o2.json as never), name: "Zweitgerät" });
   pruefe((await db.passkey.count({ where: { benutzerId: buero.b.id } })) === 1, "Zweiter Passkey nicht eingerichtet");
-  await aktion(aktionsId("src/lib/aktionen/benutzer.ts", "zweiFaktorZuruecksetzen"), admin.token, [buero.b.id, "$undefined"]);
+  // Kritische Admin-Aktion: nur mit dem aktuellen Zwei-Faktor-Code des Admins
+  const geheim = generateSecret();
+  await db.benutzer.update({ where: { id: admin.b.id }, data: { totpSecret: encrypt(geheim), totpLetzterSchritt: null } });
+  await aktion(aktionsId("src/lib/aktionen/benutzer.ts", "zweiFaktorZuruecksetzen"), admin.token, [buero.b.id, "$undefined"], { bestaetigung: totpCode(geheim) });
   pruefe((await db.passkey.count({ where: { benutzerId: buero.b.id } })) === 0, "2FA-Zurücksetzen hat Passkeys nicht entfernt");
 } catch (e) {
   fehler.push(`Abbruch: ${(e as Error).message}`);

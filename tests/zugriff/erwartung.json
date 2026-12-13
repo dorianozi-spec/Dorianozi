@@ -141,6 +141,7 @@
     "src/lib/aktionen/benutzer.ts#benutzerAnlegen": "admin",
     "src/lib/aktionen/benutzer.ts#passkeyEntfernen": "angemeldet",
     "src/lib/aktionen/benutzer.ts#passwortAendern": "angemeldet",
+    "src/lib/aktionen/benutzer.ts#sitzungenBeenden": "admin",
     "src/lib/aktionen/benutzer.ts#zweiFaktorZuruecksetzen": "admin",
     "src/lib/aktionen/bewerbungen.ts#bewerberEinstellen": "admin",
     "src/lib/aktionen/bewerbungen.ts#bewerbungLoeschen": "admin",

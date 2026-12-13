@@ -53,8 +53,9 @@ function aktionsId(datei: string, name: string) {
 }
 async function aktion(id: string, seite: string, cookie: string, args: unknown[], felder: Record<string, string>) {
   const fd = new FormData();
-  fd.append("0", JSON.stringify([...args, "$K1"])); // "$K1" = Formulardaten mit Präfix "1_"
-  for (const [k, v] of Object.entries(felder)) fd.append(`1_${k}`, v);
+  for (const [k, v] of Object.entries(felder)) fd.append(`_1_${k}`, v);
+  // Wurzel "0" zuletzt (wie der Browser): der Server liest die Teile der Reihe nach, "$K1" findet sonst noch keine Felder
+  fd.append("0", JSON.stringify([...args, "$K1"])); // "$K1" = Formulardaten mit Präfix "_1_" (wie der Browser)
   const res = await fetch(BASIS + seite, { method: "POST", body: fd, headers: { cookie, "next-action": id, origin: BASIS, accept: "text/x-component" }, redirect: "manual" });
   return { status: res.status, text: await res.text() };
 }

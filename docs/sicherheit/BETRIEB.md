@@ -165,3 +165,15 @@ Einzelne Meldungen können von Browser-Erweiterungen der Mitarbeiter kommen. Vie
 Meldungen zu `script-src` auf derselben Seite sind ein Warnsignal (möglicher Einschleusungsversuch).
 Die Meldeadresse ist ohne Anmeldung erreichbar (Browser schicken keine Anmeldung mit), darum: höchstens
 16 KB je Meldung, 60 Meldungen je Absender in 15 Minuten, 1.000 je Stunde insgesamt, keine Datenbank.
+
+## Benutzer verwalten (nur Chef)
+
+- **Neues Konto:** Das Startpasswort erzeugt das CRM und zeigt es einmal an. Bitte persönlich oder am
+  Telefon übergeben, nie per E-Mail. Die Person ersetzt es beim ersten Login und richtet die
+  Zwei-Faktor-Anmeldung ein.
+- **Bestätigung mit Zwei-Faktor-Code:** Konto anlegen, gesperrtes Konto freigeben und Zwei-Faktor
+  zurücksetzen gehen nur mit dem aktuellen Code aus Ihrer Authenticator-App. Jeder Code gilt einmal;
+  direkt nach der Anmeldung also den nächsten Code abwarten. Nach 5 falschen Codes 15 Minuten Pause,
+  jeder Fehlversuch steht im Änderungsprotokoll ("Bestätigung fehlgeschlagen").
+- **Sperren** und **Überall abmelden** wirken sofort und ohne Code (Schutzmaßnahmen, z. B. bei
+  verlorenem Handy).
