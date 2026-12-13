@@ -94,7 +94,7 @@ export default async function Anfrage({ params }: { params: Promise<{ id: string
       <Abschnitt titel="2. Identität prüfen">
         <p className="mb-3 flex flex-wrap items-center gap-2"><Chip ton={identOk ? "ok" : a.identitaet === "ABGELEHNT" ? "gefahr" : "warnung"}>{IDENT_TEXT[a.identitaet]}</Chip>{a.identMethode && <span className="text-sm text-slate-600">{a.identMethode}, {zeitText(a.identAm)}</span>}</p>
         <p className="mb-3 text-sm text-slate-600">Bevor Daten herausgegeben oder gelöscht werden, muss klar sein, dass die Anfrage wirklich von dieser Person kommt. Abgleichen mit dem, was im CRM steht. Keine Ausweiskopien anfordern oder speichern. Bei Zweifeln nachfragen; die Frist läuft dann erst ab der Antwort.</p>
-        {offen && (
+        {offen && (() => { const form = (
           <Formular action={identitaetPruefen.bind(null, id)} className="grid gap-3 sm:grid-cols-2">
             <label className="block sm:col-span-2"><span className="label">Wie geprüft? <span className="text-red-600">*</span></span>
               <select name="methode" required defaultValue="" className="feld"><option value="" disabled>Bitte wählen</option>{IDENT_METHODEN.map((m) => <option key={m}>{m}</option>)}</select>
@@ -107,7 +107,10 @@ export default async function Anfrage({ params }: { params: Promise<{ id: string
             </fieldset>
             <div className="sm:col-span-2"><Absenden className="btn-zweit">Prüfung speichern</Absenden></div>
           </Formular>
-        )}
+          );
+          // Schon entschieden: Formular nur noch aufklappbar, damit die Seite ruhig bleibt
+          return a.identitaet === "OFFEN" ? form : <details><summary className="cursor-pointer text-sm font-semibold text-oz-700">Prüfung ändern</summary><div className="mt-3">{form}</div></details>;
+        })()}
       </Abschnitt>
 
       <Abschnitt titel="3. Umsetzen">

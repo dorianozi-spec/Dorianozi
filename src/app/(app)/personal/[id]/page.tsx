@@ -121,10 +121,10 @@ export default async function Personalakte({ params, searchParams }: { params: P
           <section className="karte">
             <h2 className="mb-3 text-lg font-semibold">Werkzeug & Ausrüstung</h2>
             <Formular action={ausruestungAusgeben.bind(null, id)} className="mb-4 space-y-3">
-              <input name="gegenstand" placeholder="z. B. Vakuumpumpe, Lecksuchgerät, iPad" className="feld" required />
+              <input name="gegenstand" aria-label="Gegenstand" placeholder="z. B. Vakuumpumpe, Lecksuchgerät, iPad" className="feld" required />
               <div className="grid grid-cols-2 gap-3">
-                <input name="seriennummer" placeholder="Serien-Nr." className="feld" />
-                <input type="date" name="ausgegebenAm" defaultValue={heute} className="feld" />
+                <input name="seriennummer" aria-label="Seriennummer" placeholder="Serien-Nr." className="feld" />
+                <input type="date" name="ausgegebenAm" aria-label="Ausgegeben am" defaultValue={heute} className="feld" />
               </div>
               <Absenden className="btn-zweit w-full">Ausgabe eintragen</Absenden>
             </Formular>
