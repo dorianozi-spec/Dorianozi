@@ -17,7 +17,7 @@ export default async function MeinZugang() {
   const aktuell = await getSitzung();
   const sitzungen = await db.sitzung.findMany({ where: { benutzerId: b.id, laeuftAbAm: { gt: new Date() } }, orderBy: { erstelltAm: "desc" }, select: { id: true, erstelltAm: true, laeuftAbAm: true, zweiFaktorOk: true, verfahren: true } });
   const passkeys = await db.passkey.findMany({ where: { benutzerId: b.id }, orderBy: { erstelltAm: "asc" }, select: { id: true, name: true, erstelltAm: true, zuletztBenutztAm: true, gesichert: true } });
-  const letzte = await db.protokoll.findMany({ where: { benutzerId: b.id, objekt: "Benutzer", objektId: b.id }, orderBy: { zeitpunkt: "desc" }, take: 5 });
+  const letzte = await db.protokoll.findMany({ where: { objekt: "Benutzer", objektId: b.id }, orderBy: { zeitpunkt: "desc" }, take: 8 });
 
   return (
     <div className="max-w-3xl space-y-6">
@@ -93,6 +93,7 @@ export default async function MeinZugang() {
 
       {letzte.length > 0 && (
         <Abschnitt titel="Letzte Änderungen an Ihrem Zugang">
+          <p className="mb-3 text-sm text-slate-600">Anmeldungen von neuen Geräten und Änderungen an Passwort, Zwei-Faktor-Schutz oder Passkeys stehen hier. Ist das Firmenpostfach angebunden, kommt zusätzlich eine E-Mail. Kommt Ihnen etwas fremd vor: Passwort ändern, andere Geräte abmelden, den Chef informieren.</p>
           <ul className="divide-y divide-slate-100 text-sm">
             {letzte.map((p) => <li key={p.id} className="flex flex-wrap justify-between gap-2 py-2"><span>{p.aktion}{p.details ? ` (${p.details})` : ""}</span><span className="text-slate-500">{zeit(p.zeitpunkt)}</span></li>)}
           </ul>
