@@ -211,10 +211,15 @@ try {
   pruefe((await anmelden(new Browser())).status === 400, "Deaktiviertes Konto konnte sich mit Passkey anmelden");
   await db.benutzer.update({ where: { id: buero.b.id }, data: { aktiv: true } });
 
-  // Entfernen: Fremder kann nicht, Besitzer kann
+  // Entfernen: Fremder kann nicht, Besitzer nur mit frischer Bestätigung (Code, 10 Minuten)
   const entfernen = aktionsId("src/lib/aktionen/benutzer.ts", "passkeyEntfernen");
+  const frischBestaetigen = (token: string) => db.sitzung.update({ where: { tokenHash: createHash("sha256").update(token).digest("hex") }, data: { bestaetigtAm: new Date() } });
+  await frischBestaetigen(admin.token);
   await aktion(entfernen, admin.token, [pk!.id, "$undefined"]);
   pruefe(!!(await db.passkey.findUnique({ where: { id: pk!.id } })), "Fremder Benutzer konnte Passkey entfernen");
+  await aktion(entfernen, buero.token, [pk!.id, "$undefined"]);
+  pruefe(!!(await db.passkey.findUnique({ where: { id: pk!.id } })), "Passkey ohne erneute Bestätigung entfernt");
+  await frischBestaetigen(buero.token);
   await aktion(entfernen, buero.token, [pk!.id, "$undefined"]);
   pruefe(!(await db.passkey.findUnique({ where: { id: pk!.id } })), "Besitzer konnte Passkey nicht entfernen (Aktionsaufruf im Test kaputt?)");
   pruefe((await anmelden(new Browser())).status === 400, "Entfernter Passkey funktioniert noch");

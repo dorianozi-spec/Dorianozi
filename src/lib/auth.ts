@@ -5,7 +5,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { passwortHash, passwortPruefen, passwortRegelnFehler } from "./passwort";
 import type { Benutzer, Rolle } from "@prisma/client";
 import { db } from "./db";
-import { LAUFZEIT_STUNDEN, sitzungGueltig } from "./sitzung-regeln";
+import { LAUFZEIT_STUNDEN, MAX_SITZUNGEN, sitzungGueltig } from "./sitzung-regeln";
 export { LEERLAUF_MINUTEN } from "./sitzung-regeln";
 
 // Sitzungs-Cookie nur für crm.oz-kaelte.de (Abschnitt 8 der Sicherheitsliste):
@@ -33,6 +33,9 @@ export async function sitzungAnlegen(benutzerId: string, zweiFaktorOk = false, v
   const laeuftAbAm = new Date(Date.now() + LAUFZEIT_STUNDEN * 3600_000);
   const s = await db.sitzung.create({ data: { tokenHash: sha256(token), benutzerId, laeuftAbAm, zweiFaktorOk, verfahren } });
   jar.set(COOKIE, token, { ...COOKIE_OPTIONEN, expires: laeuftAbAm });
+  // Gleichzeitige Sitzungen begrenzen: über MAX_SITZUNGEN hinaus endet die älteste (vergessene Geräte)
+  const zuViele = await db.sitzung.findMany({ where: { benutzerId }, orderBy: { erstelltAm: "desc" }, skip: MAX_SITZUNGEN, select: { id: true } });
+  if (zuViele.length) await db.sitzung.deleteMany({ where: { id: { in: zuViele.map((x) => x.id) } } });
   return s;
 }
 
@@ -82,22 +85,31 @@ export async function abmelden() {
   jar.set(COOKIE, "", { ...COOKIE_OPTIONEN, maxAge: 0 });
 }
 
-/** Für alle geschützten Seiten und Aktionen: angemeldet + 2FA erledigt + eigenes Passwort + passende Rolle. */
-export async function requireBenutzer(rollen?: Rolle[]): Promise<Benutzer> {
+/** Wie requireBenutzer, gibt aber die ganze Sitzung zurück (z. B. für die erneute Bestätigung). */
+export async function requireSitzung(rollen?: Rolle[]) {
   const s = await getSitzung();
   if (!s) redirect("/login");
   if (!s.zweiFaktorOk) redirect(s.benutzer.totpAktiv ? "/login/code" : "/login/zwei-faktor-einrichten");
   if (s.benutzer.mussPasswortAendern) redirect("/login/passwort-festlegen");
   if (rollen && !rollen.includes(s.benutzer.rolle)) redirect("/?keinZugriff=1");
-  return s.benutzer;
+  return s;
+}
+
+/** Für alle geschützten Seiten und Aktionen: angemeldet + 2FA erledigt + eigenes Passwort + passende Rolle. */
+export async function requireBenutzer(rollen?: Rolle[]): Promise<Benutzer> {
+  return (await requireSitzung(rollen)).benutzer;
 }
 
 /** Dasselbe für API-Routen (Downloads, Uploads): statt Weiterleitung null, die Route antwortet dann mit 403. */
 export async function apiBenutzer(rollen?: Rolle[]): Promise<Benutzer | null> {
+  return (await apiSitzung(rollen))?.benutzer ?? null;
+}
+
+export async function apiSitzung(rollen?: Rolle[]) {
   const s = await getSitzung();
   if (!s || !s.zweiFaktorOk || s.benutzer.mussPasswortAendern) return null;
   if (rollen && !rollen.includes(s.benutzer.rolle)) return null;
-  return s.benutzer;
+  return s;
 }
 
 export const DARF_BEARBEITEN: Rolle[] = ["ADMIN", "BUERO"];

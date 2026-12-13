@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import type { DsArt, DsStatus, EinwilligungZweck, MeldeStatus, VorfallRisiko } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireBenutzer, NUR_ADMIN } from "@/lib/auth";
+import { requireBestaetigung } from "@/lib/bestaetigung";
 import { encrypt } from "@/lib/crypto";
 import { datum, ganzzahl, text } from "@/lib/formdaten";
 import { protokoll } from "@/lib/protokoll";
@@ -25,6 +26,12 @@ const ARTEN = Object.keys(ART_TEXT) as DsArt[];
 
 async function chef() {
   const b = await requireBenutzer(NUR_ADMIN);
+  return { b, ip: await anfrageIp() };
+}
+
+/** Für Schritte, die sich nicht zurücknehmen lassen oder Daten nach außen geben: nur mit frischer Bestätigung (Code). */
+async function chefBestaetigt(weiter: string) {
+  const b = await requireBestaetigung(weiter, NUR_ADMIN);
   return { b, ip: await anfrageIp() };
 }
 
@@ -119,7 +126,7 @@ export async function anfrageAbschliessen(id: string, status: DsStatus, _: FormZ
 
 /** Setzt die Anfrage im CRM um (Löschen, Einschränken, Widerspruch). Nur mit bestätigter Identität. */
 export async function anfrageUmsetzen(id: string, _: FormZustand, fd: FormData): Promise<FormZustand> {
-  const { b, ip } = await chef();
+  const { b, ip } = await chefBestaetigt(`/datenschutz/anfragen/${encodeURIComponent(id)}`);
   const a = await db.datenschutzAnfrage.findUniqueOrThrow({ where: { id } });
   if (a.identitaet !== "BESTAETIGT") return { fehler: "Erst die Identität bestätigen. So kann niemand mit einer gefälschten Anfrage fremde Daten löschen oder abrufen." };
   if (fd.get("bestaetigt") !== "on") return { fehler: "Bitte den Haken setzen: Das lässt sich nicht rückgängig machen." };
@@ -177,7 +184,7 @@ export async function widerspruchSetzen(kundeId: string, an: boolean) {
 
 /** Endgültig löschen, wenn alle Aufbewahrungspflichten vorbei sind (Kunden mit abgelaufener Sperre). */
 export async function kundeEndgueltigLoeschen(kundeId: string) {
-  const { b, ip } = await chef();
+  const { b, ip } = await chefBestaetigt(`/datenschutz/person?kunde=${encodeURIComponent(kundeId)}`);
   const p = await kundeLoeschPruefung(kundeId);
   if (!p.gefunden) redirect("/datenschutz/loeschfristen");
   if (p.pflichten.length || p.gesperrt) redirect(`/datenschutz/person?kunde=${kundeId}&hinweis=pflicht`);
@@ -218,6 +225,8 @@ export async function einwilligungWiderrufen(id: string) {
 export async function aufbewahrungEinstellen(_: FormZustand, fd: FormData): Promise<FormZustand> {
   const { b, ip } = await chef();
   const modus = fd.get("modus") === "automatisch" ? "automatisch" : "vorschau";
+  // "automatisch" löscht endgültig: nur mit frischer Bestätigung. Zurück auf Vorschau geht immer.
+  if (modus === "automatisch") await chefBestaetigt("/datenschutz/loeschfristen");
   const aus: RegelId[] = [], an: RegelId[] = [];
   for (const r of REGELN) {
     const ein = fd.get(`regel-${r.id}`) === "on";
@@ -232,7 +241,7 @@ export async function aufbewahrungEinstellen(_: FormZustand, fd: FormData): Prom
 }
 
 export async function aufbewahrungJetzt(_: FormZustand, fd: FormData): Promise<FormZustand> {
-  const { b } = await chef();
+  const { b } = await chefBestaetigt("/datenschutz/loeschfristen");
   void fd;
   const e = await aufbewahrungLesen();
   if (e.modus !== "automatisch") return { fehler: "Die Lösch-Automatik steht auf „nur Vorschau“. Erst oben auf „automatisch“ stellen." };
@@ -256,7 +265,7 @@ export async function sperreAnlegen(_: FormZustand, fd: FormData): Promise<FormZ
 }
 
 export async function sperreAufheben(id: string) {
-  const { b, ip } = await chef();
+  const { b, ip } = await chefBestaetigt("/datenschutz/loeschfristen");
   await db.sperre.update({ where: { id }, data: { aufgehobenAm: new Date(), aufgehobenVonId: b.id } });
   await protokoll(b.id, "Aufbewahrungs-Sperre aufgehoben", "Sperre", id, undefined, { ...DS, ip });
   revalidatePath("/datenschutz/loeschfristen");
@@ -330,9 +339,11 @@ export async function vorfallAbschliessen(id: string, _: FormZustand, fd: FormDa
 
 export async function dienstFreigabeSetzen(id: string, _: FormZustand, fd: FormData): Promise<FormZustand> {
   const { b, ip } = await chef();
+  const frei = fd.get("freigegeben") === "on";
+  // Freigeben schickt künftig Daten an einen fremden Dienst: nur mit frischer Bestätigung. Sperren geht immer.
+  if (frei) await chefBestaetigt("/datenschutz/dienste");
   const d = DIENSTE.find((x) => x.id === id);
   if (!d) return { fehler: "Unbekannter Dienst." };
-  const frei = fd.get("freigegeben") === "on";
   const geprueft = datum(fd, "vertragGeprueftAm");
   if (frei && (!geprueft || fd.get("vertrag") !== "on")) return { fehler: "Freigabe nur mit geprüftem Vertrag (Auftragsverarbeitung) und Datum der Prüfung." };
   if (frei && d.land.includes("USA") && fd.get("transfer") !== "on") return { fehler: "Dieser Dienst verarbeitet Daten in den USA: bitte die Transfergrundlage bestätigen." };

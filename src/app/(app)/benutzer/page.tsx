@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { requireBenutzer, NUR_ADMIN } from "@/lib/auth";
 import { ROLLE_TEXT } from "@/lib/format";
 import { BEREICHE } from "@/lib/bereiche";
-import { benutzerAktivUmschalten, benutzerAnlegen, sitzungenBeenden, zweiFaktorZuruecksetzen } from "@/lib/aktionen/benutzer";
+import { benutzerAktivUmschalten, benutzerAnlegen, einkaufsrechtUmschalten, sitzungenBeenden, zweiFaktorZuruecksetzen } from "@/lib/aktionen/benutzer";
 import { Formular, Absenden } from "@/components/formular";
 import { Auswahl, Feld } from "@/components/feld";
 import { Abschnitt, Chip, Kopf } from "@/components/ui";
@@ -46,7 +46,7 @@ export default async function BenutzerSeite() {
                   <Fragment key={b.id}>
                     <tr>
                       <td className={andere ? "border-b-0" : undefined}><div className="font-semibold">{b.name}</div><div className="text-sm text-slate-500">{b.email}</div></td>
-                      <td className={`whitespace-nowrap ${andere ? "border-b-0" : ""}`}>{ROLLE_TEXT[b.rolle]}</td>
+                      <td className={`whitespace-nowrap ${andere ? "border-b-0" : ""}`}>{ROLLE_TEXT[b.rolle]}{b.rolle === "BUERO" && b.darfEinkaufspreise && <div><Chip ton="info">sieht Einkaufspreise</Chip></div>}</td>
                       <td className={andere ? "border-b-0" : undefined}>{b.totpAktiv ? <Chip ton="ok">Aktiv</Chip> : <Chip ton="warnung">Noch nicht</Chip>}</td>
                       <td className={andere ? "border-b-0" : undefined}>{b.aktiv ? <Chip>Aktiv</Chip> : <Chip ton="gefahr">Gesperrt</Chip>}</td>
                       <td className={`whitespace-nowrap text-sm ${andere ? "border-b-0" : ""}`}>{offen ? `${offen} Gerät${offen === 1 ? "" : "e"}` : "–"}</td>
@@ -69,6 +69,14 @@ export default async function BenutzerSeite() {
                             {offen > 0 && (
                               <Formular action={sitzungenBeenden.bind(null, b.id)} className="flex flex-wrap items-center gap-1">
                                 <button className="btn-leise btn-klein" title="Z. B. Handy verloren: auf allen Geräten abmelden.">Überall abmelden</button>
+                              </Formular>
+                            )}
+                            {b.rolle === "BUERO" && (
+                              <Formular action={einkaufsrechtUmschalten.bind(null, b.id)} className="flex flex-wrap items-center gap-1">
+                                {!b.darfEinkaufspreise && <Code />}
+                                <button className="btn-leise btn-klein" title="Einkaufspreise, Margen und interne Kalkulation in Angeboten und Material & Preise.">
+                                  {b.darfEinkaufspreise ? "Einkaufspreise entziehen" : "Einkaufspreise freischalten"}
+                                </button>
                               </Formular>
                             )}
                             {b.totpAktiv && (
@@ -99,7 +107,7 @@ export default async function BenutzerSeite() {
       </div>
 
       <Abschnitt titel="Was sieht welche Rolle?" className="mt-6">
-        <p className="mb-3 text-sm text-slate-600">Jede Rolle sieht nur die Bereiche und Seiten, die sie braucht. Alles andere ist ausgeblendet und gesperrt.</p>
+        <p className="mb-3 text-sm text-slate-600">Jede Rolle sieht nur die Bereiche und Seiten, die sie braucht. Alles andere ist ausgeblendet und gesperrt. Einkaufspreise, Margen und interne Kalkulation sieht der Chef immer, ein Büro-Konto nur nach Freischaltung oben, Monteure nie.</p>
         <div className="overflow-x-auto">
           <table className="tabelle">
             <thead><tr><th>Bereich</th>{ROLLEN.map((r) => <th key={r}>{ROLLE_TEXT[r]}</th>)}</tr></thead>

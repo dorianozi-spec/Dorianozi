@@ -12,6 +12,11 @@ import { totpSchritt } from "@/lib/totp";
 import { protokoll } from "@/lib/protokoll";
 import { fehlversuchBremse, ipAusKopf, LOGIN_FENSTER_MINUTEN, LOGIN_MAX_JE_IP } from "@/lib/bremse";
 import { geraetPruefen, hinweisSenden } from "@/lib/sicherheitshinweis";
+import { requireSitzung } from "@/lib/auth";
+import { mitCodeBestaetigen } from "@/lib/bestaetigung";
+import { notfallCodeEinloesen, notfallCodesOffen } from "@/lib/notfallcodes";
+import { notfallCodeNormal } from "@/lib/notfallcode-regeln";
+import { sicheresZiel } from "@/lib/bereiche";
 import type { FormZustand } from "@/components/formular";
 
 let dummyHash: string | null = null;
@@ -71,8 +76,24 @@ export async function codePruefen(_: FormZustand, fd: FormData): Promise<FormZus
   const ip = await absender();
   if (bremse.gesperrt(ip)) return { fehler: GEBREMST };
   if (b.gesperrtBis && b.gesperrtBis > new Date()) return { fehler: GESPERRT };
+  const eingabe = String(fd?.get("code") ?? "");
+  // Notfall-Code statt Zwei-Faktor-Code (Handy verloren): gilt einmal, wird protokolliert und gemeldet
+  if (notfallCodeNormal(eingabe)) {
+    if (!(await notfallCodeEinloesen(b.id, eingabe))) {
+      bremse.fehlversuch(ip);
+      await fehlversuch(b, ip, "Zwei-Faktor-Code");
+      return { fehler: "Dieser Notfall-Code stimmt nicht oder wurde schon benutzt." };
+    }
+    const rest = await notfallCodesOffen(b.id);
+    await db.benutzer.update({ where: { id: b.id }, data: { fehlversuche: 0, gesperrtBis: null } });
+    await zweiFaktorBestaetigen(s.id, b.id);
+    await protokoll(b.id, "angemeldet mit Notfall-Code", "Benutzer", b.id, `noch ${rest} Notfall-Code(s) übrig`, { kategorie: "sicherheit", ip });
+    await hinweisSenden(b, "notfall-code-benutzt", { ip, details: `noch ${rest} übrig` });
+    await geraetPruefen(b, await headers(), ip);
+    redirect(b.mussPasswortAendern ? "/login/passwort-festlegen" : "/sicherheit?notfall=1");
+  }
   const secret = decrypt(b.totpSecret);
-  const schritt = secret ? totpSchritt(secret, String(fd?.get("code") ?? "")) : null;
+  const schritt = secret ? totpSchritt(secret, eingabe) : null;
   if (schritt === null) {
     bremse.fehlversuch(ip);
     await fehlversuch(b, ip, "Zwei-Faktor-Code");
@@ -133,6 +154,16 @@ export async function passwortFestlegen(_: FormZustand, fd: FormData): Promise<F
   await protokoll(b.id, "Startpasswort ersetzt", "Benutzer", b.id, p.leakUngeprueft ? "Leak-Prüfung nicht erreichbar" : undefined, { kategorie: "sicherheit", ip });
   await hinweisSenden(b, "startpasswort-ersetzt", { ip });
   redirect("/");
+}
+
+/** Erneute Bestätigung (Code oder Notfall-Code) für Exporte und Sicherheits-Einstellungen, gilt 10 Minuten. */
+export async function erneutBestaetigen(weiter: string, _: FormZustand, fd: FormData): Promise<FormZustand> {
+  const s = await requireSitzung();
+  const nein = await mitCodeBestaetigen(s.benutzer, fd?.get("code"), "Erneute Bestätigung");
+  if (nein) return { fehler: nein };
+  await db.sitzung.update({ where: { id: s.id }, data: { bestaetigtAm: new Date() } });
+  await protokoll(s.benutzer.id, "erneut bestätigt", "Benutzer", s.benutzer.id, undefined, { kategorie: "sicherheit", ip: await absender() });
+  redirect(sicheresZiel(weiter));
 }
 
 export async function abmeldenAktion() {

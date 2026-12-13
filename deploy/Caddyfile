@@ -88,6 +88,15 @@
 	request_body {
 		max_size 26MB
 	}
+	# Zugang nur aus erlaubten Netzen (CRM_ERLAUBTE_NETZE in der .env, Standard 0.0.0.0/0 = offen wie bisher).
+	# Mit VPN: CRM_ERLAUBTE_NETZE="10.8.0.0/24" → alles andere bekommt 403. Offen bleiben nur: das öffentliche
+	# Anfrageformular mit seinen statischen Dateien, die Gesundheits-Adresse und die Eingänge externer Dienste
+	# (jeweils mit eigenem Geheimnis). SSH ist davon nicht betroffen: Zurückschalten geht immer per SSH oder Hetzner-Konsole.
+	@nichtErlaubt {
+		not remote_ip {$CRM_ERLAUBTE_NETZE:0.0.0.0/0}
+		not path /anfrage /anfrage/* /api/gesund /api/cron/* /api/telefon/* /api/telematik/* /api/whatsapp /api/csp-bericht /_next/static/* /icon.png /apple-icon.png /manifest.webmanifest /favicon.ico
+	}
+	respond @nichtErlaubt "Das CRM ist nur über das Firmen-VPN erreichbar." 403
 	# Die Formular-Schnittstellen sind nur über die Webseite erreichbar (mit Dienst-Schlüssel), nicht direkt
 	@nurUeberWebseite path /api/lead /api/lead/ /api/bewerbung /api/bewerbung/
 	respond @nurUeberWebseite 404

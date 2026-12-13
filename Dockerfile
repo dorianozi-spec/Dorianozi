@@ -27,5 +27,6 @@ RUN mkdir -p /app/daten /backups /app/.next/cache \
 USER node
 EXPOSE 3000
 # Beim Start: Datenbank auf den neuesten Stand bringen, dann App starten (ohne npm/npx, direkt mit node).
-# MIGRATIONS_DATABASE_URL (optional): eigener Datenbank-Zugang nur für Schemaänderungen, siehe docs/sicherheit/BETRIEB.md
+# MIGRATIONS_DATABASE_URL (optional): eigener Datenbank-Zugang nur für Schemaänderungen. docker-compose.yml leert ihn für die
+# laufende App; mit eigener App-Rolle laufen Migrationen vorab über deploy/db-rollen.sh migrieren (docs/sicherheit/BETRIEB.md).
 CMD ["sh", "-c", "umask 027 && DATABASE_URL=\"${MIGRATIONS_DATABASE_URL:-$DATABASE_URL}\" node node_modules/prisma/build/index.js migrate deploy && exec node node_modules/next/dist/bin/next start -p 3000"]

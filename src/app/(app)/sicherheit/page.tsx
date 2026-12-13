@@ -2,7 +2,9 @@
 import { db } from "@/lib/db";
 import { requireBenutzer, getSitzung } from "@/lib/auth";
 import { ROLLE_TEXT } from "@/lib/format";
-import { passwortAendern, andereSitzungenBeenden, passkeyEntfernen } from "@/lib/aktionen/benutzer";
+import { passwortAendern, andereSitzungenBeenden, passkeyEntfernen, notfallCodesNeu } from "@/lib/aktionen/benutzer";
+import { notfallCodesOffen } from "@/lib/notfallcodes";
+import { NotfallCodes } from "@/components/notfall-codes";
 import { PasskeyHinzufuegen } from "@/components/passkey";
 import { Formular, Absenden } from "@/components/formular";
 import { Feld } from "@/components/feld";
@@ -12,8 +14,10 @@ export const dynamic = "force-dynamic";
 
 const zeit = (d: Date) => d.toLocaleString("de-DE", { timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
-export default async function MeinZugang() {
+export default async function MeinZugang({ searchParams }: { searchParams: Promise<{ notfall?: string }> }) {
   const b = await requireBenutzer();
+  const nachNotfall = (await searchParams).notfall === "1";
+  const offeneCodes = await notfallCodesOffen(b.id);
   const aktuell = await getSitzung();
   const sitzungen = await db.sitzung.findMany({ where: { benutzerId: b.id, laeuftAbAm: { gt: new Date() } }, orderBy: { erstelltAm: "desc" }, select: { id: true, erstelltAm: true, laeuftAbAm: true, zweiFaktorOk: true, verfahren: true } });
   const passkeys = await db.passkey.findMany({ where: { benutzerId: b.id }, orderBy: { erstelltAm: "asc" }, select: { id: true, name: true, erstelltAm: true, zuletztBenutztAm: true, gesichert: true } });
@@ -22,6 +26,12 @@ export default async function MeinZugang() {
   return (
     <div className="max-w-3xl space-y-6">
       <Kopf titel="Mein Zugang" unter="Ihr Konto im CRM: Anmeldung, Zwei-Faktor-Schutz und angemeldete Geräte." />
+      {nachNotfall && (
+        <div role="alert" className="hinweis-warnung">
+          Sie haben sich mit einem Notfall-Code angemeldet (noch {offeneCodes} übrig). Wenn Ihr Handy verloren ist: hier alle anderen Geräte abmelden,
+          und den Chef bitten, den Zwei-Faktor-Schutz zurückzusetzen, damit Sie die Authenticator-App auf dem neuen Handy einrichten.
+        </div>
+      )}
       <Abschnitt>
         <div className="grid gap-4 sm:grid-cols-2">
           <Info label="Name">{b.name}</Info>
@@ -58,8 +68,13 @@ export default async function MeinZugang() {
         <PasskeyHinzufuegen />
       </Abschnitt>
 
+      <Abschnitt titel="Notfall-Codes (falls das Handy weg ist)">
+        <p className="mb-3 text-sm text-slate-600">Ein Notfall-Code ersetzt einmal den Code aus der Authenticator-App, z. B. wenn das Handy verloren oder kaputt ist. So sperren Sie sich nie selbst aus. Zum Erzeugen fragt das CRM einmal nach Ihrem aktuellen Code.</p>
+        <NotfallCodes action={notfallCodesNeu} offen={offeneCodes} />
+      </Abschnitt>
+
       <Abschnitt titel="Angemeldete Geräte">
-        <p className="mb-3 text-sm text-slate-600">Jede Anmeldung gilt höchstens 12 Stunden. Nach einer längeren Pause (Chef 30 Minuten, Büro 60, Monteure 120) melden Sie sich neu an. Haben Sie ein Gerät verloren oder sich an einem fremden Rechner angemeldet, beenden Sie hier alle anderen Sitzungen.</p>
+        <p className="mb-3 text-sm text-slate-600">Jede Anmeldung gilt höchstens 12 Stunden, höchstens 10 Geräte gleichzeitig. Nach einer längeren Pause (Chef 30 Minuten, Büro 60, Monteure 120) melden Sie sich neu an. Haben Sie ein Gerät verloren oder sich an einem fremden Rechner angemeldet, beenden Sie hier alle anderen Sitzungen.</p>
         <div className="overflow-x-auto">
           <table className="tabelle">
             <thead><tr><th>Angemeldet seit</th><th>Gültig bis</th><th>Anmeldung</th><th>Stand</th></tr></thead>

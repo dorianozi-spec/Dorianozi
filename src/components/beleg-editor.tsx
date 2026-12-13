@@ -14,7 +14,7 @@ type Kopf = { betreff: string; datum: string; leistungVon: string; leistungBis: 
 const ART_ICON: Record<Position["art"], string> = { MATERIAL: "Mat", LOHN: "Lohn", PAUSCHAL: "Psch", TEXT: "Text" };
 const ART_NAME: Record<Position["art"], string> = { MATERIAL: "Material", LOHN: "Arbeit", PAUSCHAL: "Pauschale", TEXT: "Text" };
 
-export function BelegEditor({ art, kopf, positionen, katalog, satz, selbstkosten, aufschlag, abzugNetto, action, ki = false }: {
+export function BelegEditor({ art, kopf, positionen, katalog, satz, selbstkosten, aufschlag, abzugNetto, action, ki = false, intern = true }: {
   art: string;
   kopf: Kopf;
   positionen: Position[];
@@ -25,6 +25,8 @@ export function BelegEditor({ art, kopf, positionen, katalog, satz, selbstkosten
   abzugNetto: number;
   action: (p: FormZustand, fd: FormData) => Promise<FormZustand>;
   ki?: boolean;
+  /** Einkaufspreise, Margen und interne Kalkulation zeigen (nur mit Recht; ohne Recht schickt der Server sie gar nicht) */
+  intern?: boolean;
 }) {
   const [kiText, setKiText] = useState("");
   const [kiInfo, setKiInfo] = useState<{ hinweis?: string; fehler?: string } | null>(null);
@@ -104,12 +106,12 @@ export function BelegEditor({ art, kopf, positionen, katalog, satz, selbstkosten
 
         <section className="karte p-0">
           <div className="hidden grid-cols-[28px_1fr_80px_70px_96px_96px_104px_64px] gap-2 border-b border-slate-200 px-4 py-2 text-xs font-medium uppercase tracking-wide text-slate-500 lg:grid">
-            <span>Pos</span><span>Bezeichnung</span><span className="text-right">Menge</span><span>Einheit</span><span className="text-right">EK intern</span><span className="text-right">EP netto</span><span className="text-right">Gesamt</span><span />
+            <span>Pos</span><span>Bezeichnung</span><span className="text-right">Menge</span><span>Einheit</span><span className="text-right">{intern ? "EK intern" : ""}</span><span className="text-right">EP netto</span><span className="text-right">Gesamt</span><span />
           </div>
           {zeilen.length === 0 && <div className="p-6 text-center text-slate-500">Noch keine Positionen – unten Material, Arbeitszeit oder Pauschale hinzufügen.</div>}
           {zeilen.map((z, i) => {
             const nr = z.art === "TEXT" ? "" : String(++posNr);
-            const marge = z.ekPreis && z.einzelpreis ? Math.round(((z.einzelpreis - z.ekPreis) / z.einzelpreis) * 100) : null;
+            const marge = intern && z.ekPreis && z.einzelpreis ? Math.round(((z.einzelpreis - z.ekPreis) / z.einzelpreis) * 100) : null;
             return (
               <div key={z._k} className={`border-b border-slate-100 px-4 py-3 ${z.alternativ ? "bg-amber-50/50" : ""}`}>
                 <div className="grid grid-cols-[28px_1fr] gap-2 lg:grid-cols-[28px_1fr_80px_70px_96px_96px_104px_64px] lg:items-start">
@@ -132,7 +134,7 @@ export function BelegEditor({ art, kopf, positionen, katalog, satz, selbstkosten
                     <div className="col-span-2 grid grid-cols-[1fr_1fr_1fr_1fr] gap-2 lg:col-span-5 lg:grid-cols-[80px_70px_96px_96px_104px]">
                       <label><span className="label lg:hidden">Menge</span><input inputMode="decimal" defaultValue={zahlText(z.menge)} onChange={(e) => aendern(z._k, { menge: zahl(e.target.value) })} className="feld px-2 text-right tabular-nums" /></label>
                       <label><span className="label lg:hidden">Einheit</span><input value={z.einheit} onChange={(e) => aendern(z._k, { einheit: e.target.value })} className="feld px-2" /></label>
-                      <label title="Einkaufspreis – nur intern für die Kalkulation"><span className="label lg:hidden">EK</span><input inputMode="decimal" defaultValue={zahlText(z.ekPreis)} onChange={(e) => aendern(z._k, { ekPreis: e.target.value.trim() ? zahl(e.target.value) : null })} placeholder="–" className="feld bg-slate-50 px-2 text-right text-sm tabular-nums text-slate-600" /></label>
+                      {intern ? <label title="Einkaufspreis – nur intern für die Kalkulation"><span className="label lg:hidden">EK</span><input inputMode="decimal" defaultValue={zahlText(z.ekPreis)} onChange={(e) => aendern(z._k, { ekPreis: e.target.value.trim() ? zahl(e.target.value) : null })} placeholder="–" className="feld bg-slate-50 px-2 text-right text-sm tabular-nums text-slate-600" /></label> : <span aria-hidden="true" />}
                       <label><span className="label lg:hidden">EP</span><input inputMode="decimal" defaultValue={zahlText(z.einzelpreis)} onChange={(e) => aendern(z._k, { einzelpreis: zahl(e.target.value) })} className="feld px-2 text-right tabular-nums" /></label>
                       <div className="col-span-4 flex items-center justify-between lg:col-span-1 lg:block lg:pt-2.5 lg:text-right">
                         <span className="text-xs text-slate-500 lg:hidden">{marge !== null ? `Marge ${marge} %` : ""}</span>
@@ -193,7 +195,7 @@ export function BelegEditor({ art, kopf, positionen, katalog, satz, selbstkosten
             {s.lohnBrutto > 0 && <div className="pt-1 text-xs text-slate-500">davon Arbeitskosten {eur(s.lohnBrutto)} (§ 35a EStG, für Privatkunden)</div>}
           </div>
         </section>
-        <section className="karte bg-slate-50">
+        {intern && <section className="karte bg-slate-50">
           <h2 className="mb-1 font-semibold">Kalkulation <span className="text-xs font-normal text-slate-500">(nur intern)</span></h2>
           <div className="space-y-1.5 text-sm tabular-nums">
             <Z t="Material EK" w={eur(a.materialEk)} />
@@ -207,13 +209,13 @@ export function BelegEditor({ art, kopf, positionen, katalog, satz, selbstkosten
             <div className="text-xs text-slate-500">Marge {a.marge.toLocaleString("de-DE")} % · Stundensatz {eur(satz)}, Selbstkosten {eur(selbstkosten)}/Std.</div>
             {zeilen.some((z) => z.art === "MATERIAL" && !z.ekPreis) && <div className="text-xs text-amber-700">Tipp: Für Positionen ohne EK ist die Marge zu hoch dargestellt.</div>}
           </div>
-        </section>
+        </section>}
       </div>
       <div className="sticky bottom-20 z-[5] flex flex-wrap items-center justify-between gap-3 rounded-xl bg-flaeche/95 p-3 shadow-lg ring-1 ring-slate-200 backdrop-blur md:bottom-4">
         <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1 tabular-nums">
           <span className="text-sm text-slate-500">Netto <b className="text-slate-900">{eur(s.netto)}</b></span>
           <span className="text-lg font-semibold">Gesamt {eur(s.brutto)}</span>
-          <span className={`text-sm font-medium ${a.marge < 10 ? "text-red-700" : a.marge < 25 ? "text-amber-700" : "text-emerald-700"}`}>Marge {a.marge.toLocaleString("de-DE")} %</span>
+          {intern && <span className={`text-sm font-medium ${a.marge < 10 ? "text-red-700" : a.marge < 25 ? "text-amber-700" : "text-emerald-700"}`}>Marge {a.marge.toLocaleString("de-DE")} %</span>}
         </div>
         <Absenden className="btn-primaer px-8">Speichern</Absenden>
       </div>

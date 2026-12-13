@@ -103,9 +103,26 @@ wieder löschen (`gpg --delete-secret-keys`).
 
 Heute verbindet sich die App mit dem Datenbank-Hauptbenutzer. Besser: eine eigene Rolle, die nur Daten
 lesen und schreiben, aber keine Tabellen anlegen/löschen und keine Serverbefehle ausführen darf.
-Schemaänderungen (Migrationen) laufen dann mit einem getrennten Zugang (`MIGRATIONS_DATABASE_URL`,
-vom Start-Befehl im Dockerfile bereits unterstützt). Diese Umstellung ändert die Datenbank und
-Zugangsdaten und wird nur nach ausdrücklicher Freigabe durchgeführt.
+Schemaänderungen (Migrationen) laufen dann mit einem getrennten Zugang (`MIGRATIONS_DATABASE_URL`), den
+die App selbst nicht sieht. Diese Umstellung ändert die Datenbank und Zugangsdaten und wird nur nach
+ausdrücklicher Freigabe durchgeführt:
+
+    bash deploy/db-rollen.sh pruefen      # nur anzeigen
+    bash deploy/db-rollen.sh einrichten   # sichert vorher DB und .env, stellt bei Problemen automatisch zurück
+
+Danach gilt für Updates: `git pull && docker compose build app && bash deploy/db-rollen.sh migrieren && docker compose up -d app`.
+Zurück zum Hauptbenutzer: `bash deploy/db-rollen.sh zurueck`.
+
+## Nachweise für die Sicherheitslage
+
+Die Seite Sicherheit › Sicherheitslage liest diese Dateien (für die App nur lesbar eingebunden):
+
+- `backups/status/backup.json` – jede Nacht von `deploy/backup.sh` (Ergebnis, Prüfsummen, Kopie auf der Storage Box, Snapshots)
+- `backups/status/wiederherstellung.json` – von `deploy/wiederherstellung-test.sh` (monatlich, z. B. Cron `0 4 1 * *`)
+- `backups/status/server.json` – von `deploy/server-pruefen.sh` (nachts nach dem Backup, nur lesend)
+- `backups/Kettenanker/anker_<Datum>.json` – nächtlicher Kopf der Protokoll-Kette; nachts wird die Kette außerdem geprüft
+
+Fehlt eine Datei, zeigt die Seite „nicht geprüft“, nie „in Ordnung“.
 
 ## Verschlüsselte Ablage und Schlüsselwechsel
 

@@ -51,12 +51,31 @@ services:
     build: .
     restart: unless-stopped
     env_file: .env
+    environment:
+      # Geheimnisse, die nur das Backup-Skript bzw. die Datenbank brauchen, für die App leeren (Abschnitt 10):
+      # Wer die App übernimmt, soll damit weder Backups entschlüsseln noch sich als Datenbank-Superuser anmelden.
+      BACKUP_PASSPHRASE: ""
+      BACKUP_PASSPHRASE_TEST: ""
+      POSTGRES_PASSWORD: ""
+      # Besitzer-Zugang für Schemaänderungen (deploy/db-rollen.sh migrieren), nicht für die laufende App
+      MIGRATIONS_DATABASE_URL: ""
+      # Gleicher Wert wie bei Caddy: die Sicherheitslage zeigt damit, ob die VPN-Sperre eingeschaltet ist
+      CRM_ERLAUBTE_NETZE: ${CRM_ERLAUBTE_NETZE:-0.0.0.0/0}
     depends_on:
       db:
         condition: service_healthy
     volumes:
       - ./backups:/backups
+      # Nachweise der Server-Skripte (Backup, Wiederherstellungstest, Server-Prüfung): für die App nur lesbar
+      - ./backups/status:/backups/status:ro
       - ./daten:/app/daten # hochgeladene Belege (Eingangsrechnungen, Anhänge)
+    # Läuft die App und erreicht sie die Datenbank? (docker compose ps zeigt "healthy" bzw. "unhealthy")
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/gesund').then((r)=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 90s
+      retries: 3
     networks: [intern, extern]
     logging: *protokoll
     # Läuft als Benutzer "node" (Dockerfile). Die Ordner daten/ und backups/ müssen diesem Benutzer
@@ -103,6 +122,9 @@ services:
       WEBSEITE_DOMAIN: ${WEBSEITE_DOMAIN:-webseite.localhost}
       # Dienst-Schlüssel für Formulare Webseite → CRM (wird nur intern an die App gehängt, nie an Browser)
       LEAD_DIENST_TOKEN: ${LEAD_DIENST_TOKEN:-}
+      # Aus welchen Netzen das CRM erreichbar ist (deploy/Caddyfile). Standard 0.0.0.0/0 = aus dem ganzen Internet.
+      # Nach Einrichtung des VPN: CRM_ERLAUBTE_NETZE="10.8.0.0/24" (Anleitung docs/sicherheit/VPN.md). Webseite bleibt offen.
+      CRM_ERLAUBTE_NETZE: ${CRM_ERLAUBTE_NETZE:-0.0.0.0/0}
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddydaten:/data
