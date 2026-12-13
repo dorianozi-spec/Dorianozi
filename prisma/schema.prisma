@@ -33,6 +33,7 @@ model Benutzer {
   erstelltAm          DateTime           @default(now())
   sachkundeNr         String? // Sachkundenachweis Kältetechnik (Kat. I), erscheint auf Protokollen
   sitzungen           Sitzung[]
+  passkeys            Passkey[]
   protokoll           Protokoll[]
   protokolle          Protokolleintrag[] @relation("Monteur")
   logbuch             LogbuchEintrag[]
@@ -48,8 +49,40 @@ model Sitzung {
   laeuftAbAm     DateTime
   erstelltAm     DateTime @default(now())
   zuletztAktivAm DateTime @default(now()) // für die Abmeldung nach Leerlauf
+  verfahren      String   @default("passwort") // "passwort" (Passwort + 2FA-Code) oder "passkey"
 
   @@index([benutzerId])
+}
+
+// Passkeys (WebAuthn/FIDO2): Anmeldung mit Fingerabdruck, Gesicht oder Geräte-PIN statt Passwort + Code.
+// Gespeichert wird nur der öffentliche Schlüssel; der private bleibt im Gerät bzw. Passwort-Manager.
+model Passkey {
+  id               String    @id @default(cuid())
+  benutzerId       String
+  benutzer         Benutzer  @relation(fields: [benutzerId], references: [id], onDelete: Cascade)
+  credentialId     String    @unique // Base64URL
+  publicKey        Bytes // COSE-Schlüssel (öffentlich)
+  zaehler          BigInt    @default(0) // Signaturzähler des Geräts (erkennt geklonte Schlüssel, falls das Gerät zählt)
+  transports       String[]  @default([])
+  geraeteTyp       String // singleDevice / multiDevice
+  gesichert        Boolean   @default(false) // vom Anbieter synchronisiert (z. B. iCloud-Schlüsselbund)
+  name             String
+  erstelltAm       DateTime  @default(now())
+  zuletztBenutztAm DateTime?
+
+  @@index([benutzerId])
+}
+
+// Einmal-Herausforderungen für Passkeys: höchstens 5 Minuten gültig, werden beim Benutzen gelöscht.
+model PasskeyChallenge {
+  id         String   @id // SHA-256 des Werts im Cookie
+  challenge  String
+  zweck      String // "anmelden" | "registrieren"
+  benutzerId String?
+  sitzungId  String?
+  ablaufAm   DateTime
+
+  @@index([ablaufAm])
 }
 
 enum KundenTyp {

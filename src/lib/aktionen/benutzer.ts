@@ -62,7 +62,9 @@ export async function zweiFaktorZuruecksetzen(id: string, _: FormZustand): Promi
     data: { totpAktiv: false, totpSecret: null, totpLetzterSchritt: null, passwortHash: await passwortHash(pw), mussPasswortAendern: true, fehlversuche: 0, gesperrtBis: null },
   });
   await db.sitzung.deleteMany({ where: { benutzerId: id } });
-  await protokoll(admin.id, "2FA zurückgesetzt", "Benutzer", id, "neues Startpasswort vergeben");
+  // Auch Passkeys entfernen: Das Zurücksetzen ist für verlorene oder gestohlene Geräte gedacht
+  const pk = await db.passkey.deleteMany({ where: { benutzerId: id } });
+  await protokoll(admin.id, "2FA zurückgesetzt", "Benutzer", id, `neues Startpasswort vergeben${pk.count ? `, ${pk.count} Passkey(s) entfernt` : ""}`);
   revalidatePath("/benutzer");
   return { ok: `Neues Startpasswort für ${b.name}: ${pw} – nur persönlich oder am Telefon weitergeben, nicht per E-Mail. Es wird nicht noch einmal angezeigt.` };
 }
@@ -86,6 +88,17 @@ export async function passwortAendern(_: FormZustand, fd: FormData): Promise<For
 }
 
 /** Mein Zugang: alle anderen Sitzungen dieses Benutzers beenden (z. B. Handy verloren). */
+/** Eigenen Passkey entfernen (z. B. Handy verloren). Nur eigene; fremde IDs tun nichts. */
+export async function passkeyEntfernen(id: string, _: FormZustand): Promise<FormZustand> {
+  const b = await requireBenutzer();
+  const pk = await db.passkey.findFirst({ where: { id, benutzerId: b.id }, select: { id: true, name: true } });
+  if (!pk) return { fehler: "Passkey nicht gefunden." };
+  await db.passkey.deleteMany({ where: { id: pk.id, benutzerId: b.id } });
+  await protokoll(b.id, "Passkey entfernt", "Benutzer", b.id, pk.name);
+  revalidatePath("/sicherheit");
+  return { ok: `Passkey „${pk.name}“ entfernt.` };
+}
+
 export async function andereSitzungenBeenden(_: FormZustand): Promise<FormZustand> {
   const b = await requireBenutzer();
   const jetzt = await getSitzung();

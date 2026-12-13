@@ -84,6 +84,11 @@ jobs:
           ZUGRIFFSTEST_ERLAUBT: "ja"
           BASIS_URL: http://localhost:3000
         run: node node_modules/tsx/dist/cli.mjs tests/zugriff/objekttest.mts
+      - name: Passkeys (Software-Authenticator, auch Phishing-Adresse, Wiederholung, ohne PIN)
+        env:
+          ZUGRIFFSTEST_ERLAUBT: "ja"
+          BASIS_URL: http://localhost:3000
+        run: node node_modules/tsx/dist/cli.mjs tests/zugriff/passkeytest.mts
       - name: Schlüsselwechsel und verschlüsselte Datei-Ablage
         env:
           ZUGRIFFSTEST_ERLAUBT: "ja"

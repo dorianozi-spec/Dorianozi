@@ -24,11 +24,14 @@ export { passwortHash, passwortPruefen, passwortRegelnFehler };
 
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 
-export async function sitzungAnlegen(benutzerId: string, zweiFaktorOk = false) {
+export async function sitzungAnlegen(benutzerId: string, zweiFaktorOk = false, verfahren: "passwort" | "passkey" = "passwort") {
+  const jar = await cookies();
+  // Eine eventuell noch vorhandene Sitzung dieses Browsers beenden, bevor die neue beginnt
+  const vorher = jar.get(COOKIE)?.value;
+  if (vorher) await db.sitzung.deleteMany({ where: { tokenHash: sha256(vorher) } });
   const token = randomBytes(32).toString("base64url");
   const laeuftAbAm = new Date(Date.now() + LAUFZEIT_STUNDEN * 3600_000);
-  const s = await db.sitzung.create({ data: { tokenHash: sha256(token), benutzerId, laeuftAbAm, zweiFaktorOk } });
-  const jar = await cookies();
+  const s = await db.sitzung.create({ data: { tokenHash: sha256(token), benutzerId, laeuftAbAm, zweiFaktorOk, verfahren } });
   jar.set(COOKIE, token, { ...COOKIE_OPTIONEN, expires: laeuftAbAm });
   return s;
 }
