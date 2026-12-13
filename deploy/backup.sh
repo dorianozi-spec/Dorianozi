@@ -52,6 +52,13 @@ fi
 echo "→ Ordnerstruktur erzeugen …"
 docker compose exec -T app sh -c 'umask 027 && node node_modules/tsx/dist/cli.mjs scripts/export-ordner.ts /backups/Ordner'
 
+# Lösch-Journal (Datenschutz-Modul): nur Tabelle, Datensatz-ID, Datum und Grund-Kategorie, keine Namen oder Inhalte.
+# Wird nach dem Einspielen eines alten Backups angewendet, damit Gelöschtes gelöscht bleibt (docs/sicherheit/BETRIEB.md).
+if [ -f scripts/loeschjournal-export.ts ]; then
+  echo "→ Lösch-Journal exportieren …"
+  docker compose exec -T app sh -c 'umask 027 && node node_modules/tsx/dist/cli.mjs scripts/loeschjournal-export.ts /backups/Loeschjournal'
+fi
+
 echo "→ Alte Sicherungen aufräumen (Datenbank älter als ${AUFBEWAHRUNG_TAGE}, Dateien älter als ${DATEIEN_AUFBEWAHRUNG_TAGE} Tage) …"
 find "$LOKAL/Datenbank" -name '*.dump.gpg' -mtime +"$AUFBEWAHRUNG_TAGE" -delete
 find "$LOKAL/Dateien-verschluesselt" -name '*.tar.gpg' -mtime +"$DATEIEN_AUFBEWAHRUNG_TAGE" -delete
@@ -61,7 +68,28 @@ echo "→ Auf Hetzner Storage Box übertragen …"
 # Der alte Ordner "Dateien/" (frühere unverschlüsselte Kopie) wird hier bewusst nicht angefasst.
 # Er wird erst nach ausdrücklicher Freigabe gelöscht (docs/sicherheit/BETRIEB.md).
 ZIEL="${STORAGEBOX_USER}@${STORAGEBOX_USER}.your-storagebox.de"
-rsync -az --delete -e "ssh -p 23 -i ${STORAGEBOX_SCHLUESSEL:-$HOME/.ssh/storagebox}" \
-  --exclude 'Dateien/' --exclude '*.teil' "$LOKAL/" "${ZIEL}:OZ-CRM-Backup/"
+SSH_BEFEHL="ssh -p 23 -i ${STORAGEBOX_SCHLUESSEL:-$HOME/.ssh/storagebox}"
+PAPIERKORB_TAGE=30
+
+# 1) Verschlüsselte Sicherungen und Lösch-Journal: genau wie lokal (Aufbewahrung regelt das Aufräumen oben).
+rsync -az --delete -e "$SSH_BEFEHL" \
+  --exclude '/Dateien/' --exclude '/Ordner/' --exclude '/Papierkorb/' --exclude '*.teil' \
+  "$LOKAL/" "${ZIEL}:OZ-CRM-Backup/"
+
+# 2) Lesbare Ordnerstruktur: was im CRM gelöscht oder geändert wurde, kommt erst in den Papierkorb
+#    (Papierkorb/<Datum>/Ordner/…) und wird dort nach höchstens ${PAPIERKORB_TAGE} Tagen endgültig gelöscht.
+rsync -az --delete --backup --backup-dir="Papierkorb/${HEUTE}" -e "$SSH_BEFEHL" \
+  --include '/Ordner/***' --exclude '*' \
+  "$LOKAL/" "${ZIEL}:OZ-CRM-Backup/"
+
+echo "→ Papierkorb auf der Storage Box aufräumen (älter als ${PAPIERKORB_TAGE} Tage) …"
+# Die Storage Box kennt kein "find"; deshalb mit rsync: ein leerer Ordner wird mit --delete auf den Papierkorb
+# übertragen, geschützt (P) sind nur die Tagesordner der letzten ${PAPIERKORB_TAGE} Tage.
+LEER="$(mktemp -d)"
+SCHUTZ=()
+for i in $(seq 0 "$PAPIERKORB_TAGE"); do SCHUTZ+=(--filter "P /$(date -d "-${i} day" +%Y-%m-%d)/"); done
+rsync -r --delete "${SCHUTZ[@]}" -e "$SSH_BEFEHL" "$LEER/" "${ZIEL}:OZ-CRM-Backup/Papierkorb/" || \
+  echo "Hinweis: Papierkorb noch nicht vorhanden oder nicht erreichbar – wird beim nächsten Lauf aufgeräumt."
+rmdir "$LEER"
 
 echo "✓ Backup ${HEUTE} fertig."

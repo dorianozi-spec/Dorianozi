@@ -33,9 +33,13 @@ Zurück, falls nötig: `git checkout <Commit aus /root/oz-crm-commit-vor-haertun
 | Datenbank | `pg_dump`, verschlüsselt (`backups/Datenbank/*.dump.gpg`) | 30 Tage |
 | Hochgeladene Dateien | `tar` von `daten/`, verschlüsselt (`backups/Dateien-verschluesselt/*.tar.gpg`) | 14 Tage |
 | Lesbare Ordnerstruktur | Export Kunden/Standorte/Anlagen (`backups/Ordner`) | jeweils aktuell |
+| Papierkorb (nur Storage Box) | Was in der Ordnerstruktur gelöscht oder geändert wurde (`Papierkorb/<Datum>/Ordner/…`) | höchstens 30 Tage |
+| Lösch-Journal | Nur Tabelle, Datensatz-ID, Datum, Grund-Kategorie (`backups/Loeschjournal/loeschjournal.json`), sobald das Datenschutz-Modul eingespielt ist | jeweils aktuell |
 
 Alles wird per SSH auf die Hetzner Storage Box übertragen. Halb fertige Dateien heißen `*.teil` und
-werden nie übertragen.
+werden nie übertragen. Verschlüsselte Sicherungen gehen nicht in den Papierkorb, damit die Fristen oben
+genau gelten. Der Papierkorb wird bei jedem Lauf aufgeräumt (mit `rsync`, weil die Storage Box kein
+`find` kennt).
 
 ### Verschlüsselung: zwei Modi
 
@@ -78,6 +82,18 @@ bash /opt/oz-crm/deploy/wiederherstellung-test.sh <datei>    # bestimmtes Backup
 Das Skript entschlüsselt das Backup, spielt es in eine Wegwerf-Datenbank ohne Netzwerk ein und vergleicht
 die Anzahl der Einträge je Tabelle mit der echten Datenbank. Es zeigt nur Zahlen, keine Inhalte, und
 verändert die echte Datenbank nicht. Empfehlung: einmal im Monat ausführen und das Ergebnis notieren.
+
+### Echte Wiederherstellung: Lösch-Journal anwenden
+
+Nach dem Einspielen eines alten Datenbank-Backups und **bevor** die App wieder für Nutzer freigegeben wird,
+muss alles, was seit dem Backup gelöscht wurde (z. B. nach einem Löschantrag), wieder gelöscht werden:
+
+```bash
+docker compose exec -T app node node_modules/tsx/dist/cli.mjs scripts/loeschjournal-anwenden.ts /backups/Loeschjournal/loeschjournal.json --probe   # nur anzeigen
+docker compose exec -T app node node_modules/tsx/dist/cli.mjs scripts/loeschjournal-anwenden.ts /backups/Loeschjournal/loeschjournal.json           # anwenden
+```
+
+Ist der Server weg, liegt die Datei auf der Storage Box unter `OZ-CRM-Backup/Loeschjournal/`.
 
 Im Modus "öffentlicher Schlüssel" liegt der geheime Schlüssel nicht auf dem Server: den Test dann auf
 einem eigenen Rechner mit Docker ausführen oder den Schlüssel nur für den Test importieren und danach
