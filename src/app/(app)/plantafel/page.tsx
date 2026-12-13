@@ -28,6 +28,8 @@ export default async function Plantafel({ searchParams }: { searchParams: Promis
   const von = new Date(mo.getTime() - TAG); // Puffer für Zeitzone
   const bis = new Date(mo.getTime() + 7 * TAG);
   const darf = DARF_BEARBEITEN.includes(b.rolle);
+  // Datenschutz: Krankheit ist ein Gesundheitsdatum (Art. 9 DSGVO). Nur der Chef sieht "Krank", Büro und Monteure "Abwesend".
+  const artSichtbar = (art: string) => b.rolle === "ADMIN" || (darf && art !== "KRANK");
 
   const [mitarbeiter, einsaetze, abwesenheiten, anlagen] = await Promise.all([
     db.mitarbeiter.findMany({ where: { aktiv: true }, orderBy: { nachname: "asc" }, select: { id: true, vorname: true, nachname: true, farbe: true, geburtstag: true, benutzerId: true } }),
@@ -112,7 +114,7 @@ export default async function Plantafel({ searchParams }: { searchParams: Promis
                       return (
                         <td key={key} className={`group relative h-24 border-l border-slate-100 p-1.5 ${tagKeys[i] === heuteKey ? "bg-oz-50/40" : ""} ${i === 5 ? "bg-slate-50/60" : ""}`}>
                           {gebAm(m, key) && <div className="mb-1 text-xs text-amber-700">Geburtstag</div>}
-                          {abw && <div className={`mb-1 rounded border px-2 py-1 text-xs font-medium ${darf ? ABWESENHEIT_STIL[abw.art] : ABWESENHEIT_STIL.SONSTIGES}`}>{darf ? ABWESENHEIT_TEXT[abw.art] : "Abwesend"}</div>}
+                          {abw && <div className={`mb-1 rounded border px-2 py-1 text-xs font-medium ${artSichtbar(abw.art) ? ABWESENHEIT_STIL[abw.art] : ABWESENHEIT_STIL.SONSTIGES}`}>{artSichtbar(abw.art) ? ABWESENHEIT_TEXT[abw.art] : "Abwesend"}</div>}
                           {es.map((e) => (
                             <Link key={e.id} href={`/plantafel/${e.id}`} title={e.titel}
                               className={`mb-1 block rounded-md border-l-4 bg-flaeche px-2 py-1 text-xs shadow-sm ring-1 ring-slate-200 hover:ring-oz-500 ${e.erledigt ? "bg-slate-50" : ""} ${sp.neu === e.id ? "ring-2 ring-emerald-500" : ""}`}
@@ -176,7 +178,7 @@ export default async function Plantafel({ searchParams }: { searchParams: Promis
                       {WOCHENTAG_LANG[i]}, {datum(alleTage[i])}{key === heuteKey && <Chip ton="info">heute</Chip>}{feiertag && <Chip ton="warnung">{feiertag}</Chip>}
                     </h2>
                     <div className="space-y-2">
-                      {abw.map(({ m, a }) => <div key={m.id} className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[15px] text-slate-700">{nurIch ? "Sie" : m.vorname}: {darf || m.id === ich?.id ? ABWESENHEIT_TEXT[a!.art] : "abwesend"}</div>)}
+                      {abw.map(({ m, a }) => <div key={m.id} className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[15px] text-slate-700">{nurIch ? "Sie" : m.vorname}: {artSichtbar(a!.art) || m.id === ich?.id ? ABWESENHEIT_TEXT[a!.art] : "abwesend"}</div>)}
                       {es.map((e) => (
                         <Link key={e.id} href={`/plantafel/${e.id}?von=woche`} className={`block rounded-xl border-l-4 bg-flaeche p-3 shadow-sm ring-1 ring-slate-200 hover:ring-oz-500 ${e.erledigt || e.abgeschlossenAm ? "bg-slate-50" : ""}`} style={{ borderLeftColor: ART_FARBE[e.art] }}>
                           <span className="flex justify-between gap-2 text-sm text-slate-600"><span className="tabular-nums">{berlinTag(e.beginn) === key ? berlinZeit(e.beginn) : "…"}–{berlinTag(e.ende) === key ? berlinZeit(e.ende) : "…"} · {EINSATZ_TEXT[e.art]}</span>{(e.erledigt || e.abgeschlossenAm) && <span className="inline-flex items-center gap-1 font-semibold text-emerald-800"><Zeichen name="haken" className="h-4 w-4" />erledigt</span>}</span>

@@ -61,10 +61,10 @@ async function hochladen(req: Request, params: Promise<{ id: string }>) {
       const typ = t && !(t.startsWith("image/") && bildZuGross(a.inhalt)) ? t : a.typ === "text/plain" ? "text/plain" : "application/octet-stream";
       await db.projektEintrag.create({ data: { projektId: id, art: "DATEI", benutzerId: b.id, name: a.name, pfad: ap, typ, groesse: a.inhalt.length, betreff: `Anhang aus: ${m.betreff ?? "E-Mail"}` } });
     }
-    await protokoll(b.id, "E-Mail angehängt", "Projekt", id, m.betreff ?? datei.name);
+    await protokoll(b.id, "E-Mail angehängt", "Projekt", id);
     return NextResponse.json({ ok: true, id: mail.id, anhaenge: m.anhaenge.length });
   }
   const e = await db.projektEintrag.create({ data: { projektId: id, art: "DATEI", benutzerId: b.id, name: datei.name, pfad, typ: echterTyp, groesse: inhalt.length } });
-  await protokoll(b.id, "Datei angehängt", "Projekt", id, datei.name);
+  await protokoll(b.id, "Datei angehängt", "Projekt", id);
   return NextResponse.json({ ok: true, id: e.id });
 }

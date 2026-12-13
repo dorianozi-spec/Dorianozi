@@ -7,6 +7,7 @@ import { darfEinsatz } from "@/lib/objektrechte";
 import { encrypt } from "@/lib/crypto";
 import { datum, text, zahl } from "@/lib/formdaten";
 import { protokoll } from "@/lib/protokoll";
+import { arbeitszeitPflichtBis } from "@/lib/datenschutz/loeschsperre";
 import { stammAuslesen, stammFehlt } from "@/lib/stamm";
 import { MITARBEITER_GRUPPEN, FAHRZEUG_GRUPPEN, VERSICHERUNG_GRUPPEN, arbeitstage } from "@/lib/team";
 import type { FormZustand } from "@/components/formular";
@@ -36,6 +37,8 @@ export async function mitarbeiterSpeichern(id: string | null, _: FormZustand, fd
 
 export async function mitarbeiterLoeschen(id: string) {
   const b = await requireBenutzer(NUR_ADMIN);
+  const bis = await arbeitszeitPflichtBis(id); // § 16 Abs. 2 ArbZG: Zeiten nicht per Kaskade mitlöschen
+  if (bis) redirect(`/personal/${id}?loeschen=gesperrt&bis=${bis.toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" })}`);
   await db.mitarbeiter.delete({ where: { id } });
   await protokoll(b.id, "gelöscht", "Mitarbeiter", id);
   redirect("/personal");
@@ -55,8 +58,9 @@ export async function ereignisHinzufuegen(mitarbeiterId: string, _: FormZustand,
 }
 
 export async function ereignisLoeschen(id: string, mitarbeiterId: string) {
-  await requireBenutzer(NUR_ADMIN);
+  const b = await requireBenutzer(NUR_ADMIN);
   await db.personalEreignis.delete({ where: { id } });
+  await protokoll(b.id, "Eintrag Personalakte gelöscht", "Mitarbeiter", mitarbeiterId);
   revalidatePath(`/personal/${mitarbeiterId}`);
 }
 
@@ -71,7 +75,7 @@ export async function abwesenheitEintragen(festerMitarbeiter: string | null, _: 
   if (!mitarbeiterId || !von || !bis || !ABWESENHEITEN.includes(art)) return { fehler: "Bitte Mitarbeiter, Art und Zeitraum angeben." };
   if (bis < von) return { fehler: "Das Ende liegt vor dem Beginn." };
   const tage = zahl(fd, "tage") ?? arbeitstage(von, bis);
-  await db.abwesenheit.create({ data: { mitarbeiterId, art, von, bis, tage, notiz: text(fd, "notiz") } });
+  await db.abwesenheit.create({ data: { mitarbeiterId, art, von, bis, tage, notiz: encrypt(text(fd, "notiz")) } }); // Notiz verschlüsselt (kann Gesundheitsangaben enthalten)
   await protokoll(b.id, "Abwesenheit eingetragen", "Mitarbeiter", mitarbeiterId);
   revalidatePath("/plantafel");
   revalidatePath(`/personal/${mitarbeiterId}`);
@@ -79,8 +83,9 @@ export async function abwesenheitEintragen(festerMitarbeiter: string | null, _: 
 }
 
 export async function abwesenheitLoeschen(id: string) {
-  await requireBenutzer(DARF_BEARBEITEN);
+  const b = await requireBenutzer(DARF_BEARBEITEN);
   const a = await db.abwesenheit.delete({ where: { id } });
+  await protokoll(b.id, "Abwesenheit gelöscht", "Mitarbeiter", a.mitarbeiterId);
   revalidatePath("/plantafel");
   revalidatePath(`/personal/${a.mitarbeiterId}`);
 }
@@ -252,7 +257,7 @@ export async function einsatzAbschliessen(id: string, _: FormZustand, fd: FormDa
       data: { erledigt: true, abgeschlossenAm: new Date(), unterzeichner, unterschriftKunde: encrypt(kunde), bewertung: bewertung >= 1 && bewertung <= 5 ? bewertung : null, bewertungText: encrypt(text(fd, "bewertungText")) },
     }),
   ]);
-  await protokoll(b.id, "vom Kunden unterschrieben", "Einsatz", id, `${stand.protokolle.length} Protokolle, unterzeichnet von ${unterzeichner}${bewertung ? `, Bewertung ${bewertung}/5` : ""}`);
+  await protokoll(b.id, "vom Kunden unterschrieben", "Einsatz", id, `${stand.protokolle.length} Protokolle${bewertung ? `, Bewertung ${bewertung}/5` : ""}`);
   revalidatePath("/");
   revalidatePath("/plantafel");
   if (e.projektId) revalidatePath(`/auftraege/${e.projektId}`);

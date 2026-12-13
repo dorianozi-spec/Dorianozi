@@ -14,6 +14,6 @@ export async function GET(req: Request) {
   else if (/^\d{4}-\d{2}$/.test(monat)) { von = new Date(`${monat}-01T00:00:00Z`); bis = new Date(Date.UTC(von.getUTCFullYear(), von.getUTCMonth() + 1, 1)); name = monat; }
   else return new NextResponse("Ungültiger Zeitraum", { status: 400 });
   const zip = await lexwareZip(von, bis);
-  await protokoll(b.id, "Lexware-Export", "Finanzen", undefined, name);
+  await protokoll(b.id, "Lexware-Export", "Finanzen", undefined, name, { kategorie: "export" });
   return new NextResponse(zip as unknown as BodyInit, { headers: { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="Lexware-Export-${name}.zip"`, "Cache-Control": "no-store" } });
 }

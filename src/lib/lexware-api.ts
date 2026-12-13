@@ -1,4 +1,5 @@
 import "server-only";
+import { freigabePruefen } from "./datenschutz/dienste";
 import { externAbruf } from "./abruf";
 // Schnittstelle zu Lexware Office (Public API, https://developers.lexware.io/docs/).
 // API-Schlüssel: In Lexware Office unter Einstellungen → Erweiterungen → Public API erzeugen → LEXWARE_API_KEY in .env.
@@ -23,6 +24,7 @@ export const lexwareAktiv = () => Boolean(process.env.LEXWARE_API_KEY);
 let letzter = 0;
 /** Max. 2 Anfragen pro Sekunde (Vorgabe von Lexware) + Wiederholen bei 429. */
 async function anfrage(pfad: string, init: RequestInit = {}, versuch = 0): Promise<Response> {
+  await freigabePruefen("lexware"); // Datenschutz: nur mit Freigabe
   const warten = letzter + 550 - Date.now();
   if (warten > 0) await new Promise((r) => setTimeout(r, warten));
   letzter = Date.now();

@@ -7,6 +7,7 @@ import { encrypt } from "@/lib/crypto";
 import { dublettenSuchen } from "@/lib/dubletten";
 import { text } from "@/lib/formdaten";
 import { protokoll } from "@/lib/protokoll";
+import { kundeLoeschPruefung, kundeVollstaendigLoeschen } from "@/lib/datenschutz/kunde-loeschen";
 import type { FormZustand } from "@/components/formular";
 
 function kundenDaten(fd: FormData) {
@@ -61,8 +62,13 @@ export async function kundeSpeichern(id: string, _: FormZustand, fd: FormData): 
 
 export async function kundeLoeschen(id: string) {
   const b = await requireBenutzer(NUR_ADMIN);
-  const k = await db.kunde.delete({ where: { id } });
-  await protokoll(b.id, "gelöscht (DSGVO)", "Kunde", id, `Kd-Nr. ${k.kundennummer}`);
+  // Datenschutz-Modul: nur löschen, wenn keine Aufbewahrungspflicht und keine Sperre besteht; sonst Erklärung
+  // auf der Datenschutz-Seite des Kunden (dort: Löschung per Anfrage = Rest sperren statt löschen).
+  const p = await kundeLoeschPruefung(id);
+  if (!p.gefunden) redirect("/kunden");
+  if (p.pflichten.length || p.gesperrt) redirect(`/datenschutz/person?kunde=${id}&hinweis=pflicht`);
+  await kundeVollstaendigLoeschen(id, "MANUELL");
+  await protokoll(b.id, "vollständig gelöscht", "Kunde", id, `Kd-Nr. ${p.kundennummer}`, { kategorie: "datenschutz" });
   redirect("/kunden");
 }
 

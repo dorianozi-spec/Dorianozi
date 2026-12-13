@@ -127,6 +127,11 @@ model Kunde {
   projekte        Projekt[]
   belege          Beleg[]
   lexwareId       String? // Kontakt-ID in Lexware Office
+  // Datenschutz-Modul
+  einschraenkungAm DateTime? // Art. 18 / Sperre statt Löschung (Aufbewahrungspflicht)
+  einschraenkungGrund String? // verschlüsselt
+  werbewiderspruchAm DateTime? // Art. 21: keine Wartungserinnerungen/Werbung mehr
+  anonymisiertAm  DateTime?
 
   @@index([nachname])
   @@index([firma])
@@ -211,9 +216,17 @@ model Protokoll {
   objektId   String?
   details    String?
   zeitpunkt  DateTime  @default(now())
+  // Datenschutz-Modul: Kategorie, gekürzter IP-Fingerabdruck und Hash-Kette (per Datenbank-Trigger unveränderbar)
+  kategorie  ProtokollKategorie @default(DATEN)
+  akteurId   String? // Benutzer-ID zum Zeitpunkt des Eintrags (bleibt für die Hash-Kette erhalten)
+  ipHash     String? // HMAC der IP-Adresse, gekürzt, nicht umkehrbar
+  seq        Int?    @unique // fortlaufende Nummer in der Kette
+  hash       String?
+  vorherHash String?
 
   @@index([zeitpunkt])
   @@index([objekt, objektId])
+  @@index([kategorie, zeitpunkt])
 }
 
 enum ProtokollTyp {
@@ -891,4 +904,195 @@ model Bewerbung {
   geaendertAm   DateTime        @updatedAt
 
   @@index([status, eingangAm])
+}
+
+// ─────────────────────────────────────────────────────────────
+// Datenschutz-Modul (DSGVO): Betroffenenanfragen, Datenpannen, Sperren, Lösch-Journal, Einwilligungen
+// Bewusst ohne Fremdschlüssel auf Kunden/Personal: Einträge bleiben als Nachweis bestehen,
+// auch wenn der Datensatz selbst gelöscht wurde.
+// ─────────────────────────────────────────────────────────────
+
+enum ProtokollKategorie {
+  DATEN
+  ZUGRIFF
+  EXPORT
+  SICHERHEIT
+  DATENSCHUTZ
+  SYSTEM
+}
+
+enum DsArt {
+  AUSKUNFT // Art. 15
+  BERICHTIGUNG // Art. 16
+  LOESCHUNG // Art. 17
+  EINSCHRAENKUNG // Art. 18
+  UEBERTRAGBARKEIT // Art. 20
+  WIDERSPRUCH // Art. 21
+  WIDERRUF // Art. 7 Abs. 3
+}
+
+enum DsStatus {
+  OFFEN
+  IN_BEARBEITUNG
+  ERLEDIGT
+  ABGELEHNT
+}
+
+enum IdentStatus {
+  OFFEN
+  BESTAETIGT
+  ABGELEHNT
+}
+
+model DatenschutzAnfrage {
+  id                 String      @id @default(cuid())
+  nummer             Int         @unique @default(autoincrement())
+  art                DsArt
+  status             DsStatus    @default(OFFEN)
+  eingangAm          DateTime
+  fristBis           DateTime // 1 Monat ab Eingang (Art. 12 Abs. 3)
+  verlaengertBis     DateTime? // höchstens 2 weitere Monate, nur mit Begründung
+  verlaengerungGrund String? // verschlüsselt
+  kanal              String // E-Mail, Brief, Telefon, persönlich
+  betroffener        String // verschlüsselt: JSON { name, kontakt, angaben }
+  kundeId            String?
+  mitarbeiterId      String?
+  bewerbungId        String?
+  identitaet         IdentStatus @default(OFFEN)
+  identMethode       String?
+  identAm            DateTime?
+  identVonId         String?
+  notiz              String? // verschlüsselt
+  ergebnis           String? // verschlüsselt: was getan bzw. geantwortet wurde
+  erledigtAm         DateTime?
+  exportAm           DateTime?
+  angelegtVonId      String?
+  erstelltAm         DateTime    @default(now())
+  geaendertAm        DateTime    @updatedAt
+
+  @@index([status, fristBis])
+  @@index([kundeId])
+}
+
+enum VorfallRisiko {
+  UNKLAR
+  KEIN_RISIKO
+  RISIKO
+  HOHES_RISIKO
+}
+
+enum VorfallStatus {
+  OFFEN
+  ABGESCHLOSSEN
+}
+
+enum MeldeStatus {
+  OFFEN
+  NICHT_ERFORDERLICH
+  ERLEDIGT
+}
+
+model Vorfall {
+  id                String        @id @default(cuid())
+  nummer            Int           @unique @default(autoincrement())
+  titel             String // kurz und ohne Namen von Betroffenen
+  bekanntAm         DateTime // Kenntnis der Panne: ab hier laufen die 72 Stunden (Art. 33)
+  geschehenAm       DateTime?
+  beschreibung      String? // verschlüsselt
+  datenarten        String[]      @default([])
+  betroffeneGruppen String[]      @default([])
+  betroffeneAnzahl  Int?
+  risiko            VorfallRisiko @default(UNKLAR)
+  risikoBegruendung String? // verschlüsselt
+  folgen            String? // verschlüsselt
+  massnahmen        String? // verschlüsselt
+  meldungBehoerde   MeldeStatus   @default(OFFEN)
+  gemeldetAm        DateTime?
+  aktenzeichen      String?
+  verspaetungGrund  String? // verschlüsselt (Art. 33 Abs. 1 Satz 2)
+  benachrichtigung  MeldeStatus   @default(OFFEN) // Art. 34
+  benachrichtigtAm  DateTime?
+  status            VorfallStatus @default(OFFEN)
+  abgeschlossenAm   DateTime?
+  angelegtVonId     String?
+  erstelltAm        DateTime      @default(now())
+  geaendertAm       DateTime      @updatedAt
+
+  @@index([status])
+}
+
+// Aufbewahrungs-Sperre (Legal Hold): solange aktiv, löscht die Lösch-Automatik nichts davon
+model Sperre {
+  id              String    @id @default(cuid())
+  objekt          String // Kunde, Mitarbeiter, Bewerbung, Posteingang, Anruf, Projekt
+  objektId        String? // leer = ganze Kategorie
+  grund           String // verschlüsselt
+  bis             DateTime?
+  angelegtVonId   String?
+  erstelltAm      DateTime  @default(now())
+  aufgehobenAm    DateTime?
+  aufgehobenVonId String?
+
+  @@index([objekt, objektId])
+}
+
+enum LoeschArt {
+  GELOESCHT
+  ANONYMISIERT
+  FELDER_GELEERT
+  DATEI_GELOESCHT
+}
+
+// Lösch-Journal: nur Verweise (Tabelle + ID), keine Inhalte. Wird nachts exportiert und nach einer
+// Wiederherstellung aus dem Backup erneut angewendet (scripts/loeschjournal-anwenden.ts).
+model Loeschung {
+  id        String    @id @default(cuid())
+  zeitpunkt DateTime  @default(now())
+  objekt    String
+  objektId  String
+  art       LoeschArt
+  felder    String[]  @default([])
+  grund     String // FRIST, ANFRAGE, MANUELL
+  regel     String?
+  anfrageId String?
+
+  @@index([zeitpunkt])
+  @@index([objekt, objektId])
+}
+
+enum EinwilligungZweck {
+  TALENTPOOL
+  WARTUNGSERINNERUNG
+  WHATSAPP
+  FOTO_WEBSEITE
+  SONSTIGES
+}
+
+model Einwilligung {
+  id            String            @id @default(cuid())
+  zweck         EinwilligungZweck
+  zweckText     String? // bei SONSTIGES: genauer Zweck (keine Pauschal-Einwilligung)
+  kundeId       String?
+  mitarbeiterId String?
+  bewerbungId   String?
+  textVersion   String // Version des Einwilligungstextes bzw. der Datenschutzhinweise
+  kanal         String // schriftlich, E-Mail, Formular, mündlich
+  erteiltAm     DateTime
+  nachweis      String? // verschlüsselt: wo liegt der Nachweis
+  widerrufenAm  DateTime?
+  erfasstVonId  String?
+  erstelltAm    DateTime          @default(now())
+
+  @@index([kundeId])
+  @@index([mitarbeiterId])
+  @@index([bewerbungId])
+}
+
+/// Interne Schlüssel (verschlüsselt mit DATA_ENCRYPTION_KEY), z. B. für die Hash-Kette des Änderungsprotokolls.
+/// Werden beim Schlüsselwechsel (scripts/schluessel-rotieren.ts) automatisch mit umgeschlüsselt.
+model Systemschluessel {
+  id         String   @id
+  zweck      String   @unique
+  wert       String // verschlüsselt
+  erstelltAm DateTime @default(now())
 }

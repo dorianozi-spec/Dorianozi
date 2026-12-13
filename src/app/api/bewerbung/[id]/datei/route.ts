@@ -10,7 +10,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   const { id } = await params;
   const bw = await db.bewerbung.findUnique({ where: { id }, select: { datei: true, dateiName: true, dateiTyp: true } });
   if (!bw?.datei) return new NextResponse("Nicht gefunden", { status: 404 });
-  await protokoll(b.id, "Lebenslauf geöffnet", "Bewerbung", id);
+  await protokoll(b.id, "Lebenslauf geöffnet", "Bewerbung", id, undefined, { kategorie: "zugriff" });
   return new NextResponse(new Uint8Array(decryptBytes(bw.datei)), {
     headers: {
       "Content-Type": bw.dateiTyp ?? "application/octet-stream",

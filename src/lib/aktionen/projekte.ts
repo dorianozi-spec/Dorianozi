@@ -6,6 +6,7 @@ import { requireBenutzer, DARF_BEARBEITEN } from "@/lib/auth";
 import { encrypt } from "@/lib/crypto";
 import { datum, ganzzahl, text, zahl } from "@/lib/formdaten";
 import { protokoll } from "@/lib/protokoll";
+import { dateiEntfernen } from "@/lib/datenschutz/ablage";
 import { rund } from "@/lib/kalkulation";
 import type { FormZustand } from "@/components/formular";
 import type { ProjektStatus, ZeitArt, ProtokollTyp } from "@prisma/client";
@@ -56,7 +57,8 @@ export async function projektNotiz(projektId: string, _: FormZustand, fd: FormDa
 export async function projektEintragLoeschen(id: string) {
   const b = await requireBenutzer(DARF_BEARBEITEN);
   const e = await db.projektEintrag.delete({ where: { id } });
-  await protokoll(b.id, `${e.art === "NOTIZ" ? "Notiz" : "Datei"} gelöscht`, "Projekt", e.projektId, e.betreff ?? e.name ?? undefined);
+  if (e.pfad) await dateiEntfernen(e.pfad); // Datenschutz: Datei wird mit dem Eintrag gelöscht
+  await protokoll(b.id, `${e.art === "NOTIZ" ? "Notiz" : e.art === "EMAIL" ? "E-Mail" : "Datei"} gelöscht`, "Projekt", e.projektId);
   revalidatePath(`/auftraege/${e.projektId}`);
 }
 
@@ -120,6 +122,7 @@ export async function zeitLoeschen(id: string) {
   if (!z) return;
   if (b.rolle === "MONTEUR" && (z.mitarbeiter.benutzerId !== b.id || Date.now() - z.beginn.getTime() > 7 * 86400_000)) return; // Monteure: nur eigene, max. 7 Tage zurück
   await db.zeiteintrag.delete({ where: { id } });
+  await protokoll(b.id, "Arbeitszeit gelöscht", "Mitarbeiter", z.mitarbeiterId, z.beginn.toISOString().slice(0, 10));
   revalidatePath("/zeiten");
 }
 
@@ -154,7 +157,9 @@ export async function ausgabeBezahlt(id: string) {
 }
 
 export async function ausgabeLoeschen(id: string) {
-  await requireBenutzer(DARF_BEARBEITEN);
-  await db.ausgabe.delete({ where: { id } });
+  const b = await requireBenutzer(DARF_BEARBEITEN);
+  const a = await db.ausgabe.delete({ where: { id } });
+  if (a.datei) await dateiEntfernen(a.datei); // Belegdatei mitlöschen
+  await protokoll(b.id, "gelöscht", "Ausgabe", id);
   revalidatePath("/finanzen/ausgaben");
 }

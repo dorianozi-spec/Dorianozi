@@ -100,9 +100,9 @@ export default async function Kundenakte({ params, searchParams }: { params: Pro
           </Abschnitt>
           {b.rolle === "ADMIN" && (
             <Abschnitt titel="Datenschutz (DSGVO)">
-              <p className="mb-3 text-sm text-slate-600">Auskunft: alle gespeicherten Daten dieses Kunden als Datei.</p>
-              <a href={`/api/kunden/${id}/auskunft`} className="btn-zweit mb-5 w-full">Datenauskunft herunterladen</a>
-              <p className="mb-3 text-sm text-slate-600">Löschung: Kunde mit allen Einsatzadressen und Anlagen endgültig löschen.</p>
+              <p className="mb-3 text-sm text-slate-600">Auskunft, Löschung, Einwilligungen und Widerspruch: alles auf der Datenschutz-Seite des Kunden. Die vollständige Auskunft gibt es dort nach Prüfung der Identität.</p>
+              <Link href={`/datenschutz/person?kunde=${id}`} className="btn-zweit mb-5 w-full">Datenschutz-Seite öffnen</Link>
+              <p className="mb-3 text-sm text-slate-600">Löschen geht nur, wenn keine Aufbewahrungspflicht besteht (z. B. Rechnungen 8 Jahre, F-Gas-Protokolle 5 Jahre). Sonst erklärt das CRM, was bleiben muss.</p>
               <LoeschenKnopf action={kundeLoeschen.bind(null, id)} frage={`${kundenName(k)} mit allen Einsatzadressen und Anlagen endgültig löschen? Das kann nicht rückgängig gemacht werden.`}>Kunde endgültig löschen</LoeschenKnopf>
             </Abschnitt>
           )}

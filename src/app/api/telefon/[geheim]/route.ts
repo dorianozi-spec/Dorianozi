@@ -10,6 +10,7 @@
 import { NextResponse, after } from "next/server";
 import { anrufEinordnen } from "@/lib/anrufe";
 import { timingSafeEqual } from "node:crypto";
+import { dienstFreigegeben } from "@/lib/datenschutz/dienste";
 import { db } from "@/lib/db";
 import { encrypt } from "@/lib/crypto";
 import { kundeFinden } from "@/lib/eingang";
@@ -25,6 +26,7 @@ const t = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
 
 export async function POST(req: Request, { params }: { params: Promise<{ geheim: string }> }) {
   if (!geheimOk((await params).geheim)) return new NextResponse("Verboten", { status: 403 });
+  if (!(await dienstFreigegeben("telefon"))) return new NextResponse("Im Datenschutz nicht freigegeben", { status: 503 });
   const typ = req.headers.get("content-type") ?? "";
   if (typ.includes("application/x-www-form-urlencoded") || typ.includes("multipart/form-data")) {
     const f = await req.formData();

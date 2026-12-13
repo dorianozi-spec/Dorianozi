@@ -1,4 +1,5 @@
 import "server-only";
+import { freigabePruefen } from "./datenschutz/dienste";
 import { externAbruf } from "./abruf";
 // Microsoft 365 / Outlook über die Microsoft Graph API (App-Registrierung in Microsoft Entra, "Anwendungsberechtigung").
 // Benötigt: MS_TENANT_ID, MS_CLIENT_ID, MS_CLIENT_SECRET, MS_POSTFACH (z. B. info@oz-kaelte.de)
@@ -10,6 +11,7 @@ export const outlookAktiv = () => Boolean(process.env.MS_TENANT_ID && process.en
 let token: { wert: string; bis: number } | null = null;
 
 async function zugriffstoken(): Promise<string> {
+  await freigabePruefen("microsoft365"); // Datenschutz: nur mit Freigabe
   if (token && token.bis > Date.now() + 60_000) return token.wert;
   const r = await externAbruf(`https://login.microsoftonline.com/${encodeURIComponent(process.env.MS_TENANT_ID!)}/oauth2/v2.0/token`, {
     method: "POST",
