@@ -92,6 +92,7 @@
     "GET /api/whatsapp": "dienst",
     "GET /api/zeiten/export": "bearbeiten",
     "POST /api/bewerbung": "dienst",
+    "POST /api/csp-bericht": "oeffentlich",
     "POST /api/lead": "dienst",
     "POST /api/passkey/anmelden": "oeffentlich",
     "POST /api/passkey/registrieren": "angemeldet",

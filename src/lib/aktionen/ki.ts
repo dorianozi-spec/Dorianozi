@@ -4,7 +4,9 @@ import { db } from "@/lib/db";
 import { requireBenutzer, DARF_BEARBEITEN } from "@/lib/auth";
 import { protokoll } from "@/lib/protokoll";
 import { kiAktiv, rechnungLesen, positionenVorschlagen } from "@/lib/ki";
-import { dateiSpeichern, ERLAUBT, MAX_GROESSE } from "@/lib/dateien";
+import { dateiSpeichern, ERLAUBT, MAX_GROESSE, SpeicherVoll } from "@/lib/dateien";
+import { bildZuGross } from "@/lib/bild-bereinigen";
+import { belegKontingentErreicht } from "@/lib/kontingent";
 import { dateiTyp } from "@/lib/datei-pruefen";
 import { kalkulationsBasis } from "@/lib/einstellungen";
 import { AUSGABE_KATEGORIEN, katalogVk, rund, type Position } from "@/lib/kalkulation";
@@ -20,8 +22,18 @@ export async function rechnungScannen(_: FormZustand, fd: FormData): Promise<For
   // Dateiart am Inhalt erkennen, nicht an der Angabe des Browsers
   const echt = dateiTyp(inhalt);
   if (!echt || !ERLAUBT[echt.typ]) return { fehler: "Nur PDF, JPG, PNG oder WebP." };
+  // Belege bleiben unverändert (Aufbewahrungspflicht) – nur Pixel-Flut abweisen
+  const zuGross = bildZuGross(inhalt);
+  if (zuGross) return { fehler: zuGross };
+  if (belegKontingentErreicht(b.id)) return { fehler: "Tagesgrenze für Belege erreicht. Bitte morgen weitermachen." };
   const name = (datei.name || "beleg").replace(/\.[a-z0-9]{1,5}$/i, "");
-  const pfad = await dateiSpeichern(inhalt, `belege/${new Date().toISOString().slice(0, 7)}`, `${name}.${echt.endung}`);
+  let pfad: string;
+  try {
+    pfad = await dateiSpeichern(inhalt, `belege/${new Date().toISOString().slice(0, 7)}`, `${name}.${echt.endung}`);
+  } catch (e) {
+    if (e instanceof SpeicherVoll) return { fehler: e.message };
+    throw e;
+  }
   let id: string;
   if (kiAktiv()) {
     let r;

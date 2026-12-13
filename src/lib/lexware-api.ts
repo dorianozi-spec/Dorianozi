@@ -1,4 +1,5 @@
 import "server-only";
+import { externAbruf } from "./abruf";
 // Schnittstelle zu Lexware Office (Public API, https://developers.lexware.io/docs/).
 // API-Schlüssel: In Lexware Office unter Einstellungen → Erweiterungen → Public API erzeugen → LEXWARE_API_KEY in .env.
 //
@@ -25,7 +26,7 @@ async function anfrage(pfad: string, init: RequestInit = {}, versuch = 0): Promi
   const warten = letzter + 550 - Date.now();
   if (warten > 0) await new Promise((r) => setTimeout(r, warten));
   letzter = Date.now();
-  const r = await fetch(`${BASIS}${pfad}`, { ...init, headers: { Authorization: `Bearer ${process.env.LEXWARE_API_KEY}`, Accept: "application/json", ...(init.headers ?? {}) } });
+  const r = await externAbruf(`${BASIS}${pfad}`, { ...init, headers: { Authorization: `Bearer ${process.env.LEXWARE_API_KEY}`, Accept: "application/json", ...(init.headers ?? {}) } }, 60_000);
   if (r.status === 429 && versuch < 4) {
     await new Promise((res) => setTimeout(res, 1000 * (versuch + 1)));
     return anfrage(pfad, init, versuch + 1);

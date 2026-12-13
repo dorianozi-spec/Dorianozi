@@ -1,7 +1,8 @@
 // Rechte pro Datensatz (IDOR/BOLA) gegen eine laufende Testinstanz, mit synthetischen Daten:
 // Ein Monteur darf Kunde/Standort/Anlage/Protokoll/Einsatz seines eigenen Einsatzes sehen, fremde nicht
 // (Antwort 404, als gäbe es sie nicht). Das Büro sieht alles. Fremde Datensätze lassen sich auch über
-// Server-Aktionen nicht ändern. Hochgeladene Dateien liegen verschlüsselt auf der Platte.
+// Server-Aktionen nicht ändern. Hochgeladene Dateien liegen verschlüsselt auf der Platte, Fotos ohne GPS/Gerätedaten,
+// zu große Bilder und zu viele Uploads je Benutzer und Tag werden abgelehnt.
 //
 //   ZUGRIFFSTEST_ERLAUBT=ja node node_modules/tsx/dist/cli.mjs tests/zugriff/objekttest.mts
 import { createHash, randomBytes } from "node:crypto";
@@ -147,6 +148,52 @@ try {
     const mon = await fetch(`${BASIS}/api/dateien/projekt/${antwort.id}`, { headers: { cookie: monteur.cookie } });
     pruefe(mon.status === 403, `Monteur lädt Datei der Auftragsakte: erwartet 403, bekommen ${mon.status}`);
   }
+
+  // Fotos: GPS/Gerät/Kommentar werden beim Hochladen entfernt, Drehung bleibt; Pixel-Flut wird abgelehnt
+  const hochladen = async (inhalt: Buffer, name: string) => {
+    const f = new FormData();
+    f.append("datei", new File([new Uint8Array(inhalt)], name));
+    const r = await fetch(`${BASIS}/api/projekte/${pr.id}/dateien`, { method: "POST", body: f, headers: { cookie: buero.cookie, origin: BASIS }, redirect: "manual" });
+    const j = await r.json().catch(() => ({})) as { id?: string; fehler?: string };
+    if (j.id) {
+      const e = await db.projektEintrag.findUniqueOrThrow({ where: { id: j.id } });
+      dateien.push(path.join(DATEN_DIR, e.pfad!));
+    }
+    return { status: r.status, ...j };
+  };
+  const foto = readFileSync(path.resolve(import.meta.dirname, "../bilder/mit-exif.jpg"));
+  const fh = await hochladen(foto, `Foto ${kennung}.jpg`);
+  pruefe(fh.status === 200 && !!fh.id, `Foto-Upload: erwartet 200, bekommen ${fh.status} ${fh.fehler ?? ""}`);
+  if (fh.id) {
+    const zurueck = Buffer.from(await (await fetch(`${BASIS}/api/dateien/projekt/${fh.id}`, { headers: { cookie: buero.cookie } })).arrayBuffer());
+    const t = zurueck.toString("latin1");
+    pruefe(/^\xff\xd8\xff/.test(t), "Foto nach dem Hochladen kein JPEG mehr");
+    pruefe(!/TestKamera|GEHEIM|xpacket/.test(t), "Metadaten (Gerät/Kommentar/XMP) nach dem Hochladen noch im Foto");
+    pruefe(!zurueck.includes(Buffer.from([0x88, 0x25])) && !zurueck.includes(Buffer.from([0x25, 0x88])), "GPS-Verweis nach dem Hochladen noch im Foto");
+    pruefe(t.includes("Exif\0\0MM\0*"), "Drehung (Orientierung) beim Bereinigen verloren");
+    const e = await db.projektEintrag.findUniqueOrThrow({ where: { id: fh.id } });
+    pruefe(e.groesse === zurueck.length, "Gespeicherte Größe passt nicht zur bereinigten Datei");
+  }
+  const flut = Buffer.alloc(57);
+  Buffer.from("\x89PNG\r\n\x1a\n", "latin1").copy(flut);
+  flut.writeUInt32BE(13, 8); flut.write("IHDR", 12, "latin1"); flut.writeUInt32BE(60000, 16); flut.writeUInt32BE(60000, 20);
+  flut.writeUInt32BE(0, 33); flut.write("IEND", 37, "latin1");
+  const fl = await hochladen(flut, "flut.png");
+  pruefe(fl.status === 422 && /zu groß/.test(fl.fehler ?? ""), `Pixel-Flut-Bild: erwartet 422, bekommen ${fl.status}`);
+
+  // Tagesgrenze je Benutzer (Anzahl Dateien): mit Platzhalter-Einträgen auffüllen, dann muss der nächste Upload scheitern
+  const schon = await db.projektEintrag.count({ where: { benutzerId: buero.b.id, pfad: { not: null } } });
+  await db.projektEintrag.createMany({ data: Array.from({ length: Math.max(0, 300 - schon) }, (_, i) => ({ projektId: pr.id, art: "DATEI" as const, benutzerId: buero.b.id, name: `platzhalter-${i}`, pfad: `platzhalter/${kennung}-${i}`, groesse: 1 })) });
+  const voll = await hochladen(Buffer.from("%PDF-1.7\n%%EOF\n"), "zuviel.pdf");
+  pruefe(voll.status === 429 && /Tagesgrenze/.test(voll.fehler ?? ""), `Tagesgrenze Dateien: erwartet 429, bekommen ${voll.status}`);
+  await db.projektEintrag.deleteMany({ where: { projektId: pr.id, name: { startsWith: "platzhalter-" } } });
+  // Tagesgrenze je Benutzer (Datenmenge)
+  await db.projektEintrag.createMany({ data: [0, 1].map((i) => ({ projektId: pr.id, art: "DATEI" as const, benutzerId: buero.b.id, name: `platzhalter-gross-${i}`, pfad: `platzhalter/${kennung}-g${i}`, groesse: 1_700_000_000 })) });
+  const gross = await hochladen(Buffer.from("%PDF-1.7\n%%EOF\n"), "zuviel.pdf");
+  pruefe(gross.status === 429 && /GB/.test(gross.fehler ?? ""), `Tagesgrenze Datenmenge: erwartet 429, bekommen ${gross.status}`);
+  await db.projektEintrag.deleteMany({ where: { projektId: pr.id, name: { startsWith: "platzhalter-" } } });
+  const wieder = await hochladen(Buffer.from("%PDF-1.7\n%%EOF\n"), "wieder.pdf");
+  pruefe(wieder.status === 200, `Nach Entfernen der Platzhalter: Upload erwartet 200, bekommen ${wieder.status}`);
 } catch (e) {
   fehler.push(`Abbruch: ${(e as Error).message}`);
 } finally {
@@ -164,4 +211,4 @@ if (fehler.length) {
   console.error(`\n${fehler.length} von ${schritte} Prüfungen fehlgeschlagen.`);
   process.exit(1);
 }
-console.log(`Rechte pro Datensatz ok: ${schritte} Prüfungen (Monteur eigene/fremde Datensätze, Listen, Büro, Server-Aktion, verschlüsselte Datei-Ablage).`);
+console.log(`Rechte pro Datensatz ok: ${schritte} Prüfungen (Monteur eigene/fremde Datensätze, Listen, Büro, Server-Aktion, verschlüsselte Datei-Ablage, Foto-Metadaten, Pixelgrenze, Tagesgrenzen).`);

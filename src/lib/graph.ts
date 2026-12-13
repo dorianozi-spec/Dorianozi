@@ -1,4 +1,5 @@
 import "server-only";
+import { externAbruf } from "./abruf";
 // Microsoft 365 / Outlook über die Microsoft Graph API (App-Registrierung in Microsoft Entra, "Anwendungsberechtigung").
 // Benötigt: MS_TENANT_ID, MS_CLIENT_ID, MS_CLIENT_SECRET, MS_POSTFACH (z. B. info@oz-kaelte.de)
 // Berechtigungen der App: Mail.ReadWrite (Lesen + als gelesen markieren), optional Mail.Send.
@@ -10,7 +11,7 @@ let token: { wert: string; bis: number } | null = null;
 
 async function zugriffstoken(): Promise<string> {
   if (token && token.bis > Date.now() + 60_000) return token.wert;
-  const r = await fetch(`https://login.microsoftonline.com/${encodeURIComponent(process.env.MS_TENANT_ID!)}/oauth2/v2.0/token`, {
+  const r = await externAbruf(`https://login.microsoftonline.com/${encodeURIComponent(process.env.MS_TENANT_ID!)}/oauth2/v2.0/token`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ client_id: process.env.MS_CLIENT_ID!, client_secret: process.env.MS_CLIENT_SECRET!, scope: "https://graph.microsoft.com/.default", grant_type: "client_credentials" }),
@@ -22,7 +23,7 @@ async function zugriffstoken(): Promise<string> {
 }
 
 async function graph<T>(pfad: string, init: RequestInit = {}): Promise<T> {
-  const r = await fetch(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(process.env.MS_POSTFACH!)}${pfad}`, {
+  const r = await externAbruf(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(process.env.MS_POSTFACH!)}${pfad}`, {
     ...init,
     headers: { Authorization: `Bearer ${await zugriffstoken()}`, "Content-Type": "application/json", Prefer: 'outlook.body-content-type="text"', ...(init.headers ?? {}) },
   });

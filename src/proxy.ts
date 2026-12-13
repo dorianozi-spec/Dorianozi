@@ -6,6 +6,7 @@
 // das erlaubt keine Skripte.
 // Gilt für alle Seiten, nicht für /api (dort setzt next.config.ts eine feste, strenge Richtlinie).
 import { NextResponse, type NextRequest } from "next/server";
+import { CSP_BERICHT_PFAD } from "@/lib/csp-bericht";
 
 export function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString("base64");
@@ -25,6 +26,9 @@ export function proxy(request: NextRequest) {
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'self'",
+    // Verstöße melden (ASVS 3.4.7): report-to für Chrome/Edge/Safari, report-uri für Firefox
+    `report-uri ${CSP_BERICHT_PFAD}`,
+    "report-to csp",
   ].join("; ");
 
   const kopf = new Headers(request.headers);
@@ -32,6 +36,7 @@ export function proxy(request: NextRequest) {
   kopf.set("Content-Security-Policy", csp);
   const antwort = NextResponse.next({ request: { headers: kopf } });
   antwort.headers.set("Content-Security-Policy", csp);
+  antwort.headers.set("Reporting-Endpoints", `csp="${CSP_BERICHT_PFAD}"`);
   return antwort;
 }
 
