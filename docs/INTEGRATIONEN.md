@@ -2,7 +2,7 @@
 
 Alle Zusatzfunktionen sind **freiwillig**. Ohne Zugangsdaten bleiben sie einfach ausgeschaltet –
 das CRM funktioniert trotzdem vollständig. Den aktuellen Stand sehen Sie im CRM unter
-**Verwaltung → Integrationen**.
+**Einstellungen › Integrationen**.
 
 **Wichtig:** Zugangsdaten nur in die Datei `/opt/oz-crm/.env` auf dem Server schreiben
 (`nano /opt/oz-crm/.env`), niemals per Mail oder Chat verschicken. Danach einmal:
@@ -30,7 +30,7 @@ Es werden nur die nötigen Inhalte gesendet (z. B. das Rechnungsfoto, nicht die 
 
 ## 2. Outlook / Microsoft 365
 
-Wofür: E-Mails an z. B. `info@oz-kaelte.de` landen im **Posteingang** des CRM – von der KI
+Wofür: E-Mails an z. B. `info@oz-kaelte.de` landen unter **Anfragen** im CRM – von der KI
 zusammengefasst, mit Kunde verknüpft, Störungen als „dringend“ markiert. Rechnungen im Anhang
 werden automatisch als Ausgabe erfasst. Antworten direkt aus dem CRM.
 
@@ -56,7 +56,7 @@ werden automatisch als Ausgabe erfasst. Antworten direkt aus dem CRM.
    ```
    */10 * * * * curl -fsS -H "Authorization: Bearer DEIN_CRON_SECRET" https://crm.oz-kaelte.de/api/cron/posteingang > /dev/null
    ```
-   Ohne Cronjob: im CRM unter Posteingang auf „E-Mails abrufen“ klicken.
+   Ohne Cronjob: im CRM unter Anfragen auf „E-Mails abrufen“ klicken.
 
 Hinweis: Das CRM markiert abgeholte E-Mails in Outlook als gelesen. In Outlook bleibt alles erhalten.
 
@@ -65,7 +65,7 @@ Hinweis: Das CRM markiert abgeholte E-Mails in Outlook als gelesen. In Outlook b
 Wofür: Monteure schreiben dem Firmen-WhatsApp z. B. „Was steht morgen an?“, „Adresse Bäckerei Müller?“
 oder „Welche Dichtheitsprüfungen sind diesen Monat fällig?“ – die KI antwortet aus dem CRM.
 Sie kann auch Notizen ins Büro legen („Bitte 10 m Kupferrohr 1/4 bestellen“). Ändern oder löschen
-kann sie nichts. Nachrichten von Kunden landen im Posteingang (optional mit automatischer Antwort).
+kann sie nichts. Nachrichten von Kunden landen unter Anfragen (optional mit automatischer Antwort).
 
 1. Eine **eigene Nummer** für WhatsApp Business bereithalten (z. B. Festnetz oder zweite SIM;
    die Nummer darf noch nicht in einer WhatsApp-App verwendet werden).
@@ -128,8 +128,8 @@ verpasste Anruf automatisch als Bon „bitte zurückrufen“. Telefonnotizen kan
 
 ## 4b. Anfragen von der Webseite (Leads)
 
-Anfragen aus dem Kontaktformular landen im **Posteingang → 🌐 Leads**. Dort mit einem Klick
-„Als neuen Kunden übernehmen“ → Projekt oder Angebot.
+Anfragen aus dem Kontaktformular landen unter **Anfragen** mit Status „Neu“. Dort mit einem Klick
+„Als neuen Kunden anlegen“ (mit Dublettenprüfung), danach „Angebot schreiben“ oder „Auftrag anlegen“.
 
 - **Einfachster Weg:** Auf der Webseite einen Knopf „Anfrage stellen“ auf
   `https://crm.oz-kaelte.de/anfrage` verlinken – fertiges Formular im OZ-Design, mit Spamschutz.

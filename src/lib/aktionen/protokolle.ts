@@ -91,7 +91,7 @@ export async function protokollSpeichern(standortId: string, anlageId: string | 
 
   await protokoll(b.id, "erstellt", "Protokoll", neu.id, `${def.kurz} Nr. ${neu.nummer}`);
   revalidatePath("/");
-  if (projektId) revalidatePath(`/projekte/${projektId}`);
+  if (projektId) revalidatePath(`/auftraege/${projektId}`);
   if (einsatz) {
     revalidatePath(`/plantafel/${einsatz.id}`);
     redirect(`/plantafel/${einsatz.id}?gespeichert=${typ}`);

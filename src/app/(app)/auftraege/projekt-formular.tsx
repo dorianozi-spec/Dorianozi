@@ -42,7 +42,7 @@ export async function ProjektFormular({ projekt, kundeId }: { projekt?: Projekt;
         </details>
       </fieldset>
       <label className="block"><span className="label">Beschreibung / Anfrage 🔒</span><textarea name="beschreibung" rows={4} defaultValue={decrypt(projekt?.beschreibung) ?? ""} placeholder="Was will der Kunde? Maße, Wünsche, Termine …" className="feld" /></label>
-      <Absenden>{projekt ? "Speichern" : "Projekt anlegen"}</Absenden>
+      <Absenden>{projekt ? "Speichern" : "Auftrag anlegen"}</Absenden>
     </Formular>
   );
 }

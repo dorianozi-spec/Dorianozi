@@ -2,7 +2,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireBenutzer, DARF_BEARBEITEN } from "@/lib/auth";
 import { anlageTermine } from "@/lib/termine";
-import { kundenName, datum } from "@/lib/format";
+import { kundenName, datum, schriftAuf } from "@/lib/format";
 import { wochenstart, kalenderwoche, berlinTag, berlinZeit, naechsterGeburtstag, ABWESENHEIT_TEXT, ABWESENHEIT_STIL, EINSATZ_TEXT } from "@/lib/team";
 import { Kopf } from "@/components/ui";
 
@@ -97,7 +97,7 @@ export default async function Plantafel({ searchParams }: { searchParams: Promis
                       const es = einsaetze.filter((e) => e.mitarbeiter.some((x) => x.id === m.id) && amTag(key, e));
                       return (
                         <td key={key} className={`group relative h-24 border-l border-slate-100 p-1.5 ${tagKeys[i] === heuteKey ? "bg-oz-50/40" : ""} ${i === 5 ? "bg-slate-50/60" : ""}`}>
-                          {gebAm(m, key) && <div className="mb-1 text-xs text-amber-700">🎂 Geburtstag</div>}
+                          {gebAm(m, key) && <div className="mb-1 text-xs text-amber-700">Geburtstag</div>}
                           {abw && <div className={`mb-1 rounded border px-2 py-1 text-xs font-medium ${darf ? ABWESENHEIT_STIL[abw.art] : ABWESENHEIT_STIL.SONSTIGES}`}>{darf ? ABWESENHEIT_TEXT[abw.art] : "Abwesend"}</div>}
                           {es.map((e) => (
                             <Link key={e.id} href={`/plantafel/${e.id}`} title={e.titel}
@@ -139,13 +139,13 @@ export default async function Plantafel({ searchParams }: { searchParams: Promis
               return (
                 <section key={key}>
                   <h2 className={`mb-2 text-sm font-semibold ${key === heuteKey ? "text-oz-700" : "text-slate-500"}`}>{WOCHENTAG[i]}, {datum(tage[i])}{key === heuteKey && " · heute"}</h2>
-                  {es.length === 0 && abw.length === 0 && <div className="rounded-lg border border-dashed border-slate-200 p-3 text-sm text-slate-400">Nichts geplant</div>}
+                  {es.length === 0 && abw.length === 0 && <div className="rounded-lg border border-dashed border-slate-200 p-3 text-sm text-slate-500">Nichts geplant</div>}
                   {abw.map(({ m, a }) => <div key={m.id} className="mb-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600">{m.vorname}: {darf ? ABWESENHEIT_TEXT[a!.art] : "abwesend"}</div>)}
                   {es.map((e) => (
                     <Link key={e.id} href={`/plantafel/${e.id}`} className={`mb-2 block rounded-xl border-l-4 bg-flaeche p-3 shadow-sm ring-1 ring-slate-200 ${e.erledigt ? "opacity-50" : ""}`} style={{ borderLeftColor: ART_FARBE[e.art] }}>
                       <div className="flex justify-between text-sm text-slate-500"><span>{berlinZeit(e.beginn)}–{berlinZeit(e.ende)} · {EINSATZ_TEXT[e.art]}</span>{e.erledigt && <span className="text-emerald-700">✓</span>}</div>
                       <div className="font-medium">{e.titel}</div>
-                      <div className="mt-1 flex gap-1">{e.mitarbeiter.map((x) => { const mm = mitarbeiter.find((y) => y.id === x.id); return mm ? <span key={x.id} className="rounded-full px-2 text-xs text-white" style={{ background: mm.farbe }}>{mm.vorname}</span> : null; })}</div>
+                      <div className="mt-1 flex gap-1">{e.mitarbeiter.map((x) => { const mm = mitarbeiter.find((y) => y.id === x.id); return mm ? <span key={x.id} className="rounded-full px-2 text-xs" style={{ background: mm.farbe, color: schriftAuf(mm.farbe) }}>{mm.vorname}</span> : null; })}</div>
                     </Link>
                   ))}
                 </section>

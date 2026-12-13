@@ -19,7 +19,7 @@ export default async function PersonalListe({ searchParams }: { searchParams: Pr
   });
   return (
     <>
-      <Kopf titel="Personal" unter="Personalakten – nur für Sie als Chef sichtbar, persönliche Daten verschlüsselt.">
+      <Kopf titel="Team" unter="Personalakten, nur für Sie als Chef sichtbar. Persönliche Daten werden verschlüsselt gespeichert.">
         <Link href={alle ? "/personal" : "/personal?alle=1"} className="btn-zweit">{alle ? "Nur aktive" : "Auch Ehemalige"}</Link>
         <Link href="/personal/neu" className="btn-primaer">+ Mitarbeiter</Link>
       </Kopf>
@@ -46,7 +46,7 @@ export default async function PersonalListe({ searchParams }: { searchParams: Pr
                     <td>{datum(m.eintritt)}</td>
                     <td><span className={urlaub > m.urlaubstage ? "text-red-700" : ""}>{urlaub} / {m.urlaubstage}</span> <span className="text-xs text-slate-500">Rest {m.urlaubstage - urlaub}</span></td>
                     <td>{krank} Tage</td>
-                    <td>{g ? <>{datum(m.geburtstag)}{g.inTagen <= 14 && <span className="ml-2 rounded-full bg-amber-100 px-2 text-xs text-amber-800">🎂 in {g.inTagen} T.</span>}</> : "–"}</td>
+                    <td>{g ? <>{datum(m.geburtstag)}{g.inTagen <= 14 && <span className="ml-2 rounded-full bg-amber-100 px-2 text-xs text-amber-800">in {g.inTagen} T.</span>}</> : "–"}</td>
                   </tr>
                 );
               })}

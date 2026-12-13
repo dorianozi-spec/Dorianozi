@@ -8,11 +8,12 @@ import { lexwareAktiv } from "@/lib/lexware-api";
 import { lexwareTesten, lexwareSenden, lexwareZahlungen } from "@/lib/aktionen/lexware";
 import { Formular, Absenden } from "@/components/formular";
 import { annahmeAusPerEnv, webseitenSchalter } from "@/lib/dienst";
-import { webseitenAnnahmeSchalten } from "@/lib/aktionen/webseite";
+import Link from "next/link";
+import { Zeichen, type ZeichenName } from "@/components/symbole";
 
 export const dynamic = "force-dynamic";
 
-type Baustein = { titel: string; icon: string; aktiv: boolean; nutzen: string; variablen: string[]; schritte: string[]; extra?: string; knoepfe?: boolean; schalter?: boolean };
+type Baustein = { titel: string; icon: ZeichenName; aktiv: boolean; nutzen: string; variablen: string[]; schritte: string[]; extra?: string; knoepfe?: boolean; schalter?: boolean };
 
 export default async function Integrationen() {
   await requireBenutzer(NUR_ADMIN);
@@ -29,35 +30,35 @@ export default async function Integrationen() {
     : { rechnungen: 0, ausgaben: 0 };
   const bausteine: Baustein[] = [
     {
-      titel: "KI (Claude von Anthropic)", icon: "✨", aktiv: kiAktiv(),
+      titel: "KI (Claude von Anthropic)", icon: "funke", aktiv: kiAktiv(),
       nutzen: "Rechnungen per Foto auslesen, Angebote aus einer Beschreibung vorschlagen, E-Mails zusammenfassen, WhatsApp-Assistent.",
       variablen: ["ANTHROPIC_API_KEY"],
       schritte: ["Auf console.anthropic.com ein Konto anlegen (Firmen-E-Mail).", "Unter „Billing“ eine Zahlungsart hinterlegen und ein Monatslimit setzen (z. B. 30 €).", "Unter „API Keys“ einen Schlüssel erstellen.", "Den Schlüssel auf dem Server in die Datei .env eintragen (nicht per Chat oder Mail verschicken)."],
       extra: kiAktiv() ? `Modell: ${MODELL}` : undefined,
     },
     {
-      titel: "Outlook / Microsoft 365", icon: "✉", aktiv: outlookAktiv(),
-      nutzen: "E-Mails an info@… landen sortiert im Posteingang, Rechnungen im Anhang werden automatisch Ausgaben, Antworten direkt aus dem CRM.",
+      titel: "Outlook / Microsoft 365", icon: "mail", aktiv: outlookAktiv(),
+      nutzen: "E-Mails an info@… landen sortiert unter Anfragen, Rechnungen im Anhang werden automatisch Ausgaben, Antworten direkt aus dem CRM.",
       variablen: ["MS_TENANT_ID", "MS_CLIENT_ID", "MS_CLIENT_SECRET", "MS_POSTFACH", "CRON_SECRET"],
       schritte: ["Microsoft 365 Business Basic oder Standard für oz-kaelte.de buchen und das Postfach (z. B. info@oz-kaelte.de) anlegen.", "Im Microsoft Entra Admin Center: „App-Registrierungen“ → „Neue Registrierung“ (Name: OZ CRM).", "„API-Berechtigungen“ → Microsoft Graph → Anwendungsberechtigungen → Mail.ReadWrite und Mail.Send → „Administratorzustimmung erteilen“.", "„Zertifikate & Geheimnisse“ → neuer geheimer Clientschlüssel.", "Mandanten-ID, Anwendungs-ID und Geheimnis in die .env eintragen.", "Empfohlen: Zugriff der App auf das eine Postfach beschränken (siehe docs/INTEGRATIONEN.md)."],
       extra: outlookAktiv() && !cron ? "Automatischer Abruf: CRON_SECRET fehlt noch – bis dahin per Knopf „E-Mails abrufen“." : undefined,
     },
     {
-      titel: "WhatsApp Business", icon: "💬", aktiv: whatsappAktiv(),
-      nutzen: "Monteure fragen per WhatsApp: „Was steht morgen an?“ – Kundennachrichten landen im Posteingang.",
+      titel: "WhatsApp Business", icon: "chat", aktiv: whatsappAktiv(),
+      nutzen: "Monteure fragen per WhatsApp: „Was steht morgen an?“ – Kundennachrichten landen unter Anfragen.",
       variablen: ["WHATSAPP_TOKEN", "WHATSAPP_PHONE_ID", "WHATSAPP_VERIFY_TOKEN", "WHATSAPP_APP_SECRET", "WHATSAPP_ERLAUBTE_NUMMERN", "WHATSAPP_AUTOANTWORT (optional)"],
       schritte: ["Meta Business-Konto (business.facebook.com) für die Firma anlegen und verifizieren.", "Auf developers.facebook.com eine App vom Typ „Business“ erstellen und „WhatsApp“ hinzufügen.", "Eine eigene Telefonnummer für WhatsApp Business hinterlegen (nicht die private WhatsApp-Nummer).", "Dauerhaften Zugriffstoken über einen System-Benutzer erzeugen.", `Webhook-URL: https://${domain}/api/whatsapp – Verify-Token frei wählen, Feld „messages“ abonnieren.`, "Handynummern der Monteure in WHATSAPP_ERLAUBTE_NUMMERN eintragen (z. B. 4917612345678)."],
       extra: whatsappAktiv() ? `${teamNummern().length} Team-Nummer(n) freigeschaltet.` : undefined,
     },
     {
-      titel: "Eigene Rufnummer mit KI-Telefonagent", icon: "📞", aktiv: tel,
+      titel: "Eigene Rufnummer mit KI-Telefonagent", icon: "telefon", aktiv: tel,
       nutzen: "Ein KI-Agent nimmt Anrufe an, fragt Name, Adresse und Anliegen ab – jeder Anruf erscheint als Bon-Karte unter „Anrufe“ (Neu → In Arbeit → Erledigt).",
       variablen: ["TELEFON_WEBHOOK_SECRET"],
       schritte: ["Telefonagent-Dienst wählen: deutsche Stimme, EU-Server, AVV, „Webhook nach Gesprächsende“ (z. B. zeeg oder fonio).", "Gesprächsleitfaden hinterlegen (Vorschlag in docs/INTEGRATIONEN.md).", "Ein langes Zufallswort als TELEFON_WEBHOOK_SECRET in die .env eintragen.", `Im Dienst als Webhook eintragen: https://${domain}/api/telefon/<TELEFON_WEBHOOK_SECRET>`, "Ohne KI-Agent: sipgate team mit derselben URL → verpasste Anrufe werden automatisch zu Bons."],
     },
     {
-      titel: "Firmen-Webseite (Anfragen & Bewerbungen)", icon: "🌐", aktiv: webAn,
-      nutzen: "Anfragen von oz-kaelte.de landen im Posteingang unter „Leads“ (24-Stunden-Uhr), Bewerbungen unter Verwaltung → Bewerbungen (nur für Sie).",
+      titel: "Firmen-Webseite (Anfragen & Bewerbungen)", icon: "web", aktiv: webAn,
+      nutzen: "Anfragen von oz-kaelte.de landen unter Anfragen (Status „Neu“, 24-Stunden-Ziel), Bewerbungen unter Planung › Bewerbungen (nur für Sie).",
       variablen: ["LEAD_DIENST_TOKEN", "WEBSEITEN_ANNAHME (optional)"],
       schritte: [
         "Die Webseite liegt im Ordner webseite/ und läuft auf demselben Server (Anleitung: docs/WEBSEITE.md).",
@@ -72,15 +73,15 @@ export default async function Integrationen() {
       schalter: dienstSchluessel && !envAus,
     },
     {
-      titel: "Lexware Office", icon: "📒", aktiv: lexwareAktiv(),
-      nutzen: "Kunden, fertige Rechnungen und Eingangsbelege automatisch an Lexware Office senden; bezahlte Rechnungen kommen als „bezahlt“ zurück. Ohne Schlüssel: monatlicher ZIP-Export unter Finanzen → Ausgaben.",
+      titel: "Lexware Office", icon: "dokumente", aktiv: lexwareAktiv(),
+      nutzen: "Kunden, fertige Rechnungen und Eingangsbelege automatisch an Lexware Office senden; bezahlte Rechnungen kommen als „bezahlt“ zurück. Ohne Schlüssel: monatlicher ZIP-Export unter Dokumente › Eingangsrechnungen.",
       variablen: ["LEXWARE_API_KEY"],
       schritte: ["In Lexware Office anmelden → Einstellungen → Erweiterungen → „Public API“.", "Neuen API-Schlüssel erzeugen und kopieren (nur einmal sichtbar).", "Als LEXWARE_API_KEY in die .env eintragen und neu starten.", "Hier „Verbindung testen“ klicken."],
       extra: lexwareAktiv() ? `${offeneLex.rechnungen} Rechnungen und ${offeneLex.ausgaben} Eingangsbelege noch nicht übertragen.` : undefined,
       knoepfe: lexwareAktiv(),
     },
     {
-      titel: "GPS-Tracker & UTA-Tankkarte", icon: "🛰", aktiv: (process.env.TELEMATIK_WEBHOOK_SECRET ?? "").length >= 16,
+      titel: "GPS-Tracker & UTA-Tankkarte", icon: "ort", aktiv: (process.env.TELEMATIK_WEBHOOK_SECRET ?? "").length >= 16,
       nutzen: "Fahrten außerhalb der Arbeitszeit werden am Fahrzeug erfasst, Tankvorgänge der UTA-Karte automatisch geprüft (privates Tanken fällt auf). Nur der Chef sieht die Daten, Löschung automatisch.",
       variablen: ["TELEMATIK_WEBHOOK_SECRET"],
       schritte: ["Mitarbeiter vorher schriftlich informieren (Vorlage unter Fahrzeuge → Fahrten & Tanken).", "Tracker einbauen und im Tracker-Portal die Weiterleitung auf die Adresse unten stellen.", "Geräte-ID und UTA-Kartennummer beim Fahrzeug eintragen.", "UTA-Transaktionen als CSV unter Fahrzeuge → Fahrten & Tanken hochladen."],
@@ -90,19 +91,19 @@ export default async function Integrationen() {
   return (
     <>
       <Kopf titel="Integrationen" unter="Zusatzfunktionen, die eigene Zugänge brauchen. Alles ist freiwillig – das CRM funktioniert auch ohne." />
-      <div className="mb-6 rounded-lg bg-slate-50 p-4 text-sm text-slate-600">
+      <div className="hinweis-info mb-6 text-sm">
         Zugangsdaten gehören <b>nur</b> in die Datei <code className="rounded bg-flaeche px-1">/opt/oz-crm/.env</code> auf dem Server – niemals in E-Mails oder Chats. Danach einmal neu starten: <code className="rounded bg-flaeche px-1">cd /opt/oz-crm && docker compose up -d</code>
       </div>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid items-start gap-4 lg:grid-cols-2">
         {bausteine.map((x) => (
           <section key={x.titel} className="karte">
             <div className="mb-2 flex items-center gap-2">
-              <span className="text-2xl" aria-hidden>{x.icon}</span>
-              <h2 className="text-lg font-semibold">{x.titel}</h2>
-              <span className={`ml-auto rounded-full px-2.5 py-0.5 text-xs font-medium ${x.aktiv ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>{x.aktiv ? "✓ aktiv" : "nicht eingerichtet"}</span>
+              <Zeichen name={x.icon} className="h-6 w-6 shrink-0 text-oz-700" />
+              <h2 className="text-lg font-bold">{x.titel}</h2>
+              <span className={`ml-auto ${x.aktiv ? "chip-ok" : "chip-neutral"}`}>{x.aktiv ? "Aktiv" : "Nicht eingerichtet"}</span>
             </div>
             <p className="mb-3 text-sm text-slate-600">{x.nutzen}</p>
-            {x.extra && <p className="mb-3 text-sm text-oz-700">{x.extra}</p>}
+            {x.extra && <p className="mb-3 text-sm text-oz-700 [overflow-wrap:anywhere]">{x.extra}</p>}
             {x.knoepfe && (
               <div className="mb-3 flex flex-wrap gap-2">
                 <Formular action={lexwareTesten} className="contents"><Absenden className="btn-zweit text-sm">Verbindung testen</Absenden></Formular>
@@ -111,15 +112,11 @@ export default async function Integrationen() {
               </div>
             )}
             {x.schalter && (
-              <Formular action={webseitenAnnahmeSchalten} className="mb-3 flex flex-wrap items-center gap-2">
-                <input type="hidden" name="an" value={schalter.annahme === false ? "1" : "0"} />
-                <span className="text-sm">{schalter.annahme === false ? "Not-Aus aktiv: Die Webseite nimmt nichts an." : "Die Webseite nimmt Anfragen und Bewerbungen an."}</span>
-                <Absenden className={schalter.annahme === false ? "btn-primaer text-sm" : "btn-zweit text-sm"}>{schalter.annahme === false ? "Wieder einschalten" : "Not-Aus: Annahme stoppen"}</Absenden>
-              </Formular>
+              <p className="mb-3 text-sm">{schalter.annahme === false ? "Not-Aus aktiv: Die Webseite nimmt nichts an." : "Die Webseite nimmt Anfragen und Bewerbungen an."} <Link href="/sicherheit/webseite" className="font-semibold text-oz-700 hover:underline">Not-Aus unter Sicherheit › Webseiten-Annahme</Link></p>
             )}
             {!x.aktiv && !x.schalter && (
               <>
-                <ol className="mb-3 list-decimal space-y-1 pl-5 text-sm">{x.schritte.map((s) => <li key={s}>{s}</li>)}</ol>
+                <ol className="mb-3 list-decimal space-y-1 pl-5 text-sm [overflow-wrap:anywhere]">{x.schritte.map((s) => <li key={s}>{s}</li>)}</ol>
                 {x.variablen.length > 0 && <div className="flex flex-wrap gap-1">{x.variablen.map((v) => <code key={v} className="rounded bg-slate-100 px-1.5 py-0.5 text-xs">{v}</code>)}</div>}
               </>
             )}

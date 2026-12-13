@@ -12,7 +12,7 @@ const PRUEF_STIL: Record<string, string> = { OFFEN: "bg-amber-100 text-amber-900
 const PRUEF_TEXT: Record<string, string> = { OFFEN: "ungeklärt", PRIVAT: "privat", DIENSTLICH: "dienstlich", OK: "Arbeitszeit" };
 
 export function FahrtenListe({ fahrten, kennzeichen }: { fahrten: (Fahrt & { fahrzeug?: { kennzeichen: string; id: string } })[]; kennzeichen?: boolean }) {
-  if (!fahrten.length) return <p className="text-sm text-slate-500">Keine Fahrten außerhalb der Arbeitszeit. 👍</p>;
+  if (!fahrten.length) return <p className="text-sm text-slate-500">Keine Fahrten außerhalb der Arbeitszeit.</p>;
   return (
     <ul className="divide-y divide-slate-100">
       {fahrten.map((f) => {

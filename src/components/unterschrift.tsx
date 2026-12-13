@@ -66,7 +66,7 @@ export function Unterschrift({ name, label }: { name: string; label: string }) {
         }}
       />
       <input type="hidden" name={name} value={wert} />
-      {!wert && <span className="mt-1 block text-xs text-slate-400">Hier mit dem Finger unterschreiben</span>}
+      {!wert && <span className="mt-1 block text-xs text-slate-500">Hier mit dem Finger unterschreiben</span>}
     </div>
   );
 }

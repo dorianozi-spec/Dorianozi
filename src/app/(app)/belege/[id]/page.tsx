@@ -42,13 +42,13 @@ export default async function BelegSeite({ params }: { params: Promise<{ id: str
       <Zurueck href={`/belege?r=${entwurf ? "entwuerfe" : b.art === "ANGEBOT" ? "angebote" : "rechnungen"}`} text="Angebote & Rechnungen" />
       <Kopf
         titel={`${BELEG_TEXT[b.art]} ${b.nummer ?? "(Entwurf)"}`}
-        unter={<span className="flex flex-wrap items-center gap-2"><Link href={`/kunden/${b.kundeId}`} className="text-oz-700 hover:underline">{kundenName(b.kunde)}</Link>{b.projekt && <> · <Link href={`/projekte/${b.projekt.id}`} className="text-oz-700 hover:underline">Projekt {b.projekt.nummer}</Link></>}{b.vorlage && <> · aus <Link href={`/belege/${b.vorlage.id}`} className="text-oz-700 hover:underline">{b.vorlage.nummer}</Link></>} <BelegStatus status={b.status} ueberfaellig={ueberfaellig} /></span>}
+        unter={<span className="flex flex-wrap items-center gap-2"><Link href={`/kunden/${b.kundeId}`} className="text-oz-700 hover:underline">{kundenName(b.kunde)}</Link>{b.projekt && <> · <Link href={`/auftraege/${b.projekt.id}`} className="text-oz-700 hover:underline">Auftrag #{b.projekt.nummer}</Link></>}{b.vorlage && <> · aus <Link href={`/belege/${b.vorlage.id}`} className="text-oz-700 hover:underline">{b.vorlage.nummer}</Link></>} <BelegStatus status={b.status} ueberfaellig={ueberfaellig} /></span>}
       >
         <a href={pdf} target="_blank" className="btn-zweit">{entwurf ? "PDF-Vorschau" : "PDF"}</a>
         {entwurf && (
           <form action={belegFestschreiben.bind(null, id)}><button className="btn-primaer" title="Nummer vergeben – danach nicht mehr änderbar">✓ Fertigstellen & Nummer vergeben</button></form>
         )}
-        {!entwurf && kundenMail && <a href={`mailto:${kundenMail}?subject=${encodeURIComponent(mailBetreff)}&body=${encodeURIComponent(mailText)}`} className="btn-zweit">✉ Per E-Mail</a>}
+        {!entwurf && kundenMail && <a href={`mailto:${kundenMail}?subject=${encodeURIComponent(mailBetreff)}&body=${encodeURIComponent(mailText)}`} className="btn-zweit">Per E-Mail</a>}
         <form action={belegKopieren.bind(null, id)}><button className="btn-zweit">Kopieren</button></form>
         {entwurf && <LoeschenKnopf action={belegLoeschen.bind(null, id)} frage="Entwurf löschen?">Löschen</LoeschenKnopf>}
       </Kopf>
@@ -87,8 +87,8 @@ export default async function BelegSeite({ params }: { params: Promise<{ id: str
                 <h2 className="font-semibold">Wie geht es weiter?</h2>
                 {b.status === "OFFEN" && (
                   <div className="grid grid-cols-2 gap-2">
-                    <form action={belegStatus.bind(null, id, "ANGENOMMEN")}><button className="btn-zweit w-full">👍 Angenommen</button></form>
-                    <form action={belegStatus.bind(null, id, "ABGELEHNT")}><button className="btn-zweit w-full">👎 Abgelehnt</button></form>
+                    <form action={belegStatus.bind(null, id, "ANGENOMMEN")}><button className="btn-zweit w-full">Angenommen</button></form>
+                    <form action={belegStatus.bind(null, id, "ABGELEHNT")}><button className="btn-zweit w-full">Abgelehnt</button></form>
                   </div>
                 )}
                 {b.status !== "ABGELEHNT" && (

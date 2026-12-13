@@ -20,7 +20,7 @@ export async function PflichtListe({ projektId, standortId, kompakt }: { projekt
           const def = DEFINITIONEN[typ];
           return (
             <li key={typ} className="flex flex-wrap items-center gap-2 text-sm">
-              <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs ${protokoll ? "bg-emerald-600 text-white" : "border-2 border-amber-400"}`}>{protokoll ? "✓" : ""}</span>
+              <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs ${protokoll ? "bg-gruen text-white" : "border-2 border-amber-400"}`}>{protokoll ? "✓" : ""}</span>
               <span className="font-medium">{def.kurz}</span>
               {protokoll ? (
                 <Link href={`/protokolle/${protokoll.id}`} className="text-slate-500 hover:underline">{nummerText(protokoll.nummer, protokoll.datum)} · {protokoll.monteurName} · {protokoll.datum.toLocaleDateString("de-DE")}</Link>

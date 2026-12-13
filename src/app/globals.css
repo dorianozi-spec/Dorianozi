@@ -1,13 +1,54 @@
 @import "tailwindcss";
 
+/* ══════════════════════════════════════════════════════════════════════════
+   OZ CRM – Design-System (Design Tokens)
+   Corporate Design OZ Kälte & Klimatechnik (wie die Webseite):
+     Nachtblau  #0B2A45  Text, Seitenleiste, dunkle Flächen
+     Eisblau    #0067C7  Knöpfe, Links, aktive Elemente (5,6 : 1 auf Weiß)
+     Polarcyan  #19D3FF  feine Akzente, nur auf dunklem Grund
+     Frost      #EEF6FD  helle Tönungen
+   Schriften: Archivo (Überschriften), Source Sans 3 (Text) – lokal, nichts von fremden Servern.
+   Regeln: wenige Flächen, dünne Linien statt Schatten, eine Akzentfarbe, Status nur über die
+   fünf Statusfarben, Mindestkontrast 4,5 : 1 (WCAG 2.2 AA), Klickflächen mind. 40 px hoch.
+   Komponenten dazu: src/components/ui.tsx, Symbole: src/components/symbole.tsx,
+   Beschreibung für Entwickler: docs/DESIGN-SYSTEM.md
+   ══════════════════════════════════════════════════════════════════════════ */
+
 @theme {
-  --color-oz-50: #eef7ff;
-  --color-oz-100: #d6ecff;
-  --color-oz-500: #0095ff;
-  --color-oz-600: #0077d6;
-  --color-oz-700: #0061b0;
+  /* Marke */
+  --color-nacht: #0b2a45;
+  /* Grün als Fläche unter weißer Schrift (Stempeluhr läuft, erledigt): 5,5:1, im Dunkelmodus unverändert */
+  --color-gruen: #047857;
+  --color-gruen-tief: #065f46;
+  /* Grauer Hilfstext: dunkler als Tailwind-Standard, damit er auch auf dem Seitengrund 4,5:1 erreicht (WCAG 1.4.3) */
+  --color-slate-500: #56667e;
+  --color-nacht-tief: #071c2f;
+  --color-eis: #0067c7;
+  --color-polar: #19d3ff;
+  --color-frost: #eef6fd;
+
+  /* Markenskala (alter Name "oz" bleibt, damit alle Seiten die Farben erben) */
+  --color-oz-50: #eef6fd;
+  --color-oz-100: #dcebfa;
+  --color-oz-200: #b9d6f3;
+  --color-oz-500: #1a7ad6;
+  --color-oz-600: #0067c7;
+  --color-oz-700: #00539f;
   --color-oz-900: #0b2a45;
-  --color-flaeche: #ffffff; /* Karten, Felder, Leisten */
+
+  /* Flächen */
+  --color-flaeche: #ffffff; /* Inhalte, Felder, Tabellen */
+  --color-grund: #f4f6f9;   /* Seitenhintergrund */
+  --color-leiste: #0b2a45;  /* Seitenleiste */
+
+  /* Schrift */
+  --font-sans: var(--font-text), "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --font-titel: var(--font-ueberschrift), "Archivo", "Arial Narrow", Arial, sans-serif;
+
+  /* Radien */
+  --radius-klein: 6px;  /* Chips, kleine Knöpfe */
+  --radius-mittel: 8px; /* Knöpfe, Felder */
+  --radius-gross: 12px; /* Flächen, Dialoge */
 }
 
 /* ── Dunkelmodus ───────────────────────────────────────────────
@@ -18,70 +59,135 @@
 @media screen {
   html.dark {
     color-scheme: dark;
-    --color-flaeche: #121b2d;
-    --color-slate-50: #0a1120;
-    --color-slate-100: #18233a;
-    --color-slate-200: #26334e;
-    --color-slate-300: #374766;
-    --color-slate-400: #6b7c99;
-    --color-slate-500: #96a4bb;
-    --color-slate-600: #aebbd0;
+    --color-flaeche: #111a29;
+    --color-grund: #0a111c;
+    --color-leiste: #070d17;
+    --color-nacht: #e6eef7;
+    --color-eis: #5fb0ff;
+    --color-frost: color-mix(in oklab, #0067c7 18%, #111a29);
+    --color-slate-50: #0d1522;
+    --color-slate-100: #172234;
+    --color-slate-200: #233149;
+    --color-slate-300: #34445f;
+    --color-slate-400: #7d8ea9;
+    --color-slate-500: #9aa8bd;
+    --color-slate-600: #b1bdcf;
     --color-slate-700: #cbd5e1;
     --color-slate-800: #e2e8f0;
     --color-slate-900: #f1f5f9;
     --color-slate-950: #f8fafc;
-    --color-oz-50: color-mix(in oklab, #0077d6 18%, #121b2d);
-    --color-oz-100: color-mix(in oklab, #0077d6 30%, #121b2d);
-    --color-oz-700: #6cb8ff;
+    --color-oz-50: color-mix(in oklab, #0067c7 18%, #111a29);
+    --color-oz-100: color-mix(in oklab, #0067c7 30%, #111a29);
+    --color-oz-200: color-mix(in oklab, #0067c7 45%, #111a29);
+    --color-oz-500: #4aa3ff;
+    --color-oz-600: #2f8ff0;
+    --color-oz-700: #7cc0ff;
     --color-oz-900: #d6ecff;
-    --color-red-50: color-mix(in oklab, oklch(57.7% 0.245 27.325) 16%, #121b2d);
-    --color-red-100: color-mix(in oklab, oklch(57.7% 0.245 27.325) 26%, #121b2d);
-    --color-red-200: color-mix(in oklab, oklch(57.7% 0.245 27.325) 38%, #121b2d);
-    --color-red-300: color-mix(in oklab, oklch(57.7% 0.245 27.325) 50%, #121b2d);
+    --color-red-50: color-mix(in oklab, oklch(57.7% 0.245 27.325) 16%, #111a29);
+    --color-red-100: color-mix(in oklab, oklch(57.7% 0.245 27.325) 26%, #111a29);
+    --color-red-200: color-mix(in oklab, oklch(57.7% 0.245 27.325) 38%, #111a29);
+    --color-red-300: color-mix(in oklab, oklch(57.7% 0.245 27.325) 50%, #111a29);
     --color-red-700: oklch(80.8% 0.114 19.571);
     --color-red-800: oklch(88.5% 0.062 18.334);
     --color-red-900: oklch(93.6% 0.032 17.717);
-    --color-emerald-50: color-mix(in oklab, oklch(59.6% 0.145 163.225) 16%, #121b2d);
-    --color-emerald-100: color-mix(in oklab, oklch(59.6% 0.145 163.225) 26%, #121b2d);
-    --color-emerald-200: color-mix(in oklab, oklch(59.6% 0.145 163.225) 38%, #121b2d);
-    --color-emerald-300: color-mix(in oklab, oklch(59.6% 0.145 163.225) 50%, #121b2d);
+    --color-emerald-50: color-mix(in oklab, oklch(59.6% 0.145 163.225) 16%, #111a29);
+    --color-emerald-100: color-mix(in oklab, oklch(59.6% 0.145 163.225) 26%, #111a29);
+    --color-emerald-200: color-mix(in oklab, oklch(59.6% 0.145 163.225) 38%, #111a29);
+    --color-emerald-300: color-mix(in oklab, oklch(59.6% 0.145 163.225) 50%, #111a29);
     --color-emerald-700: oklch(84.5% 0.143 164.978);
     --color-emerald-800: oklch(90.5% 0.093 164.15);
     --color-emerald-900: oklch(95% 0.052 163.051);
-    --color-amber-50: color-mix(in oklab, oklch(66.6% 0.179 58.318) 16%, #121b2d);
-    --color-amber-100: color-mix(in oklab, oklch(66.6% 0.179 58.318) 26%, #121b2d);
-    --color-amber-200: color-mix(in oklab, oklch(66.6% 0.179 58.318) 38%, #121b2d);
-    --color-amber-300: color-mix(in oklab, oklch(66.6% 0.179 58.318) 50%, #121b2d);
+    --color-amber-50: color-mix(in oklab, oklch(66.6% 0.179 58.318) 16%, #111a29);
+    --color-amber-100: color-mix(in oklab, oklch(66.6% 0.179 58.318) 26%, #111a29);
+    --color-amber-200: color-mix(in oklab, oklch(66.6% 0.179 58.318) 38%, #111a29);
+    --color-amber-300: color-mix(in oklab, oklch(66.6% 0.179 58.318) 50%, #111a29);
     --color-amber-700: oklch(87.9% 0.169 91.605);
     --color-amber-800: oklch(92.4% 0.12 95.746);
     --color-amber-900: oklch(96.2% 0.059 95.617);
-    --color-violet-50: color-mix(in oklab, oklch(54.1% 0.281 293.009) 16%, #121b2d);
-    --color-violet-100: color-mix(in oklab, oklch(54.1% 0.281 293.009) 26%, #121b2d);
-    --color-violet-200: color-mix(in oklab, oklch(54.1% 0.281 293.009) 38%, #121b2d);
-    --color-violet-300: color-mix(in oklab, oklch(54.1% 0.281 293.009) 50%, #121b2d);
+    --color-violet-50: color-mix(in oklab, oklch(54.1% 0.281 293.009) 16%, #111a29);
+    --color-violet-100: color-mix(in oklab, oklch(54.1% 0.281 293.009) 26%, #111a29);
+    --color-violet-200: color-mix(in oklab, oklch(54.1% 0.281 293.009) 38%, #111a29);
+    --color-violet-300: color-mix(in oklab, oklch(54.1% 0.281 293.009) 50%, #111a29);
     --color-violet-700: oklch(81.1% 0.111 293.571);
     --color-violet-800: oklch(89.4% 0.057 293.283);
     --color-violet-900: oklch(94.3% 0.029 294.588);
+    --color-sky-100: color-mix(in oklab, oklch(68.5% 0.169 237.323) 26%, #111a29);
+    --color-sky-800: oklch(90.1% 0.058 230.902);
   }
   html.dark img[src$="logo-hell.png"] { content: url("/logo-dunkel.png"); }
 }
 
-
 html { -webkit-text-size-adjust: 100%; }
-body { @apply bg-slate-50 text-slate-900 antialiased; }
+/* Raster-Spalten dürfen schmaler als ihr Inhalt werden (sonst schieben Tabellen/lange Wörter die Seite am Handy breit). */
+@layer base {
+  .grid > * { min-width: 0; }
+  /* Unsichtbare Hilfstexte (sr-only) in Tabellen bleiben im scrollenden Rahmen statt die Seite zu verbreitern */
+  .overflow-x-auto { position: relative; }
+}
+body { @apply bg-grund font-sans text-[16px] leading-normal text-slate-900 antialiased; }
+h1, h2, h3, .titel { font-family: var(--font-titel); letter-spacing: -0.005em; }
 
-@utility karte { @apply rounded-xl border border-slate-200 bg-flaeche p-5 shadow-sm; }
-@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-base font-medium transition-colors disabled:opacity-50; }
-@utility btn-primaer { @apply btn bg-oz-600 text-white hover:bg-oz-500; }
-@utility btn-zweit { @apply btn border border-slate-300 bg-flaeche text-slate-800 hover:bg-slate-100; }
+/* Tastatur: deutlich sichtbarer Fokus überall (WCAG 2.4.7 / 2.4.11) */
+:focus-visible { outline: 2px solid var(--color-oz-600); outline-offset: 2px; border-radius: 4px; }
+.leiste :focus-visible { outline-color: var(--color-polar); }
+
+/* Keine Animationen, wenn das Gerät "weniger Bewegung" wünscht */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
+
+/* ── Bausteine ─────────────────────────────────────────────────── */
+
+/* Fläche: schlicht, ohne Schatten. Für Abschnitte, Listen, Tabellen. */
+@utility karte { @apply rounded-[var(--radius-gross)] border border-slate-200 bg-flaeche p-5; }
+@utility flaeche-plan { @apply rounded-[var(--radius-gross)] border border-slate-200 bg-flaeche; }
+
+/* Knöpfe: eine Höhe (40 px), eine Hauptfarbe */
+@utility btn { @apply inline-flex min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-mittel)] px-4 py-2 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50; }
+@utility btn-primaer { @apply btn bg-oz-600 text-white hover:bg-oz-700 dark:text-slate-50; }
+@utility btn-zweit { @apply btn border border-slate-300 bg-flaeche text-slate-800 hover:border-slate-400 hover:bg-slate-50; }
 @utility btn-gefahr { @apply btn border border-red-300 bg-flaeche text-red-700 hover:bg-red-50; }
-@utility feld { @apply block w-full rounded-lg border border-slate-300 bg-flaeche px-3 py-2.5 text-base focus:border-oz-500 focus:outline-none focus:ring-2 focus:ring-oz-100; }
-@utility label { @apply mb-1 block text-sm font-medium text-slate-700; }
+@utility btn-leise { @apply btn px-3 text-oz-700 hover:bg-oz-50; }
+@utility btn-klein { @apply min-h-8 px-3 py-1 text-sm; }
+
+/* Formulare */
+@utility feld { @apply block min-h-10 w-full rounded-[var(--radius-mittel)] border border-slate-300 bg-flaeche px-3 py-2 text-base text-slate-900 placeholder:text-slate-500 focus:border-oz-600 focus:outline-none focus:ring-2 focus:ring-oz-100; }
+@utility label { @apply mb-1 block text-sm font-semibold text-slate-700; }
+
+/* Statuschips: genau fünf Farben (neutral, info, ok, warnung, gefahr) + Akzent */
+@utility chip { @apply inline-flex items-center gap-1 whitespace-nowrap rounded-[var(--radius-klein)] px-2 py-0.5 text-xs font-semibold; }
+@utility chip-neutral { @apply chip bg-slate-100 text-slate-700; }
+@utility chip-info { @apply chip bg-oz-50 text-oz-700; }
+@utility chip-ok { @apply chip bg-emerald-50 text-emerald-800; }
+@utility chip-warnung { @apply chip bg-amber-50 text-amber-900; }
+@utility chip-gefahr { @apply chip bg-red-50 text-red-800; }
+@utility chip-akzent { @apply chip bg-nacht text-white dark:bg-oz-100 dark:text-oz-900; }
+
+/* Hinweiszeilen */
+@utility hinweis { @apply rounded-[var(--radius-mittel)] border-l-4 px-4 py-3 text-[15px]; }
+@utility hinweis-info { @apply hinweis border-oz-600 bg-oz-50 text-slate-800; }
+@utility hinweis-ok { @apply hinweis border-emerald-600 bg-emerald-50 text-emerald-900; }
+@utility hinweis-warnung { @apply hinweis border-amber-500 bg-amber-50 text-amber-900; }
+@utility hinweis-gefahr { @apply hinweis border-red-600 bg-red-50 text-red-900; }
 
 @layer components {
-  .tabelle { @apply w-full text-left text-sm; }
-  .tabelle th { @apply border-b border-slate-200 px-3 py-2 font-medium text-slate-500; }
-  .tabelle td { @apply border-b border-slate-100 px-3 py-3; }
+  /* Tabellen: Kopf leise, Zeilen mit Haarlinie, ganze Zeile anklickbar über .zeile-link */
+  .tabelle { @apply w-full text-left text-[15px]; }
+  .tabelle th { @apply whitespace-nowrap border-b border-slate-200 bg-slate-50/60 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500; }
+  .tabelle td { @apply border-b border-slate-100 px-3 py-2.5 align-middle; }
+  .tabelle tbody tr:last-child td { @apply border-b-0; }
+  .tabelle tbody tr:hover { @apply bg-slate-50; }
+
+  /* Reiter (Bereichs-Reiter und Kundenakte) */
+  /* Zu viele Reiter für die Breite: waagerecht wischen, rechter Rand blendet aus (Hinweis "da kommt noch was") */
+  .reiter { @apply flex overflow-x-auto border-b border-slate-200 pr-6 [scrollbar-width:none]; mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent); }
+  .reiter > a { @apply -mb-px inline-flex min-h-11 shrink-0 items-center whitespace-nowrap border-b-2 border-transparent px-2.5 text-[15px] font-medium text-slate-600 hover:text-slate-900; }
+  .reiter > a[aria-current="page"] { @apply border-oz-600 text-oz-700; }
+
+  /* Filter-Chips (Status, Quelle …) */
+  .filter { @apply flex flex-wrap gap-1.5; }
+  .filter > a { @apply inline-flex min-h-8 items-center gap-1.5 rounded-full border border-slate-200 bg-flaeche px-3 text-sm text-slate-700 hover:border-slate-300; }
+  .filter > a[aria-current="true"] { @apply border-oz-600 bg-oz-600 text-white dark:text-slate-50; }
 }
 
 /* Bon-Karte (Anrufe): wie ein Küchenbon mit gezackter Abrisskante */
@@ -89,14 +195,23 @@ body { @apply bg-slate-50 text-slate-900 antialiased; }
   position: relative;
   background: var(--color-flaeche);
   border-radius: 6px 6px 0 0;
-  box-shadow: 0 1px 2px rgb(15 23 42 / 0.08), 0 4px 12px rgb(15 23 42 / 0.05);
+  border: 1px solid var(--color-slate-200);
+  border-bottom: 0;
   margin-bottom: 10px;
 }
 .bon::after {
   content: "";
   position: absolute;
-  left: 0; right: 0; bottom: -8px; height: 8px;
+  left: -1px; right: -1px; bottom: -8px; height: 8px;
   background: linear-gradient(-45deg, transparent 6px, var(--color-flaeche) 0) 0 0 / 12px 8px repeat-x, linear-gradient(45deg, transparent 6px, var(--color-flaeche) 0) 0 0 / 12px 8px repeat-x;
-  filter: drop-shadow(0 2px 1px rgb(15 23 42 / 0.06));
 }
-.bon-dringend { box-shadow: inset 4px 0 0 #dc2626, 0 1px 2px rgb(15 23 42 / 0.08), 0 4px 12px rgb(15 23 42 / 0.05); }
+.bon-dringend { box-shadow: inset 4px 0 0 #dc2626; }
+
+/* Dialog (Warnung bei ungespeicherten Änderungen u. a.) */
+dialog.dialog { @apply m-auto w-[min(28rem,calc(100vw-2rem))] rounded-[var(--radius-gross)] border border-slate-200 bg-flaeche p-0 text-slate-900; }
+dialog.dialog::backdrop { background: rgb(7 28 47 / 0.55); }
+
+@media print {
+  .leiste, .nicht-drucken { display: none !important; }
+  body { background: #fff; }
+}

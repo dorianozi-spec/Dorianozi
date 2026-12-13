@@ -25,7 +25,7 @@ export default async function NeuerBeleg({ searchParams }: { searchParams: Promi
           <KundeWaehlen start={projekt?.kundeId ?? s.kunde} kunden={kunden.map((k) => ({ id: k.id, nr: k.kundennummer, name: kundenName(k), ort: k.ort, plz: k.plz, strasse: k.strasse }))} />
         </div>
         {projekte.length > 0 && (
-          <label className="block"><span className="label">Projekt (optional)</span>
+          <label className="block"><span className="label">Auftrag (optional)</span>
             <select name="projektId" defaultValue={s.projekt ?? ""} className="feld">
               <option value="">–</option>
               {projekte.map((p) => <option key={p.id} value={p.id}>{p.nummer} · {p.titel} ({kundenName(p.kunde)})</option>)}

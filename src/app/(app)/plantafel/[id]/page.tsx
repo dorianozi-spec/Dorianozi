@@ -56,7 +56,7 @@ export default async function EinsatzSeite({ params, searchParams }: { params: P
             <Info label="Fahrzeug">{e.fahrzeug ? `${e.fahrzeug.kennzeichen} ${e.fahrzeug.marke ?? ""}` : ""}</Info>
             <Info label="Kunde">{s ? <Link href={`/kunden/${s.kundeId}`} className="text-oz-700 hover:underline">{kundenName(s.kunde)}</Link> : ""}</Info>
             <Info label="Standort">{s ? <Link href={`/standorte/${s.id}`} className="text-oz-700 hover:underline">{s.bezeichnung}</Link> : ""}</Info>
-            <Info label="Adresse">{adresse ? <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(adresse)}`} target="_blank" rel="noreferrer" className="text-oz-700 hover:underline">📍 {adresse}</a> : ""}</Info>
+            <Info label="Adresse">{adresse ? <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(adresse)}`} target="_blank" rel="noreferrer" className="text-oz-700 hover:underline">{adresse}</a> : ""}</Info>
             <Info label="Kontakt vor Ort">{[s?.kontaktVorOrt, decrypt(s?.telefonVorOrt)].filter(Boolean).join(" · ")}</Info>
             {zugang && <div className="sm:col-span-2"><Info label="Zugang">{zugang}</Info></div>}
             <div className="sm:col-span-2"><Info label="Notiz">{decrypt(e.notiz)}</Info></div>
@@ -71,7 +71,7 @@ export default async function EinsatzSeite({ params, searchParams }: { params: P
           <ol className="space-y-3">
             {mappe.punkte.map((pkt, i) => (
               <li key={pkt.typ} className="flex gap-3">
-                <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${pkt.erledigt.length ? "bg-emerald-600 text-white" : "border-2 border-amber-400 text-amber-700"}`}>{pkt.erledigt.length ? "✓" : i + 1}</span>
+                <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${pkt.erledigt.length ? "bg-gruen text-white" : "border-2 border-amber-400 text-amber-700"}`}>{pkt.erledigt.length ? "✓" : i + 1}</span>
                 <div className="min-w-0 flex-1">
                   <div className="font-medium">{DEFINITIONEN[pkt.typ].kurz}{!pkt.pflicht && <span className="ml-1 text-xs font-normal text-slate-500">(zusätzlich)</span>}</div>
                   {pkt.erledigt.map((p) => <Link key={p.id} href={`/protokolle/${p.id}`} className="block text-sm text-slate-500 hover:underline">{nummerText(p.nummer, p.datum)}{p.anlage ? ` · ${p.anlage}` : ""}{p.ergebnis ? ` · ${p.ergebnis}` : ""}</Link>)}
@@ -89,7 +89,7 @@ export default async function EinsatzSeite({ params, searchParams }: { params: P
           </ol>
           {!e.abgeschlossenAm && mappe.punkte.length > 0 && (
             mappe.offen.length === 0
-              ? <Link href={`/plantafel/${id}/abschluss`} className="btn-primaer mt-4 block py-3 text-center">✍ Abschließen & Kunde unterschreibt</Link>
+              ? <Link href={`/plantafel/${id}/abschluss`} className="btn-primaer mt-4 block py-3 text-center">Abschließen & Kunde unterschreibt</Link>
               : <div className="mt-4 rounded-lg bg-slate-100 p-3 text-center text-sm text-slate-500">Unterschrift des Kunden erst, wenn alle Protokolle ausgefüllt sind.</div>
           )}
           {!e.abgeschlossenAm && s && weitere.length > 0 && (
@@ -98,7 +98,7 @@ export default async function EinsatzSeite({ params, searchParams }: { params: P
               <div className="mt-2 flex flex-wrap gap-1.5">{weitere.map((t) => <Link key={t} href={link(t, anlagen[0]?.id)} className="rounded-md border border-slate-300 px-2.5 py-1 hover:bg-slate-50">{DEFINITIONEN[t].kurz}</Link>)}</div>
             </details>
           )}
-          {e.anlage && <Link href={`/anlagen/${e.anlage.id}`} className="mt-4 block text-sm text-oz-700 hover:underline">❄ Anlage {e.anlage.bezeichnung} ansehen</Link>}
+          {e.anlage && <Link href={`/anlagen/${e.anlage.id}`} className="mt-4 block text-sm text-oz-700 hover:underline">Anlage {e.anlage.bezeichnung} ansehen</Link>}
         </section>
         {e.projektId && <PflichtListe projektId={e.projektId} standortId={s?.id ?? null} kompakt />}
       </div>

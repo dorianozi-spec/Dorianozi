@@ -89,7 +89,7 @@ export async function EinsatzFormular({ einsatz, vorgabe = {} }: { einsatz?: Ein
             </label>
           )}
           {projekte.length > 0 && (
-            <label><span className="label">Projekt</span>
+            <label><span className="label">Auftrag</span>
               <select name="projektId" defaultValue={einsatz?.projektId ?? vorgabe.projektId ?? ""} className="feld">
                 <option value="">–</option>
                 {projekte.map((p) => <option key={p.id} value={p.id}>#{p.nummer} {p.titel}</option>)}
@@ -101,7 +101,7 @@ export async function EinsatzFormular({ einsatz, vorgabe = {} }: { einsatz?: Ein
       </section>
       <section className="karte">
         <h2 className="text-lg font-semibold">Welche Protokolle muss der Techniker ausfüllen?</h2>
-        <p className="mb-3 text-sm text-slate-500">Der Techniker sieht diese Liste als Auftragsmappe, arbeitet sie ab – und der Kunde unterschreibt am Ende <b>einmal für alles</b>. Pflichtprotokolle des Projekts kommen automatisch dazu.</p>
+        <p className="mb-3 text-sm text-slate-500">Der Techniker sieht diese Liste als Auftragsmappe, arbeitet sie ab – und der Kunde unterschreibt am Ende <b>einmal für alles</b>. Pflichtprotokolle des Auftrags kommen automatisch dazu.</p>
         <div className="grid gap-2 sm:grid-cols-2">
           {TYP_REIHENFOLGE.map((t) => (
             <label key={t} className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 p-3 has-[:checked]:border-oz-500 has-[:checked]:bg-oz-50">

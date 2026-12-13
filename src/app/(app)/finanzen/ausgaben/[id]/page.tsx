@@ -20,11 +20,11 @@ export default async function AusgabeSeite({ params, searchParams }: { params: P
   const istPdf = a.datei?.toLowerCase().endsWith(".pdf");
   return (
     <>
-      <Zurueck href="/finanzen/ausgaben" text="Ausgaben" />
+      <Zurueck href="/finanzen/ausgaben" text="Eingangsrechnungen" />
       <Kopf titel={a.lieferant} unter={a.rechnungsNr ?? undefined}>
         <LoeschenKnopf action={ausgabeLoeschen.bind(null, id)} frage="Ausgabe löschen?">Löschen</LoeschenKnopf>
       </Kopf>
-      {neu && <div className="mb-4 rounded-lg bg-oz-50 p-3 text-oz-900">✨ Bitte kurz prüfen und speichern. {a.notiz}</div>}
+      {neu && <div className="mb-4 rounded-lg bg-oz-50 p-3 text-oz-900">Bitte kurz prüfen und speichern. {a.notiz}</div>}
       <div className="grid gap-6 lg:grid-cols-2">
         <Formular action={ausgabeSpeichern.bind(null, id)} className="karte grid h-fit grid-cols-2 gap-3">
           <label className="col-span-2"><span className="label">Lieferant *</span><input name="lieferant" defaultValue={a.lieferant} required className="feld" /></label>
@@ -34,7 +34,7 @@ export default async function AusgabeSeite({ params, searchParams }: { params: P
           <label><span className="label">Brutto €</span><input name="brutto" inputMode="decimal" defaultValue={t(a.brutto)} className="feld text-right" /></label>
           <label><span className="label">MwSt.</span><select name="mwstSatz" defaultValue={String(a.mwstSatz)} className="feld"><option value="19">19 %</option><option value="7">7 %</option><option value="0">0 %</option></select></label>
           <label><span className="label">Kategorie</span><select name="kategorie" defaultValue={a.kategorie} className="feld">{AUSGABE_KATEGORIEN.map((k) => <option key={k}>{k}</option>)}</select></label>
-          <label className="col-span-2"><span className="label">Projekt</span><select name="projektId" defaultValue={a.projektId ?? ""} className="feld"><option value="">–</option>{projekte.map((p) => <option key={p.id} value={p.id}>#{p.nummer} {p.titel}</option>)}</select></label>
+          <label className="col-span-2"><span className="label">Auftrag</span><select name="projektId" defaultValue={a.projektId ?? ""} className="feld"><option value="">–</option>{projekte.map((p) => <option key={p.id} value={p.id}>#{p.nummer} {p.titel}</option>)}</select></label>
           <label className="col-span-2"><span className="label">Notiz</span><input name="notiz" defaultValue={a.notiz ?? ""} className="feld" /></label>
           <label className="col-span-2 flex items-center gap-2"><input type="checkbox" name="bezahlt" defaultChecked={a.bezahlt} className="h-5 w-5" /> bezahlt</label>
           <div className="col-span-2"><Absenden className="btn-primaer w-full">Speichern</Absenden></div>

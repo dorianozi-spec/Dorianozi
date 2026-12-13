@@ -2,6 +2,7 @@
 // Drag & Drop-Feld für die Auftragsakte. Lädt Dateien nacheinander hoch und aktualisiert danach die Seite.
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Zeichen } from "./symbole";
 
 type Status = { name: string; zustand: "warten" | "laeuft" | "ok" | "fehler"; info?: string };
 
@@ -44,10 +45,10 @@ export function AblageUpload({ projektId }: { projektId: string }) {
         onDrop={(e) => { e.preventDefault(); setUeber(false); hochladen([...e.dataTransfer.files]); }}
         className={`cursor-pointer rounded-xl border-2 border-dashed p-6 text-center transition ${ueber ? "border-oz-500 bg-oz-50" : "border-slate-300 hover:border-oz-300 hover:bg-slate-50"}`}
       >
-        <div className="text-3xl" aria-hidden>📥</div>
+        <Zeichen name="anfragen" className="mx-auto h-8 w-8 text-slate-500" />
         <div className="mt-1 font-medium">E-Mails und Dateien hierher ziehen</div>
         <div className="text-sm text-slate-500">oder klicken zum Auswählen · E-Mails (.eml, .msg), PDF, Fotos, Word, Excel · max. 25 MB</div>
-        <div className="mt-1 text-xs text-slate-400">Tipp Outlook: E-Mail zuerst auf den Desktop ziehen, dann hierher.</div>
+        <div className="mt-1 text-xs text-slate-500">Tipp Outlook: E-Mail zuerst auf den Desktop ziehen, dann hierher.</div>
       </div>
       <input ref={input} type="file" multiple hidden onChange={(e) => { hochladen([...(e.target.files ?? [])]); e.target.value = ""; }} />
       {liste.length > 0 && (

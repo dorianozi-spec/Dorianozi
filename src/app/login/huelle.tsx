@@ -11,7 +11,7 @@ export function LoginHuelle({ titel, children }: { titel: string; children: Reac
           <h1 className="mb-4 text-xl font-semibold">{titel}</h1>
           {children}
         </div>
-        <p className="mt-4 text-center text-xs text-slate-400">Daten verschlüsselt auf eigenem Server in Deutschland</p>
+        <p className="mt-4 text-center text-xs text-slate-500">Daten verschlüsselt auf eigenem Server in Deutschland</p>
       </div>
     </main>
   );

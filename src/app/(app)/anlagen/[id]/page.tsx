@@ -10,6 +10,7 @@ import { Formular, Absenden, LoeschenKnopf } from "@/components/formular";
 import { Info, Kopf, StatusPunkt, Zurueck } from "@/components/ui";
 import { DEFINITIONEN, nummerText, type ProtokollTyp } from "@/lib/protokolle";
 import { addMonate } from "@/lib/fgas";
+import { Zeichen } from "@/components/symbole";
 
 export const dynamic = "force-dynamic";
 
@@ -35,10 +36,10 @@ export default async function AnlageDetail({ params }: { params: Promise<{ id: s
 
   return (
     <>
-      <Zurueck href={`/standorte/${a.standortId}`} text={`${kundenName(roh.standort.kunde)} · ${roh.standort.bezeichnung}`} />
+      <Zurueck href={`/standorte/${a.standortId}`} text={roh.standort.bezeichnung} kette={[{ href: "/kunden", text: "Kunden" }, { href: `/kunden/${roh.standort.kundeId}`, text: kundenName(roh.standort.kunde) }, { href: `/standorte/${a.standortId}`, text: roh.standort.bezeichnung }]} aktuell={a.bezeichnung} />
       <Kopf titel={a.bezeichnung} unter={`${ART_TEXT[a.art]}${a.hersteller ? ` · ${a.hersteller}` : ""}${a.modell ? ` ${a.modell}` : ""}`}>
         {bearbeiten && <Link href={`/anlagen/${id}/bearbeiten`} className="btn-zweit">Bearbeiten</Link>}
-        {bearbeiten && <Link href={`/plantafel/neu?anlage=${id}`} className="btn-zweit">📅 Einplanen</Link>}
+        {bearbeiten && <Link href={`/plantafel/neu?anlage=${id}`} className="btn-zweit">Einplanen</Link>}
       </Kopf>
 
       {nachpruefung && (
@@ -47,13 +48,11 @@ export default async function AnlageDetail({ params }: { params: Promise<{ id: s
         </div>
       )}
 
-      <section className="karte mb-6">
-        <h2 className="mb-3 text-lg font-semibold">Neues Protokoll</h2>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          {typen.map((t) => (
-            <Link key={t} href={`/anlagen/${id}/protokoll?typ=${t}`} className="btn-primaer py-3">+ {DEFINITIONEN[t].kurz}</Link>
-          ))}
-        </div>
+      <section className="karte mb-6 flex flex-wrap items-center gap-2" aria-labelledby="neues-protokoll">
+        <h2 id="neues-protokoll" className="mr-2 text-lg font-bold">Neues Protokoll</h2>
+        {typen.map((t, i) => (
+          <Link key={t} href={`/anlagen/${id}/protokoll?typ=${t}`} className={i === 0 ? "btn-primaer" : "btn-zweit"}><Zeichen name="plus" className="h-4 w-4" />{DEFINITIONEN[t].kurz}</Link>
+        ))}
       </section>
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2">
@@ -93,7 +92,7 @@ export default async function AnlageDetail({ params }: { params: Promise<{ id: s
       <section className="karte mt-6">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-lg font-semibold">Protokolle</h2>
-          <Link href={`/anlagen/${id}/logbuch`} className="btn-zweit">📖 Logbuch</Link>
+          <Link href={`/anlagen/${id}/logbuch`} className="btn-zweit">Logbuch</Link>
         </div>
         {roh.protokolle.length === 0 ? (
           <p className="text-slate-500">Noch keine Protokolle für diese Anlage.</p>
@@ -136,7 +135,7 @@ function Termin({ titel, wann, status, letzte, leer, action, heute, eintragbar =
         <div className="mt-1 text-slate-600">{leer}</div>
       )}
       <div className="mt-1 text-sm text-slate-500">Zuletzt: {datum(letzte)}</div>
-      {erinnern && wann && <Link href={erinnern} className="btn-zweit mt-3 w-full sm:w-auto">✉ Kunden per E-Mail erinnern</Link>}
+      {erinnern && wann && <Link href={erinnern} className="btn-zweit mt-3 w-full sm:w-auto">Kunden per E-Mail erinnern</Link>}
       {eintragbar && <details className="mt-3">
         <summary className="cursor-pointer text-sm text-oz-600">✓ Als erledigt eintragen</summary>
         <Formular action={action} className="mt-2 flex flex-wrap items-end gap-2">

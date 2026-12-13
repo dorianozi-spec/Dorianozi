@@ -254,7 +254,7 @@ export async function einsatzAbschliessen(id: string, _: FormZustand, fd: FormDa
   await protokoll(b.id, "vom Kunden unterschrieben", "Einsatz", id, `${stand.protokolle.length} Protokolle, unterzeichnet von ${unterzeichner}${bewertung ? `, Bewertung ${bewertung}/5` : ""}`);
   revalidatePath("/");
   revalidatePath("/plantafel");
-  if (e.projektId) revalidatePath(`/projekte/${e.projektId}`);
+  if (e.projektId) revalidatePath(`/auftraege/${e.projektId}`);
   redirect(`/plantafel/${id}?abgeschlossen=1`);
 }
 

@@ -44,8 +44,8 @@ export default async function Zeiten({ searchParams }: { searchParams: Promise<{
   const monatName = start.toLocaleDateString("de-DE", { month: "long", year: "numeric", timeZone: "UTC" });
 
   const projektAuswahl = (
-    <select name="projektId" className="feld" defaultValue="">
-      <option value="">– ohne Projekt –</option>
+    <select name="projektId" aria-label="Auftrag" className="feld" defaultValue="">
+      <option value="">– ohne Auftrag –</option>
       {projekte.map((p) => <option key={p.id} value={p.id}>#{p.nummer} {p.titel}</option>)}
     </select>
   );
@@ -57,7 +57,7 @@ export default async function Zeiten({ searchParams }: { searchParams: Promise<{
 
       {ich && (
         <div className="mb-8 grid gap-6 lg:grid-cols-2">
-          <section className={`rounded-2xl p-6 shadow-sm ${laeuft ? "bg-emerald-600 text-white" : "karte"}`}>
+          <section className={`rounded-2xl p-6 shadow-sm ${laeuft ? "bg-gruen text-white" : "karte"}`}>
             {laeuft ? (
               <>
                 <div className="text-sm opacity-90">Läuft seit {berlinZeit(laeuft.beginn)} Uhr · {ART_TEXT[laeuft.art]}{laeuft.projekt ? ` · #${laeuft.projekt.nummer} ${laeuft.projekt.titel}` : ""}</div>
@@ -82,7 +82,7 @@ export default async function Zeiten({ searchParams }: { searchParams: Promise<{
                   ))}
                 </div>
                 {projektAuswahl}
-                <Absenden className="w-full rounded-xl bg-emerald-600 py-4 text-lg font-semibold text-white shadow hover:bg-emerald-500">▶ Start</Absenden>
+                <Absenden className="w-full rounded-xl bg-gruen py-4 text-lg font-semibold text-white shadow hover:bg-gruen-tief">▶ Start</Absenden>
               </Formular>
             )}
           </section>
@@ -162,7 +162,7 @@ function NachtragFormular({ projektAuswahl, team }: { projektAuswahl: React.Reac
       <label><span className="label">bis</span><input type="time" name="bis" defaultValue="16:00" className="feld" /></label>
       <label className="col-span-2 sm:col-span-1"><span className="label">Pause (Min.)</span><input name="pauseMin" inputMode="numeric" defaultValue="30" className="feld" /></label>
       <label className="col-span-2"><span className="label">Art</span><select name="art" className="feld">{Object.entries(ART_TEXT).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
-      <label className="col-span-2"><span className="label">Projekt</span>{projektAuswahl}</label>
+      <label className="col-span-2"><span className="label">Auftrag</span>{projektAuswahl}</label>
       <label className="col-span-2 sm:col-span-4"><span className="label">Notiz</span><input name="notiz" className="feld" /></label>
       <div className="col-span-2 sm:col-span-4"><Absenden>Eintragen</Absenden></div>
     </Formular>

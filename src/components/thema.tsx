@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { Zeichen, type ZeichenName } from "./symbole";
 
 type Thema = "hell" | "dunkel" | "auto";
 
@@ -9,10 +10,11 @@ export const THEMA_SKRIPT = `(function(){try{var t=localStorage.getItem("thema")
 function anwenden(t: Thema) {
   const dunkel = t === "dunkel" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.classList.toggle("dark", dunkel);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dunkel ? "#121b2d" : "#0077d6");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dunkel ? "#070d17" : "#0b2a45");
 }
 
-export function ThemaUmschalter({ kompakt }: { kompakt?: boolean }) {
+/** Hell / Dunkel / wie das Gerät. "dunkel" = auf dunklem Grund (Seitenleiste). */
+export function ThemaUmschalter({ kompakt, dunkel }: { kompakt?: boolean; dunkel?: boolean }) {
   const [thema, setThema] = useState<Thema>("auto");
   useEffect(() => {
     const t = (localStorage.getItem("thema") as Thema) || "auto";
@@ -24,13 +26,13 @@ export function ThemaUmschalter({ kompakt }: { kompakt?: boolean }) {
     return () => mq.removeEventListener("change", neu);
   }, []);
   const waehle = (t: Thema) => { localStorage.setItem("thema", t); setThema(t); anwenden(t); };
-  const optionen: [Thema, string, string][] = [["hell", "☀", "Hell"], ["dunkel", "🌙", "Dunkel"], ["auto", "🖥", "Auto"]];
+  const optionen: [Thema, ZeichenName, string][] = [["hell", "sonne", "Hell"], ["dunkel", "mond", "Dunkel"], ["auto", "bildschirm", "Wie Gerät"]];
   return (
-    <div role="radiogroup" aria-label="Darstellung" className="inline-flex rounded-lg bg-slate-100 p-0.5 text-xs">
-      {optionen.map(([t, i, text]) => (
-        <button key={t} type="button" role="radio" aria-checked={thema === t} title={`${text}${t === "auto" ? " (wie das Gerät)" : ""}`} onClick={() => waehle(t)}
-          className={`rounded-md px-2 py-1 ${thema === t ? "bg-flaeche font-medium shadow-sm" : "text-slate-500"}`}>
-          {i}{!kompakt && <span className="ml-1">{text}</span>}
+    <div role="radiogroup" aria-label="Darstellung" className={`inline-flex rounded-md p-0.5 text-xs ${dunkel ? "bg-white/10" : "bg-slate-100"}`}>
+      {optionen.map(([t, z, text]) => (
+        <button key={t} type="button" role="radio" aria-checked={thema === t} aria-label={text} title={text} onClick={() => waehle(t)}
+          className={`inline-flex min-h-7 items-center gap-1 rounded px-2 ${thema === t ? (dunkel ? "bg-white/20 text-white" : "bg-flaeche font-semibold text-slate-900") : dunkel ? "text-white/70 hover:text-white" : "text-slate-600"}`}>
+          <Zeichen name={z} className="h-4 w-4" />{!kompakt && <span>{text}</span>}
         </button>
       ))}
     </div>

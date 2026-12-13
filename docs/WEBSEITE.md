@@ -27,8 +27,8 @@ Anfrage- und Bewerbungsformular schicken an die **eigene Adresse der Webseite**
 (`/api/anfrage` und `/api/bewerbung`, gleiche Domain, kein CORS). Der Haupt-Caddy leitet im Server-Netz an
 das CRM weiter und hängt den geheimen Dienst-Schlüssel `LEAD_DIENST_TOKEN` an; der Browser sieht ihn nie.
 Die Schnittstelle kann nur neu anlegen und gibt nur „ok“ oder eine Fehlermeldung zurück.
-Anfragen landen im **Posteingang** (mit 24-Stunden-Uhr), Bewerbungen verschlüsselt unter
-**Personal → Bewerbungen**. Schutz: unsichtbares Honigtopf-Feld, Mindestzeit von 3 Sekunden, Höchstalter
+Anfragen landen unter **Anfragen** (Status „Neu“, 24-Stunden-Ziel), Bewerbungen verschlüsselt unter
+**Planung › Bewerbungen**. Schutz: unsichtbares Honigtopf-Feld, Mindestzeit von 3 Sekunden, Höchstalter
 der Seite 7 Tage, Begrenzung pro Absender (Caddy 20/Minute, CRM 5/Stunde) und insgesamt (100/Stunde),
 Doppel-Absendeschutz über `idempotenz` (crypto.randomUUID()), feste Feldliste, Zeichen- und Unicode-Prüfung,
 höchstens 64 KB je Anfrage. Lebensläufe werden am Inhalt geprüft (nur PDF, JPG, PNG, WebP, höchstens 10 MB).
@@ -58,7 +58,7 @@ keine Leistungsliste). Die volle Webseite liegt fertig daneben.
    - Der Eintrag `crm` bleibt wie er ist.
 2. **Auf dem Server** in `/opt/oz-crm/.env` eine Zeile ergänzen: `WEBSEITE_DOMAIN="oz-kaelte.de"`
 3. **Aktualisieren:** `cd /opt/oz-crm && git pull && docker compose up -d --build`
-4. **Prüfen:** `https://oz-kaelte.de` aufrufen, eine Testanfrage schicken, im CRM-Posteingang nachsehen.
+4. **Prüfen:** `https://oz-kaelte.de` aufrufen, eine Testanfrage schicken, im CRM unter Anfragen nachsehen.
 
 Wenn etwas nicht startet: `docker compose run --rm caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile`
 zeigt Fehler im Caddyfile. Solange `WEBSEITE_DOMAIN` fehlt, läuft die Webseite nur intern
@@ -104,7 +104,7 @@ zeigt Fehler im Caddyfile. Solange `WEBSEITE_DOMAIN` fehlt, läuft die Webseite 
 - **Anfrageformular:** Erste Frage ist immer „Privat- oder Gewerbekunde?“ (`kundenart`). Danach sieht
   der Kunde nur die passenden Leistungen. Pflicht: Vor- und Nachname, Anschrift (Straße, PLZ, Ort),
   Telefon oder E-Mail, bei Gewerbe der Firmenname. Das CRM prüft dasselbe noch einmal
-  (`src/lib/lead-pruefen.ts`) und zeigt die Kundenart als Abzeichen im Posteingang.
+  (`src/lib/lead-pruefen.ts`) und zeigt die Kundenart als Abzeichen in der Anfrage.
 - **Private Anschrift:** Die Straße steht nur im Impressum (Pflicht nach § 5 DDG). Nicht auf Kontakt,
   Fußzeile oder in den Google-Daten (JSON-LD) ergänzen. Sobald es eine Geschäftsadresse gibt, das Impressum umstellen.
 - **Impressum:** Sobald die GmbH eingetragen ist, Registergericht, HRB-Nummer und USt-IdNr. ergänzen
