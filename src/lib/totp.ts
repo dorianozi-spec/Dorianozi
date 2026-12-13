@@ -48,15 +48,27 @@ export function totpCode(secret: string, time = Date.now(), step = 30): string {
   return code.toString().padStart(6, "0");
 }
 
+/**
+ * Prüft einen Code und erlaubt ±1 Zeitfenster (Uhr-Abweichung).
+ * Gibt den Zeitschritt des passenden Codes zurück (oder null). Mit dem Schritt verhindert die Anmeldung,
+ * dass derselbe Code ein zweites Mal benutzt wird (z. B. abgefangen oder über die Schulter gesehen).
+ */
+export function totpSchritt(secret: string, code: string, time = Date.now()): number | null {
+  const clean = code.replace(/\s/g, "");
+  if (!/^\d{6}$/.test(clean)) return null;
+  let treffer: number | null = null;
+  for (const drift of [-1, 0, 1]) {
+    const t = time + drift * 30_000;
+    const expected = totpCode(secret, t);
+    // alle drei Fenster immer vergleichen (gleiche Laufzeit), den Treffer merken
+    if (timingSafeEqual(Buffer.from(expected), Buffer.from(clean))) treffer = Math.floor(t / 1000 / 30);
+  }
+  return treffer;
+}
+
 /** Prüft einen Code und erlaubt ±1 Zeitfenster (Uhr-Abweichung). */
 export function verifyTotp(secret: string, code: string, time = Date.now()): boolean {
-  const clean = code.replace(/\s/g, "");
-  if (!/^\d{6}$/.test(clean)) return false;
-  for (const drift of [-1, 0, 1]) {
-    const expected = totpCode(secret, time + drift * 30_000);
-    if (timingSafeEqual(Buffer.from(expected), Buffer.from(clean))) return true;
-  }
-  return false;
+  return totpSchritt(secret, code, time) !== null;
 }
 
 export function otpauthUrl(secret: string, account: string, issuer: string): string {

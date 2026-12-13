@@ -1,13 +1,13 @@
 // DSGVO Art. 15: Auskunft über alle zu einem Kunden gespeicherten Daten.
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { getSitzung } from "@/lib/auth";
+import { apiBenutzer, NUR_ADMIN } from "@/lib/auth";
 import { decryptFields, VERSCHLUESSELT } from "@/lib/crypto";
 import { protokoll } from "@/lib/protokoll";
 
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
-  const s = await getSitzung();
-  if (!s || !s.zweiFaktorOk || s.benutzer.rolle !== "ADMIN") return new NextResponse("Kein Zugriff", { status: 403 });
+  const b = await apiBenutzer(NUR_ADMIN);
+  if (!b) return new NextResponse("Kein Zugriff", { status: 403 });
   const { id } = await params;
   const roh = await db.kunde.findUnique({ where: { id }, include: { ansprechpartner: true, standorte: { include: { anlagen: true } } } });
   if (!roh) return new NextResponse("Nicht gefunden", { status: 404 });
@@ -24,7 +24,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
       })),
     },
   };
-  await protokoll(s.benutzer.id, "Datenauskunft erstellt", "Kunde", id);
+  await protokoll(b.id, "Datenauskunft erstellt", "Kunde", id);
   return new NextResponse(JSON.stringify(daten, null, 2), {
     headers: {
       "Content-Type": "application/json; charset=utf-8",

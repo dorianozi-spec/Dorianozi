@@ -42,9 +42,9 @@ export default async function BenutzerSeite() {
                         </form>
                       )}
                       {b.totpAktiv && b.id !== ich.id && (
-                        <form action={zweiFaktorZuruecksetzen.bind(null, b.id)}>
-                          <button className="btn-leise btn-klein" title="Z. B. bei neuem Handy">Zwei-Faktor zurücksetzen</button>
-                        </form>
+                        <Formular action={zweiFaktorZuruecksetzen.bind(null, b.id)} className="flex max-w-xs flex-col items-end gap-1 text-left">
+                          <button className="btn-leise btn-klein" title="Z. B. bei neuem Handy. Vergibt auch ein neues Startpasswort.">Zwei-Faktor zurücksetzen</button>
+                        </Formular>
                       )}
                     </div>
                   </td>
@@ -58,7 +58,7 @@ export default async function BenutzerSeite() {
             <Feld name="name" label="Name" pflicht />
             <Feld name="email" label="E-Mail" typ="email" pflicht />
             <Auswahl name="rolle" label="Rolle" wert="MONTEUR" optionen={[["MONTEUR", "Monteur"], ["BUERO", "Büro"], ["ADMIN", "Chef / Admin"]]} />
-            <Feld name="passwort" label="Startpasswort" typ="password" pflicht hinweis="Mind. 12 Zeichen. Bitte persönlich übergeben." autoComplete="new-password" />
+            <Feld name="passwort" label="Startpasswort" typ="password" pflicht hinweis="Mind. 12 Zeichen. Bitte persönlich übergeben. Die Person ersetzt es beim ersten Login durch ein eigenes." autoComplete="new-password" />
             <Absenden>Anlegen</Absenden>
           </Formular>
         </Abschnitt>

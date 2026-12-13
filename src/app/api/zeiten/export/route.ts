@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
-import { getSitzung } from "@/lib/auth";
+import { apiBenutzer, DARF_BEARBEITEN } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { stundenVon, berlinTag, berlinZeit } from "@/lib/team";
 import { csvText as esc } from "@/lib/csv";
 
 /** Monatsliste der Arbeitszeiten als CSV (Excel-tauglich, Semikolon, UTF-8 mit BOM). */
 export async function GET(req: Request) {
-  const s = await getSitzung();
-  if (!s || !s.zweiFaktorOk || s.benutzer.rolle === "MONTEUR") return new NextResponse("Kein Zugriff", { status: 403 });
+  const b = await apiBenutzer(DARF_BEARBEITEN);
+  if (!b) return new NextResponse("Kein Zugriff", { status: 403 });
   const monat = new URL(req.url).searchParams.get("monat") ?? new Date().toISOString().slice(0, 7);
   if (!/^\d{4}-\d{2}$/.test(monat)) return new NextResponse("Ungültiger Monat", { status: 400 });
   const start = new Date(`${monat}-01T00:00:00Z`);

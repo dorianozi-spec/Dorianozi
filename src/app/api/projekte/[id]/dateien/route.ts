@@ -1,6 +1,6 @@
 // Upload in die Auftragsakte (Drag & Drop): E-Mails (.eml/.msg), PDFs, Fotos, Office-Dateien.
 import { NextResponse } from "next/server";
-import { getSitzung } from "@/lib/auth";
+import { apiBenutzer, DARF_BEARBEITEN } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { encrypt } from "@/lib/crypto";
 import { dateiSpeichern } from "@/lib/dateien";
@@ -12,8 +12,8 @@ const MAX = 25 * 1024 * 1024;
 const ENDUNGEN = ["eml", "msg", "pdf", "jpg", "jpeg", "png", "webp", "heic", "docx", "xlsx", "doc", "xls", "txt", "csv", "dwg", "zip"];
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const s = await getSitzung();
-  if (!s || !s.zweiFaktorOk || s.benutzer.rolle === "MONTEUR") return NextResponse.json({ fehler: "Kein Zugriff" }, { status: 403 });
+  const b = await apiBenutzer(DARF_BEARBEITEN);
+  if (!b) return NextResponse.json({ fehler: "Kein Zugriff" }, { status: 403 });
   const { id } = await params;
   const projekt = await db.projekt.findUnique({ where: { id }, select: { id: true } });
   if (!projekt) return NextResponse.json({ fehler: "Auftrag nicht gefunden" }, { status: 404 });
@@ -28,7 +28,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!echterTyp) return NextResponse.json({ fehler: `Der Inhalt passt nicht zur Endung .${endung}` }, { status: 415 });
   const ordner = `projekte/${id}`;
   const pfad = await dateiSpeichern(inhalt, ordner, datei.name);
-  const b = s.benutzer;
   if (endung === "eml" || endung === "msg") {
     let m;
     try { m = await mailLesen(inhalt, datei.name); } catch (e) { return NextResponse.json({ fehler: e instanceof Error ? e.message : "E-Mail nicht lesbar" }, { status: 422 }); }

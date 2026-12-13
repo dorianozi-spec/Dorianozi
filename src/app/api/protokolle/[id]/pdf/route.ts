@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { getSitzung } from "@/lib/auth";
+import { apiBenutzer } from "@/lib/auth";
 import { ladeProtokoll } from "@/lib/protokoll-laden";
 import { protokollPdf } from "@/lib/pdf";
 import { DEFINITIONEN, nummerText } from "@/lib/protokolle";
 
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
-  const s = await getSitzung();
-  if (!s || !s.zweiFaktorOk) return new NextResponse("Kein Zugriff", { status: 403 });
+  const b = await apiBenutzer();
+  if (!b) return new NextResponse("Kein Zugriff", { status: 403 });
   const p = await ladeProtokoll((await params).id);
   if (!p) return new NextResponse("Nicht gefunden", { status: 404 });
   const pdf = await protokollPdf(p);

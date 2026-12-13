@@ -38,6 +38,13 @@ HEUTE="$(date +%Y-%m-%d)"
 LOKAL="./backups"
 mkdir -p "$LOKAL/Datenbank" "$LOKAL/Ordner" "$LOKAL/Dateien-verschluesselt"
 
+# Lösch-Automatik (Datenschutz-Modul) vor dem Sichern, damit Fälliges gar nicht erst ins Backup kommt.
+# Tut nur etwas, wenn sie im CRM auf "automatisch" steht; sonst schreibt sie nur eine Vorschau.
+if [ -f scripts/aufbewahrung.ts ]; then
+  echo "→ Lösch-Automatik …"
+  docker compose exec -T app node node_modules/tsx/dist/cli.mjs scripts/aufbewahrung.ts || echo "Lösch-Automatik: Fehler (Backup läuft trotzdem weiter)"
+fi
+
 echo "→ Datenbank sichern (verschlüsselt mit ${ART}) …"
 docker compose exec -T db pg_dump -U ozcrm --format=custom ozcrm | verschluesseln \
   > "$LOKAL/Datenbank/ozcrm_${HEUTE}.dump.gpg.teil"
