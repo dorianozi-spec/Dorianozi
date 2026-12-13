@@ -1,7 +1,7 @@
 // Datenschutz-Seite einer Person: welche Daten gibt es, was muss aufbewahrt werden, Einwilligungen, Widerspruch, Anfragen.
 // Aufruf: /datenschutz/person?kunde=<id> | ?mitarbeiter=<id> | ?bewerbung=<id>. Nur für den Chef.
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireBenutzer, NUR_ADMIN } from "@/lib/auth";
 import { decrypt } from "@/lib/crypto";
@@ -24,7 +24,50 @@ export default async function PersonDatenschutz({ searchParams }: { searchParams
   if (p.kunde) return <KundeSeite id={p.kunde} hinweis={p.hinweis} gesperrt={istGesperrt(sperren, "Kunde", p.kunde)} />;
   if (p.mitarbeiter) return <MitarbeiterSeite id={p.mitarbeiter} gesperrt={istGesperrt(sperren, "Mitarbeiter", p.mitarbeiter)} />;
   if (p.bewerbung) return <BewerbungSeite id={p.bewerbung} />;
-  notFound();
+  if (p.kundennummer) {
+    const nr = Number(p.kundennummer);
+    const k = Number.isInteger(nr) ? await db.kunde.findUnique({ where: { kundennummer: nr }, select: { id: true } }) : null;
+    if (k) redirect(`/datenschutz/person?kunde=${k.id}`);
+  }
+  return <PersonWaehlen nichtGefunden={!!p.kundennummer} />;
+}
+
+/** Ohne Angabe einer Person: Auswahl (Kundennummer, Mitarbeiter, Bewerbung). */
+async function PersonWaehlen({ nichtGefunden }: { nichtGefunden: boolean }) {
+  const [mitarbeiter, bewerbungen] = await Promise.all([
+    db.mitarbeiter.findMany({ orderBy: [{ nachname: "asc" }, { vorname: "asc" }], select: { id: true, vorname: true, nachname: true } }),
+    db.bewerbung.findMany({ orderBy: { eingangAm: "desc" }, take: 100, select: { id: true, name: true, stelle: true, eingangAm: true } }),
+  ]);
+  return (
+    <>
+      <Kopf titel="Person auswählen" unter="Alle Daten einer Person an einem Ort: was gespeichert ist, was gelöscht werden darf, Einwilligungen und Anfragen." />
+      {nichtGefunden && <div role="alert" className="hinweis-warnung mb-4">Zu dieser Kundennummer gibt es keinen Kunden.</div>}
+      <div className="grid gap-4 md:grid-cols-3">
+        <Abschnitt titel="Kunde">
+          <form method="get" className="space-y-3">
+            <Feld name="kundennummer" label="Kundennummer" typ="number" pflicht />
+            <button className="btn-zweit">Öffnen</button>
+          </form>
+        </Abschnitt>
+        <Abschnitt titel="Mitarbeiter">
+          <form method="get" className="space-y-3">
+            <label className="block"><span className="label">Mitarbeiter</span>
+              <select name="mitarbeiter" required defaultValue="" className="feld"><option value="" disabled>Bitte wählen</option>{mitarbeiter.map((m) => <option key={m.id} value={m.id}>{m.nachname}, {m.vorname}</option>)}</select>
+            </label>
+            <button className="btn-zweit">Öffnen</button>
+          </form>
+        </Abschnitt>
+        <Abschnitt titel="Bewerbung">
+          <form method="get" className="space-y-3">
+            <label className="block"><span className="label">Bewerbung</span>
+              <select name="bewerbung" required defaultValue="" className="feld"><option value="" disabled>Bitte wählen</option>{bewerbungen.map((b) => <option key={b.id} value={b.id}>{decrypt(b.name)} · {b.stelle} · {tagText(b.eingangAm)}</option>)}</select>
+            </label>
+            <button className="btn-zweit">Öffnen</button>
+          </form>
+        </Abschnitt>
+      </div>
+    </>
+  );
 }
 
 async function KundeSeite({ id, hinweis, gesperrt }: { id: string; hinweis?: string; gesperrt: boolean }) {

@@ -31,7 +31,9 @@ export default async function DatenschutzUebersicht() {
 
   return (
     <>
-      <Kopf titel="Datenschutz" unter="Anfragen von Betroffenen, Löschfristen, Datenpannen und externe Dienste an einem Ort. Das CRM unterstützt die gesetzlichen Pflichten, ersetzt aber keine Prüfung durch Fachleute." />
+      <Kopf titel="Datenschutz" unter="Anfragen von Betroffenen, Löschfristen, Datenpannen und externe Dienste an einem Ort. Das CRM unterstützt die gesetzlichen Pflichten, ersetzt aber keine Prüfung durch Fachleute.">
+        <Link href="/datenschutz/person" className="btn-zweit">Person suchen</Link>
+      </Kopf>
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kennzahl zahl={anfragen.length} text="Offene Anfragen" href="/datenschutz/anfragen" zeichen="anfragen" ton={kritisch ? "gefahr" : "neutral"} unter={kritisch ? `${kritisch} mit Frist in 7 Tagen` : "Antwort innerhalb 1 Monat"} />
         <Kennzahl zahl={vorfaelle.length} text="Offene Datenpannen" href="/datenschutz/vorfaelle" zeichen="warnung" ton={vorfaelle.length ? "gefahr" : "neutral"} unter="Meldung binnen 72 Stunden" />
