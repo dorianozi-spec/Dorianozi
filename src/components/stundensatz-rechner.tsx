@@ -39,7 +39,7 @@ export function StundensatzRechner({ start, auto, action }: { start: Gespeichert
       <span className="label">{label}</span>
       <div className="relative">
         <input name={k} inputMode="decimal" defaultValue={String(start[k] ?? "").replace(".", ",")} onChange={set(k)} className="feld pr-14 text-right tabular-nums" />
-        <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-slate-400">{einheit}</span>
+        <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-slate-500">{einheit}</span>
       </div>
       {info && <span className="mt-1 block text-xs leading-relaxed text-slate-500">{info}</span>}
     </label>
@@ -95,7 +95,7 @@ export function StundensatzRechner({ start, auto, action }: { start: Gespeichert
           <div className="mt-5 space-y-1.5" role="img" aria-label={`Von ${r.bezahlteStunden} bezahlten Stunden sind ${r.produktiveStunden} verkaufbar`}>
             {stufen.map((s) => (
               <div key={s.t} className="grid grid-cols-[minmax(0,13rem)_1fr_4.5rem] items-center gap-3 text-sm">
-                <span className={s.t.startsWith("=") ? "font-semibold" : "text-slate-600"}>{s.t}{s.info && <span className="block text-xs text-slate-400">{s.info}</span>}</span>
+                <span className={s.t.startsWith("=") ? "font-semibold" : "text-slate-600"}>{s.t}{s.info && <span className="block text-xs text-slate-500">{s.info}</span>}</span>
                 <div className="h-3 rounded-full bg-slate-100">
                   <div className="h-3 rounded-full" style={{ width: `${(Math.abs(s.w) / r.bezahlteStunden) * 100}%`, background: s.w < 0 ? "#cbd5e1" : FARBEN.lohn, opacity: s.t.startsWith("=") || s.t.startsWith("Bez") ? 1 : 0.6 }} />
                 </div>
@@ -172,7 +172,7 @@ export function StundensatzRechner({ start, auto, action }: { start: Gespeichert
             {r.verrechnungssatz > BRANCHE_STUNDENSATZ.bis ? "Ihr berechneter Mindestsatz liegt über dem üblichen Marktbereich – prüfen Sie Produktivquote und Gemeinkosten." :
               r.verrechnungssatz < BRANCHE_STUNDENSATZ.von ? "Ihr Mindestsatz liegt unter dem Marktbereich – Sie haben Spielraum nach oben." :
               "Ihr Mindestsatz liegt im üblichen Marktbereich."}{" "}
-            <a href={BRANCHE_STUNDENSATZ.url} target="_blank" rel="noreferrer" className="text-xs text-slate-400 hover:underline">Quelle: {BRANCHE_STUNDENSATZ.quelle}</a>
+            <a href={BRANCHE_STUNDENSATZ.url} target="_blank" rel="noreferrer" className="text-xs text-slate-500 hover:underline">Quelle: {BRANCHE_STUNDENSATZ.quelle}</a>
           </p>
           <div className="overflow-x-auto">
             <table className="tabelle">
@@ -180,7 +180,7 @@ export function StundensatzRechner({ start, auto, action }: { start: Gespeichert
               <tbody>
                 {BRANCHE_WERTE.map((v, i) => (
                   <tr key={v.thema}>
-                    <td className="align-top"><div className="font-medium">{v.thema}</div>{v.hinweis && <div className="text-xs text-slate-500">{v.hinweis}</div>}<a href={v.url} target="_blank" rel="noreferrer" className="text-xs text-slate-400 hover:underline">{v.quelle}</a></td>
+                    <td className="align-top"><div className="font-medium">{v.thema}</div>{v.hinweis && <div className="text-xs text-slate-500">{v.hinweis}</div>}<a href={v.url} target="_blank" rel="noreferrer" className="text-xs text-slate-500 hover:underline">{v.quelle}</a></td>
                     <td className="whitespace-nowrap align-top">{v.wert}</td>
                     <td className="whitespace-nowrap align-top tabular-nums">{[`${eur(e.lohnStunde)}/h`, `${e.urlaubstage} Tage, ${e.wochenstunden} h`, `${zahl(e.svAgProzent)} % AG`, "–"][i]}</td>
                   </tr>
@@ -197,7 +197,7 @@ export function StundensatzRechner({ start, auto, action }: { start: Gespeichert
           <ul className="divide-y divide-slate-100">
             {hebel.map((h) => (
               <li key={h.t} className="flex items-center justify-between gap-3 py-2 text-sm">
-                <span>{h.t}{h.tipp && <span className="block text-xs text-slate-400">{h.tipp}</span>}</span>
+                <span>{h.t}{h.tipp && <span className="block text-xs text-slate-500">{h.tipp}</span>}</span>
                 <span className={`whitespace-nowrap font-semibold tabular-nums ${h.d < 0 ? "text-emerald-700" : "text-red-700"}`}>{h.d > 0 ? "+" : "−"}{eur(Math.abs(h.d))}/h</span>
               </li>
             ))}
@@ -220,7 +220,7 @@ export function StundensatzRechner({ start, auto, action }: { start: Gespeichert
               <li key={x.k}>
                 <div className="flex items-center justify-between gap-2 tabular-nums">
                   <span className="flex items-center gap-2"><span className="h-3 w-3 shrink-0 rounded-sm" style={{ background: x.f }} aria-hidden />{x.t}</span>
-                  <span>{eur(x.w)} <span className="text-xs text-slate-400">{zahl((x.w / summe) * 100)} %</span></span>
+                  <span>{eur(x.w)} <span className="text-xs text-slate-500">{zahl((x.w / summe) * 100)} %</span></span>
                 </div>
                 <div className="ml-5 text-xs text-slate-500">{x.info}</div>
               </li>

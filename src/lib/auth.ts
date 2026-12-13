@@ -62,3 +62,5 @@ export async function requireBenutzer(rollen?: Rolle[]): Promise<Benutzer> {
 
 export const DARF_BEARBEITEN: Rolle[] = ["ADMIN", "BUERO"];
 export const NUR_ADMIN: Rolle[] = ["ADMIN"];
+/** Wer selbst zu Kunden fährt (Monteure und der Chef als Meister). */
+export const DRAUSSEN: Rolle[] = ["ADMIN", "MONTEUR"];

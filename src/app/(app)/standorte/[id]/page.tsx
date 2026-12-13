@@ -23,8 +23,8 @@ export default async function StandortDetail({ params }: { params: Promise<{ id:
 
   return (
     <>
-      <Zurueck href={`/kunden/${s.kundeId}`} text={kundenName(roh.kunde)} />
-      <Kopf titel={s.bezeichnung} unter={adresse || "Keine Adresse"}>
+      <Zurueck href={`/kunden/${s.kundeId}?tab=einsatzadressen`} text={kundenName(roh.kunde)} kette={[{ href: "/kunden", text: "Kunden" }, { href: `/kunden/${s.kundeId}?tab=einsatzadressen`, text: kundenName(roh.kunde) }]} aktuell={s.bezeichnung} />
+      <Kopf titel={s.bezeichnung} unter={<><span className="font-semibold text-slate-700">Einsatzadresse</span> · {adresse || "Keine Adresse"}</>}>
         {adresse && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(adresse)}`} target="_blank" rel="noreferrer" className="btn-zweit">Navigation</a>}
         <Link href={`/standorte/${id}/arbeitsbericht`} className="btn-zweit">+ Arbeitsbericht</Link>
         {bearbeiten && <Link href={`/standorte/${id}/bearbeiten`} className="btn-zweit">Bearbeiten</Link>}
@@ -47,7 +47,7 @@ export default async function StandortDetail({ params }: { params: Promise<{ id:
                       <tr key={a.id}>
                         <td><Link href={`/anlagen/${a.id}`} className="font-medium text-oz-700 hover:underline">{a.bezeichnung}</Link><div className="text-xs text-slate-500">{ART_TEXT[a.art]}</div></td>
                         <td>{a.kaeltemittel ?? "–"}{a.fuellmengeKg != null ? ` · ${a.fuellmengeKg.toLocaleString("de-DE")} kg` : ""}</td>
-                        <td>{t.naechsteDichtheit ? <><StatusPunkt status={t.statusDichtheit} /> {datum(t.naechsteDichtheit)}</> : <span className="text-slate-400">keine Pflicht</span>}</td>
+                        <td>{t.naechsteDichtheit ? <><StatusPunkt status={t.statusDichtheit} /> {datum(t.naechsteDichtheit)}</> : <span className="text-slate-500">keine Pflicht</span>}</td>
                         <td>{t.naechsteWartung ? <><StatusPunkt status={t.statusWartung} /> {datum(t.naechsteWartung)}</> : "–"}</td>
                       </tr>
                     );

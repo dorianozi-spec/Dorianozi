@@ -379,6 +379,7 @@ model Einsatz {
   unterschriftKunde String? // verschlüsselt
   bewertung         Int? // Kundenzufriedenheit 1–5
   bewertungText     String? // verschlüsselt
+  rueckmeldung      String? // verschlüsselt: Notiz des Monteurs ans Büro
 
   @@index([beginn])
   @@index([abgeschlossenAm])
@@ -689,10 +690,12 @@ model Zeiteintrag {
   projektId     String?
   projekt       Projekt?    @relation(fields: [projektId], references: [id], onDelete: SetNull)
   einsatzId     String?
+  pauseSeit     DateTime? // Pause läuft gerade (Stempeluhr)
   notiz         String?
   erstelltAm    DateTime    @default(now())
 
   @@index([mitarbeiterId, beginn])
+  @@index([einsatzId])
 }
 
 model Ausgabe {
@@ -730,6 +733,17 @@ enum EingangStatus {
   ERLEDIGT
 }
 
+// CRM 2.0: Bearbeitungsablauf einer Anfrage (Webseite, E-Mail, WhatsApp, Telefon)
+enum AnfrageStatus {
+  NEU
+  IN_BEARBEITUNG
+  RUECKFRAGE // Rückfrage erforderlich
+  ANGEBOT // Angebot erstellt
+  AUFTRAG // Auftrag erteilt
+  ABGESCHLOSSEN
+  ABGELEHNT
+}
+
 // Alles, was von außen hereinkommt und von der KI vorsortiert wird
 model Posteingang {
   id              String        @id @default(cuid())
@@ -746,11 +760,15 @@ model Posteingang {
   anhaenge        Json? // [{name, pfad, typ}]
   lead            String? // verschlüsselt: JSON mit Kontaktdaten aus dem Webseiten-Formular
   status          EingangStatus @default(NEU)
+  bearbeitung     AnfrageStatus @default(NEU) // CRM 2.0: Bearbeitungsstatus (status bleibt für Alt-Auswertungen: NEU = offen)
+  projektId       String? // Auftrag, der aus der Anfrage entstand
+  bearbeiterId    String? // Benutzer, der die Anfrage bearbeitet
   beantwortetAm   DateTime? // für die 24-Stunden-Antwortzeit
   empfangenAm     DateTime      @default(now())
   erstelltAm      DateTime      @default(now())
 
   @@index([status, empfangenAm])
+  @@index([bearbeitung, empfangenAm])
 }
 
 enum Richtung {

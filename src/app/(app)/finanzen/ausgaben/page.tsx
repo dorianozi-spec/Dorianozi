@@ -23,9 +23,8 @@ export default async function Ausgaben({ searchParams }: { searchParams: Promise
   const ki = Boolean(process.env.ANTHROPIC_API_KEY);
   return (
     <>
-      <Zurueck href="/finanzen" text="Finanzen" />
-      <Kopf titel="Ausgaben & Eingangsrechnungen" unter={`${liste.length} Belege · ${euro(liste.reduce((s, a) => s + a.netto, 0))} netto${m ? ` im ${m}` : ""}`}>
-        <Link href="/finanzen/ausgaben/scan" className="btn-primaer">{ki ? "📷 Rechnung scannen (KI)" : "📷 Beleg hochladen"}</Link>
+      <Kopf titel="Eingangsrechnungen" unter={`${liste.length} Belege · ${euro(liste.reduce((s, a) => s + a.netto, 0))} netto${m ? ` im ${m}` : ""}`}>
+        <Link href="/finanzen/ausgaben/scan" className="btn-primaer">{ki ? "Rechnung scannen (KI)" : "Beleg hochladen"}</Link>
         <a href={`/api/export/lexware${m ? `?monat=${m}` : ""}`} className="btn-zweit">Export für Lexware</a>
       </Kopf>
       <div className="grid gap-6 lg:grid-cols-3">
@@ -40,7 +39,7 @@ export default async function Ausgaben({ searchParams }: { searchParams: Promise
             <label><span className="label">oder Brutto €</span><input name="brutto" inputMode="decimal" className="feld text-right" /></label>
             <label><span className="label">MwSt.</span><select name="mwstSatz" className="feld"><option value="19">19 %</option><option value="7">7 %</option><option value="0">0 %</option></select></label>
             <label><span className="label">Kategorie</span><select name="kategorie" className="feld">{AUSGABE_KATEGORIEN.map((k) => <option key={k}>{k}</option>)}</select></label>
-            <label className="col-span-2"><span className="label">Projekt</span>
+            <label className="col-span-2"><span className="label">Auftrag</span>
               <select name="projektId" defaultValue={sp.projekt ?? ""} className="feld"><option value="">–</option>{projekte.map((p) => <option key={p.id} value={p.id}>#{p.nummer} {p.titel}</option>)}</select>
             </label>
             <label className="col-span-2 flex items-center gap-2"><input type="checkbox" name="bezahlt" className="h-5 w-5" /> schon bezahlt</label>
@@ -55,13 +54,13 @@ export default async function Ausgaben({ searchParams }: { searchParams: Promise
                 {liste.map((a) => (
                   <tr key={a.id}>
                     <td className="whitespace-nowrap">{datum(a.datum)}</td>
-                    <td><Link href={`/finanzen/ausgaben/${a.id}`} className="font-medium text-oz-700 hover:underline">{a.datei ? "📎 " : ""}{a.lieferant}</Link><div className="text-xs text-slate-500">{[a.rechnungsNr, a.projekt && `#${a.projekt.nummer} ${a.projekt.titel}`].filter(Boolean).join(" · ")}</div></td>
+                    <td><Link href={`/finanzen/ausgaben/${a.id}`} className="font-medium text-oz-700 hover:underline">{a.datei ? "" : ""}{a.lieferant}</Link><div className="text-xs text-slate-500">{[a.rechnungsNr, a.projekt && `#${a.projekt.nummer} ${a.projekt.titel}`].filter(Boolean).join(" · ")}</div></td>
                     <td>{a.kategorie}</td>
                     <td className="text-right tabular-nums">{euro(a.netto)}</td>
                     <td className="text-right tabular-nums">{euro(a.brutto)}</td>
                     <td className="whitespace-nowrap text-right">
                       {a.bezahlt ? <span className="text-xs text-emerald-700">✓ bezahlt</span> : <form action={ausgabeBezahlt.bind(null, a.id)} className="inline"><button className="text-xs text-oz-600 hover:underline">bezahlt?</button></form>}
-                      {a.exportiertAm && <span className="ml-2 text-xs text-slate-400" title={`exportiert ${datum(a.exportiertAm)}`}>⇪</span>}
+                      {a.exportiertAm && <span className="ml-2 text-xs text-slate-500" title={`exportiert ${datum(a.exportiertAm)}`}>⇪</span>}
                       <form action={ausgabeLoeschen.bind(null, a.id)} className="ml-2 inline"><button className="text-slate-300 hover:text-red-600" aria-label="löschen">✕</button></form>
                     </td>
                   </tr>

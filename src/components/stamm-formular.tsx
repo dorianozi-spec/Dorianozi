@@ -21,7 +21,7 @@ export function StammFormular({ gruppen, werte, action, knopf, children }: {
               const label = (
                 <span className="label">
                   {f.label}{f.pflicht && <span className="text-red-600"> *</span>}
-                  {f.geheim && <span title="wird verschlüsselt gespeichert" className="ml-1 text-xs text-slate-400">🔒</span>}
+                  {f.geheim && <span title="wird verschlüsselt gespeichert" className="ml-1 text-xs text-slate-500">🔒</span>}
                 </span>
               );
               const hinweis = f.hinweis && <span className="mt-1 block text-xs text-slate-500">{f.hinweis}</span>;

@@ -1,52 +1,59 @@
+// Sicherheit › Benutzer & Rollen: wer darf in das CRM und welche Bereiche sieht welche Rolle. Nur für den Chef.
+import Link from "next/link";
+import type { Rolle } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireBenutzer, NUR_ADMIN } from "@/lib/auth";
-import { datum, ROLLE_TEXT } from "@/lib/format";
+import { ROLLE_TEXT } from "@/lib/format";
+import { BEREICHE } from "@/lib/bereiche";
 import { benutzerAktivUmschalten, benutzerAnlegen, zweiFaktorZuruecksetzen } from "@/lib/aktionen/benutzer";
 import { Formular, Absenden } from "@/components/formular";
 import { Auswahl, Feld } from "@/components/feld";
-import { Kopf } from "@/components/ui";
+import { Abschnitt, Chip, Kopf } from "@/components/ui";
+import { Zeichen } from "@/components/symbole";
 
 export const dynamic = "force-dynamic";
 
+const ROLLEN: Rolle[] = ["ADMIN", "BUERO", "MONTEUR"];
+
 export default async function BenutzerSeite() {
   const ich = await requireBenutzer(NUR_ADMIN);
-  const [benutzer, protokoll] = await Promise.all([
-    db.benutzer.findMany({ orderBy: { name: "asc" } }),
-    db.protokoll.findMany({ orderBy: { zeitpunkt: "desc" }, take: 30, include: { benutzer: { select: { name: true } } } }),
-  ]);
+  const benutzer = await db.benutzer.findMany({ orderBy: { name: "asc" } });
   return (
     <>
-      <Kopf titel="Benutzer & Sicherheit" unter="Wer darf in das System – und was wurde zuletzt gemacht" />
-      <div className="grid gap-6 lg:grid-cols-3">
-        <section className="karte overflow-x-auto lg:col-span-2">
+      <Kopf titel="Benutzer & Rollen" unter="Wer darf in das CRM. Jede Änderung steht im Änderungsprotokoll.">
+        <Link href="/sicherheit/protokoll" className="btn-zweit">Änderungsprotokoll</Link>
+      </Kopf>
+      <div className="grid items-start gap-6 lg:grid-cols-3 [&>*]:min-w-0">
+        <div className="flaeche-plan overflow-x-auto lg:col-span-2">
           <table className="tabelle">
-            <thead><tr><th>Name</th><th>Rolle</th><th>2FA</th><th>Status</th><th /></tr></thead>
+            <thead><tr><th>Name</th><th>Rolle</th><th>Zwei-Faktor</th><th>Zugang</th><th><span className="sr-only">Aktionen</span></th></tr></thead>
             <tbody>
               {benutzer.map((b) => (
                 <tr key={b.id}>
-                  <td><div className="font-medium">{b.name}</div><div className="text-xs text-slate-500">{b.email}</div></td>
-                  <td>{ROLLE_TEXT[b.rolle]}</td>
-                  <td>{b.totpAktiv ? "✓ aktiv" : <span className="text-amber-700">noch nicht</span>}</td>
-                  <td>{b.aktiv ? "aktiv" : <span className="text-red-700">gesperrt</span>}</td>
-                  <td className="space-x-3 whitespace-nowrap text-sm">
-                    {b.id !== ich.id && (
-                      <form action={benutzerAktivUmschalten.bind(null, b.id)} className="inline">
-                        <button className="text-oz-600 hover:underline">{b.aktiv ? "Sperren" : "Entsperren"}</button>
-                      </form>
-                    )}
-                    {b.totpAktiv && b.id !== ich.id && (
-                      <form action={zweiFaktorZuruecksetzen.bind(null, b.id)} className="inline">
-                        <button className="text-oz-600 hover:underline" title="Z. B. bei neuem Handy">2FA zurücksetzen</button>
-                      </form>
-                    )}
+                  <td><div className="font-semibold">{b.name}</div><div className="text-sm text-slate-500">{b.email}</div></td>
+                  <td className="whitespace-nowrap">{ROLLE_TEXT[b.rolle]}</td>
+                  <td>{b.totpAktiv ? <Chip ton="ok">Aktiv</Chip> : <Chip ton="warnung">Noch nicht</Chip>}</td>
+                  <td>{b.aktiv ? <Chip>Aktiv</Chip> : <Chip ton="gefahr">Gesperrt</Chip>}</td>
+                  <td>
+                    <div className="flex flex-wrap justify-end gap-2">
+                      {b.id !== ich.id && (
+                        <form action={benutzerAktivUmschalten.bind(null, b.id)}>
+                          <button className="btn-leise btn-klein">{b.aktiv ? "Sperren" : "Entsperren"}</button>
+                        </form>
+                      )}
+                      {b.totpAktiv && b.id !== ich.id && (
+                        <form action={zweiFaktorZuruecksetzen.bind(null, b.id)}>
+                          <button className="btn-leise btn-klein" title="Z. B. bei neuem Handy">Zwei-Faktor zurücksetzen</button>
+                        </form>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </section>
-        <section className="karte">
-          <h2 className="mb-3 text-lg font-semibold">Neuen Benutzer anlegen</h2>
+        </div>
+        <Abschnitt titel="Neuen Benutzer anlegen">
           <Formular action={benutzerAnlegen}>
             <Feld name="name" label="Name" pflicht />
             <Feld name="email" label="E-Mail" typ="email" pflicht />
@@ -54,23 +61,32 @@ export default async function BenutzerSeite() {
             <Feld name="passwort" label="Startpasswort" typ="password" pflicht hinweis="Mind. 12 Zeichen. Bitte persönlich übergeben." autoComplete="new-password" />
             <Absenden>Anlegen</Absenden>
           </Formular>
-        </section>
+        </Abschnitt>
       </div>
-      <section className="karte mt-6 overflow-x-auto">
-        <h2 className="mb-3 text-lg font-semibold">Änderungsprotokoll (letzte 30)</h2>
-        <table className="tabelle">
-          <thead><tr><th>Zeit</th><th>Wer</th><th>Was</th></tr></thead>
-          <tbody>
-            {protokoll.map((p) => (
-              <tr key={p.id}>
-                <td className="whitespace-nowrap text-slate-500">{datum(p.zeitpunkt)} {p.zeitpunkt.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" })}</td>
-                <td>{p.benutzer?.name ?? "System"}</td>
-                <td>{p.objekt} {p.aktion}{p.details ? ` (${p.details})` : ""}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
+
+      <Abschnitt titel="Was sieht welche Rolle?" className="mt-6">
+        <p className="mb-3 text-sm text-slate-600">Jede Rolle sieht nur die Bereiche und Seiten, die sie braucht. Alles andere ist ausgeblendet und gesperrt.</p>
+        <div className="overflow-x-auto">
+          <table className="tabelle">
+            <thead><tr><th>Bereich</th>{ROLLEN.map((r) => <th key={r}>{ROLLE_TEXT[r]}</th>)}</tr></thead>
+            <tbody>
+              {BEREICHE.map((bereich) => (
+                <tr key={bereich.id}>
+                  <td className="font-semibold"><span className="inline-flex items-center gap-2"><Zeichen name={bereich.zeichen} className="h-4 w-4 text-slate-500" />{bereich.text}</span></td>
+                  {ROLLEN.map((r) => {
+                    const sicht = bereich.reiter.filter((x) => !x.rollen || x.rollen.includes(r));
+                    return (
+                      <td key={r} className="text-sm">
+                        {sicht.length === 0 ? <span className="text-slate-500">nicht sichtbar</span> : sicht.length === bereich.reiter.length ? "alles" : sicht.map((x) => x.text).join(", ")}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Abschnitt>
     </>
   );
 }

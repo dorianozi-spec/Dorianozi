@@ -26,7 +26,7 @@ export default async function MaterialSeite() {
               <h2 className="mb-2 font-semibold">{k}</h2>
               <ul className="divide-y divide-slate-100">
                 {alle.filter((m) => m.kategorie === k).map((m) => (
-                  <li key={m.id} className={`flex flex-wrap items-center justify-between gap-2 py-2 ${m.aktiv ? "" : "text-slate-400 line-through"}`}>
+                  <li key={m.id} className={`flex flex-wrap items-center justify-between gap-2 py-2 ${m.aktiv ? "" : "text-slate-500 line-through"}`}>
                     <span className="min-w-0 flex-1">{m.bezeichnung} <span className="text-sm text-slate-500">({m.einheit})</span></span>
                     <Formular action={materialPreis.bind(null, m.id)} className="flex items-center gap-1.5">
                       <input name="ekPreis" defaultValue={t(m.ekPreis)} inputMode="decimal" placeholder="EK €" aria-label="Einkaufspreis" className="feld w-20 px-2 py-1 text-right text-sm" />
@@ -35,7 +35,7 @@ export default async function MaterialSeite() {
                       <Absenden className="rounded-lg px-2 py-1 text-sm text-oz-600 hover:bg-oz-50">✓</Absenden>
                     </Formular>
                     <form action={materialUmschalten.bind(null, m.id)}>
-                      <button className="text-sm text-slate-400 hover:text-oz-600" title={m.aktiv ? "Ausblenden" : "Wieder anzeigen"}>{m.aktiv ? "👁" : "↺"}</button>
+                      <button className="text-sm text-slate-500 hover:text-oz-600" title={m.aktiv ? "Ausblenden" : "Wieder anzeigen"}>{m.aktiv ? "👁" : "↺"}</button>
                     </form>
                   </li>
                 ))}

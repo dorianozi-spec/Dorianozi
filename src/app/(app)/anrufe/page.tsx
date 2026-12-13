@@ -49,9 +49,9 @@ export default async function Anrufe() {
     return (
       <article key={a.id} className={`bon ${a.dringend && a.status !== "ERLEDIGT" ? "bon-dringend" : ""} ${a.status === "ERLEDIGT" ? "opacity-70" : ""}`}>
         <div className="flex items-center justify-between gap-2 border-b border-dashed border-slate-300 px-4 py-2 font-mono text-xs text-slate-500">
-          <span className="truncate">{a.richtung === "EIN" ? "☎" : "↗"} {tag(a.zeit)} {uhr(a.zeit)}{dauer(a.dauerSek) ? ` · ${dauer(a.dauerSek)}` : ""}</span>
+          <span className="truncate">{a.richtung === "EIN" ? "Eingang" : "Ausgang"} · {tag(a.zeit)} {uhr(a.zeit)}{dauer(a.dauerSek) ? ` · ${dauer(a.dauerSek)}` : ""}</span>
           <span className="flex shrink-0 items-center gap-1 whitespace-nowrap">
-            {a.quelle === "ki-agent" && <span className="rounded bg-violet-100 px-1.5 text-violet-800">✨ KI</span>}
+            {a.quelle === "ki-agent" && <span className="rounded bg-violet-100 px-1.5 text-violet-800">KI</span>}
             {a.dringend && <span className="rounded bg-red-600 px-1.5 font-semibold text-white">DRINGEND</span>}
           </span>
         </div>
@@ -63,10 +63,10 @@ export default async function Anrufe() {
           </div>
           {kontakt && (kontakt.strasse || kontakt.ort || kontakt.email) && <div className="text-xs text-slate-500">{[kontakt.firma, kontakt.strasse, [kontakt.plz, kontakt.ort].filter(Boolean).join(" "), kontakt.email].filter(Boolean).join(" · ")}</div>}
           {text && text !== anliegen && <p className="whitespace-pre-wrap text-sm text-slate-600">{text}</p>}
-          {decrypt(a.transkript) && <details className="text-sm"><summary className="cursor-pointer text-xs text-slate-400">Gespräch nachlesen</summary><p className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap rounded bg-slate-50 p-2 font-mono text-xs text-slate-600">{decrypt(a.transkript)}</p></details>}
+          {decrypt(a.transkript) && <details className="text-sm"><summary className="cursor-pointer text-xs text-slate-500">Gespräch nachlesen</summary><p className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap rounded bg-slate-50 p-2 font-mono text-xs text-slate-600">{decrypt(a.transkript)}</p></details>}
           <div className="flex flex-wrap items-center gap-1.5 pt-1">
             {a.kategorie && <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${KATEGORIE_STIL[a.kategorie] ?? ""}`}>{KATEGORIE_TEXT[a.kategorie] ?? a.kategorie}</span>}
-            {a.bearbeiterId && a.status !== "NEU" && <span className="text-xs text-slate-400">👤 {bName.get(a.bearbeiterId)}</span>}
+            {a.bearbeiterId && a.status !== "NEU" && <span className="text-xs text-slate-500">{bName.get(a.bearbeiterId)}</span>}
           </div>
         </div>
         <div className="flex flex-wrap gap-1.5 border-t border-slate-100 px-4 py-2.5">
@@ -75,11 +75,11 @@ export default async function Anrufe() {
           {a.status === "ERLEDIGT" && <form action={anrufStatus.bind(null, a.id, "IN_ARBEIT")}><button className="rounded-md px-2.5 py-1 text-xs text-slate-500 hover:bg-slate-100">↺ Wieder öffnen</button></form>}
           {buero && a.status !== "ERLEDIGT" && (
             <>
-              {!k && <form action={anrufAlsKunde.bind(null, a.id)}><button className="rounded-md bg-flaeche px-2.5 py-1 text-xs ring-1 ring-slate-200 hover:bg-slate-50">👤 Kunde anlegen</button></form>}
-              {k && <form action={anrufZuProjekt.bind(null, a.id)}><button className="rounded-md bg-flaeche px-2.5 py-1 text-xs ring-1 ring-slate-200 hover:bg-slate-50">🗂 {a.projektId ? "Projekt" : "Projekt anlegen"}</button></form>}
-              {k && <Link href={`/belege/neu?art=ANGEBOT&kunde=${k.id}`} className="rounded-md bg-flaeche px-2.5 py-1 text-xs ring-1 ring-slate-200 hover:bg-slate-50">🧾 Angebot</Link>}
-              <Link href={`/plantafel/neu?${new URLSearchParams({ ...(k?.standorte[0] ? { standort: k.standorte[0].id } : {}), ...(a.projektId ? { projekt: a.projektId } : {}), ...(a.kategorie === "STOERUNG" ? { art: "REPARATUR" } : {}) })}`} className="rounded-md bg-flaeche px-2.5 py-1 text-xs ring-1 ring-slate-200 hover:bg-slate-50">📅 Einsatz</Link>
-              <form action={anrufInPosteingang.bind(null, a.id)}><button className="rounded-md px-2 py-1 text-xs text-slate-400 hover:text-oz-600">→ Posteingang</button></form>
+              {!k && <form action={anrufAlsKunde.bind(null, a.id)}><button className="rounded-md bg-flaeche px-2.5 py-1 text-xs ring-1 ring-slate-200 hover:bg-slate-50">Kunde anlegen</button></form>}
+              {k && <form action={anrufZuProjekt.bind(null, a.id)}><button className="rounded-md bg-flaeche px-2.5 py-1 text-xs ring-1 ring-slate-200 hover:bg-slate-50">{a.projektId ? "Auftrag" : "Auftrag anlegen"}</button></form>}
+              {k && <Link href={`/belege/neu?art=ANGEBOT&kunde=${k.id}`} className="rounded-md bg-flaeche px-2.5 py-1 text-xs ring-1 ring-slate-200 hover:bg-slate-50">Angebot</Link>}
+              <Link href={`/plantafel/neu?${new URLSearchParams({ ...(k?.standorte[0] ? { standort: k.standorte[0].id } : {}), ...(a.projektId ? { projekt: a.projektId } : {}), ...(a.kategorie === "STOERUNG" ? { art: "REPARATUR" } : {}) })}`} className="rounded-md bg-flaeche px-2.5 py-1 text-xs ring-1 ring-slate-200 hover:bg-slate-50">Einsatz</Link>
+              <form action={anrufInPosteingang.bind(null, a.id)}><button className="rounded-md px-2 py-1 text-xs text-slate-500 hover:text-oz-600">→ Anfragen</button></form>
             </>
           )}
         </div>
@@ -120,9 +120,9 @@ export default async function Anrufe() {
                 <span className="rounded-full bg-flaeche px-2 text-sm text-slate-500">{bons.length}</span>
               </h2>
               <div className="space-y-3">
-                {bons.length === 0 ? <p className="px-1 py-6 text-center text-sm text-slate-400">{s.status === "NEU" ? "Keine neuen Anrufe." : "–"}</p> : bons.map(bon)}
+                {bons.length === 0 ? <p className="px-1 py-6 text-center text-sm text-slate-500">{s.status === "NEU" ? "Keine neuen Anrufe." : "–"}</p> : bons.map(bon)}
               </div>
-              {s.status === "ERLEDIGT" && bons.length > 0 && <p className="mt-2 px-1 text-xs text-slate-400">die letzten 7 Tage</p>}
+              {s.status === "ERLEDIGT" && bons.length > 0 && <p className="mt-2 px-1 text-xs text-slate-500">die letzten 7 Tage</p>}
             </section>
           );
         })}

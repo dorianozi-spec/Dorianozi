@@ -11,6 +11,7 @@ import type { FormZustand } from "@/components/formular";
 import type { ProjektStatus, ZeitArt, ProtokollTyp } from "@prisma/client";
 import { TYP_REIHENFOLGE } from "@/lib/protokolle";
 import { offenePflichtprotokolle } from "@/lib/pflicht";
+import { anfragenNachAuftrag } from "@/lib/anfragen-sync";
 
 const STATI: ProjektStatus[] = ["ANFRAGE", "ANGEBOT", "AUFTRAG", "IN_ARBEIT", "ERLEDIGT", "ABGERECHNET", "VERLOREN"];
 
@@ -24,19 +25,21 @@ export async function projektSpeichern(id: string | null, _: FormZustand, fd: Fo
   const daten = { titel, kundeId, standortId: text(fd, "standortId"), status: STATI.includes(status) ? status : "ANFRAGE", beschreibung: encrypt(text(fd, "beschreibung")), pflichtProtokolle: pflicht };
   const p = id ? await db.projekt.update({ where: { id }, data: daten }) : await db.projekt.create({ data: daten });
   await protokoll(b.id, id ? "geändert" : "angelegt", "Projekt", p.id);
-  redirect(`/projekte/${p.id}`);
+  await anfragenNachAuftrag(p.id, p.status, b.id);
+  redirect(`/auftraege/${p.id}`);
 }
 
 export async function projektStatus(id: string, status: ProjektStatus) {
   const b = await requireBenutzer(DARF_BEARBEITEN);
   if (status === "ERLEDIGT" || status === "ABGERECHNET") {
     const offen = await offenePflichtprotokolle(id);
-    if (offen.length) redirect(`/projekte/${id}?pflicht=offen`);
+    if (offen.length) redirect(`/auftraege/${id}?pflicht=offen`);
   }
   await db.projekt.update({ where: { id }, data: { status } });
   await protokoll(b.id, "Status geändert", "Projekt", id, status);
-  revalidatePath(`/projekte/${id}`);
-  revalidatePath("/projekte");
+  await anfragenNachAuftrag(id, status, b.id);
+  revalidatePath(`/auftraege/${id}`);
+  revalidatePath("/auftraege");
 }
 
 // ───────── Auftragsakte: Notizen & Dateien ─────────
@@ -46,7 +49,7 @@ export async function projektNotiz(projektId: string, _: FormZustand, fd: FormDa
   const t = text(fd, "notiz");
   if (!t) return { fehler: "Bitte eine Notiz eingeben." };
   await db.projektEintrag.create({ data: { projektId, art: "NOTIZ", benutzerId: b.id, text: encrypt(t) } });
-  revalidatePath(`/projekte/${projektId}`);
+  revalidatePath(`/auftraege/${projektId}`);
   return { ok: "Notiz gespeichert." };
 }
 
@@ -54,7 +57,7 @@ export async function projektEintragLoeschen(id: string) {
   const b = await requireBenutzer(DARF_BEARBEITEN);
   const e = await db.projektEintrag.delete({ where: { id } });
   await protokoll(b.id, `${e.art === "NOTIZ" ? "Notiz" : "Datei"} gelöscht`, "Projekt", e.projektId, e.betreff ?? e.name ?? undefined);
-  revalidatePath(`/projekte/${e.projektId}`);
+  revalidatePath(`/auftraege/${e.projektId}`);
 }
 
 // ───────── Zeiterfassung ─────────

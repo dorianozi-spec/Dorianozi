@@ -54,7 +54,7 @@ export default async function Anfrage({ searchParams }: { searchParams: Promise<
             <div className="col-span-2"><Absenden className="btn-primaer w-full">Anfrage absenden</Absenden></div>
           </Formular>
         </div>
-        <p className="mt-4 text-center text-xs text-slate-400">{firma}</p>
+        <p className="mt-4 text-center text-xs text-slate-500">{firma}</p>
       </div>
     </main>
   );

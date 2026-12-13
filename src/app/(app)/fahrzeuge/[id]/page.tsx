@@ -58,7 +58,7 @@ export default async function FahrzeugSeite({ params }: { params: Promise<{ id: 
               <section className="karte">
                 <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
                   <h2 className="text-lg font-semibold">Fahrten außerhalb der Arbeitszeit</h2>
-                  {letzte && <a href={`https://www.openstreetmap.org/?mlat=${letzte.lat}&mlon=${letzte.lon}#map=15/${letzte.lat}/${letzte.lon}`} target="_blank" rel="noreferrer" className="text-sm text-oz-600 hover:underline">📍 letzte Position {letzte.zeit.toLocaleString("de-DE", { timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</a>}
+                  {letzte && <a href={`https://www.openstreetmap.org/?mlat=${letzte.lat}&mlon=${letzte.lon}#map=15/${letzte.lat}/${letzte.lon}`} target="_blank" rel="noreferrer" className="text-sm text-oz-600 hover:underline">letzte Position {letzte.zeit.toLocaleString("de-DE", { timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</a>}
                 </div>
                 <p className="mb-3 text-sm text-slate-500">{f.gpsGeraet ? "Fahrten mit passendem Einsatz in der Plantafel gelten automatisch als dienstlich." : "Kein GPS-Tracker eingetragen (Bearbeiten → GPS-Tracker & Tankkarte)."}</p>
                 <FahrtenListe fahrten={fahrten} />
