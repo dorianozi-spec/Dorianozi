@@ -4,12 +4,16 @@ import { requireBenutzer, DARF_BEARBEITEN } from "@/lib/auth";
 import { anlageTermine } from "@/lib/termine";
 import { kundenName, datum, schriftAuf } from "@/lib/format";
 import { wochenstart, kalenderwoche, berlinTag, berlinZeit, naechsterGeburtstag, ABWESENHEIT_TEXT, ABWESENHEIT_STIL, EINSATZ_TEXT } from "@/lib/team";
-import { Kopf } from "@/components/ui";
+import { Chip, Kopf } from "@/components/ui";
+import { Zeichen } from "@/components/symbole";
+import { feiertagAm } from "@/lib/feiertage";
+import { nettoMinuten, minutenText } from "@/lib/zeit";
 
 export const dynamic = "force-dynamic";
 
 const TAG = 86400_000;
 const WOCHENTAG = ["Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+const WOCHENTAG_LANG = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
 const ART_FARBE: Record<string, string> = {
   WARTUNG: "#0077d6", DICHTHEIT: "#0891b2", REPARATUR: "#ea580c", MONTAGE: "#7c3aed", NOTDIENST: "#dc2626", BESICHTIGUNG: "#65a30d", SONSTIGES: "#64748b",
 };
@@ -27,7 +31,7 @@ export default async function Plantafel({ searchParams }: { searchParams: Promis
 
   const [mitarbeiter, einsaetze, abwesenheiten, anlagen] = await Promise.all([
     db.mitarbeiter.findMany({ where: { aktiv: true }, orderBy: { nachname: "asc" }, select: { id: true, vorname: true, nachname: true, farbe: true, geburtstag: true, benutzerId: true } }),
-    db.einsatz.findMany({ where: { beginn: { lt: bis }, ende: { gt: von } }, orderBy: { beginn: "asc" }, include: { mitarbeiter: { select: { id: true } }, standort: { select: { ort: true } } } }),
+    db.einsatz.findMany({ where: { beginn: { lt: bis }, ende: { gt: von } }, orderBy: { beginn: "asc" }, include: { mitarbeiter: { select: { id: true } }, standort: { select: { ort: true, kunde: { select: { typ: true, firma: true, vorname: true, nachname: true } } } } } }),
     db.abwesenheit.findMany({ where: { von: { lt: bis }, bis: { gte: von } } }),
     darf ? db.anlage.findMany({ include: { standort: { include: { kunde: true } }, einsaetze: { where: { beginn: { gte: new Date(Date.now() - 7 * TAG) } }, select: { id: true } } } }) : Promise.resolve([]),
   ]);
@@ -35,6 +39,17 @@ export default async function Plantafel({ searchParams }: { searchParams: Promis
   const ich = mitarbeiter.find((m) => m.benutzerId === b.id);
   const nurIch = !darf && ich && !sp.alle;
   const zeilen = nurIch ? [ich] : mitarbeiter;
+  // Eigene gestempelte Zeiten der Woche (für den Wochenkalender am Handy)
+  const [meineZeiten, meinSoll] = ich
+    ? await Promise.all([
+        db.zeiteintrag.findMany({ where: { mitarbeiterId: ich.id, beginn: { gte: von, lt: bis } }, orderBy: { beginn: "asc" } }),
+        db.mitarbeiter.findUnique({ where: { id: ich.id }, select: { wochenstunden: true } }),
+      ])
+    : [[], null];
+  const alleTage = Array.from({ length: 7 }, (_, i) => new Date(mo.getTime() + i * TAG));
+  const alleKeys = alleTage.map((t) => t.toISOString().slice(0, 10));
+  const zeitAm = (key: string) => meineZeiten.filter((z) => berlinTag(z.beginn) === key);
+  const wocheMin = meineZeiten.filter((z) => alleKeys.includes(berlinTag(z.beginn))).reduce((s, z) => s + nettoMinuten(z), 0);
 
   const amTag = (key: string, t: { beginn: Date; ende: Date }) => berlinTag(t.beginn) <= key && berlinTag(t.ende) >= key;
   const abwAm = (mid: string, key: string) => abwesenheiten.find((a) => a.mitarbeiterId === mid && a.von.toISOString().slice(0, 10) <= key && a.bis.toISOString().slice(0, 10) >= key);
@@ -53,11 +68,10 @@ export default async function Plantafel({ searchParams }: { searchParams: Promis
     .sort((x, y) => x!.am.getTime() - y!.am.getTime()) as { a: (typeof anlagen)[number]; was: string; am: Date; art: string }[];
 
   const wocheLink = (d: number) => `/plantafel?woche=${new Date(mo.getTime() + d * 7 * TAG).toISOString().slice(0, 10)}${sp.alle ? "&alle=1" : ""}`;
-  const meineHeute = ich ? einsaetze.filter((e) => e.mitarbeiter.some((m) => m.id === ich.id) && berlinTag(e.ende) >= heuteKey) : [];
 
   return (
     <>
-      <Kopf titel="Plantafel" unter={`KW ${kalenderwoche(mo)} · ${datum(tage[0])} – ${datum(tage[5])}`}>
+      <Kopf titel={nurIch ? "Meine Woche" : "Plantafel"} unter={`KW ${kalenderwoche(mo)} · ${datum(alleTage[0])} – ${datum(alleTage[6])}`}>
         <Link href={wocheLink(-1)} className="btn-zweit" aria-label="Vorige Woche">‹</Link>
         <Link href="/plantafel" className="btn-zweit">Heute</Link>
         <Link href={wocheLink(1)} className="btn-zweit" aria-label="Nächste Woche">›</Link>
@@ -101,7 +115,7 @@ export default async function Plantafel({ searchParams }: { searchParams: Promis
                           {abw && <div className={`mb-1 rounded border px-2 py-1 text-xs font-medium ${darf ? ABWESENHEIT_STIL[abw.art] : ABWESENHEIT_STIL.SONSTIGES}`}>{darf ? ABWESENHEIT_TEXT[abw.art] : "Abwesend"}</div>}
                           {es.map((e) => (
                             <Link key={e.id} href={`/plantafel/${e.id}`} title={e.titel}
-                              className={`mb-1 block rounded-md border-l-4 bg-flaeche px-2 py-1 text-xs shadow-sm ring-1 ring-slate-200 hover:ring-oz-500 ${e.erledigt ? "opacity-50" : ""} ${sp.neu === e.id ? "ring-2 ring-emerald-500" : ""}`}
+                              className={`mb-1 block rounded-md border-l-4 bg-flaeche px-2 py-1 text-xs shadow-sm ring-1 ring-slate-200 hover:ring-oz-500 ${e.erledigt ? "bg-slate-50" : ""} ${sp.neu === e.id ? "ring-2 ring-emerald-500" : ""}`}
                               style={{ borderLeftColor: ART_FARBE[e.art] }}>
                               <div className="font-medium text-slate-500">{berlinTag(e.beginn) === key ? berlinZeit(e.beginn) : "…"}–{berlinTag(e.ende) === key ? berlinZeit(e.ende) : "…"} {e.erledigt && "✓"}</div>
                               <div className="truncate font-medium">{e.titel}</div>
@@ -123,34 +137,66 @@ export default async function Plantafel({ searchParams }: { searchParams: Promis
             </div>
           </div>
 
-          {/* Handy: Tagesliste */}
-          <div className="space-y-4 md:hidden">
-            {ich && meineHeute.length > 0 && !sp.woche && (
-              <div className="rounded-xl bg-oz-600 p-4 text-white">
-                <div className="text-sm opacity-80">Ihr nächster Einsatz</div>
-                <Link href={`/plantafel/${meineHeute[0].id}`} className="mt-1 block text-lg font-semibold">{meineHeute[0].titel}</Link>
-                <div className="text-sm opacity-90">{datum(meineHeute[0].beginn)} · {berlinZeit(meineHeute[0].beginn)} Uhr{meineHeute[0].standort?.ort ? ` · ${meineHeute[0].standort.ort}` : ""}</div>
+          {/* Handy: Wochenkalender mit allem, was eingetragen ist */}
+          <div className="md:hidden">
+            {ich && (
+              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2 rounded-[var(--radius-gross)] border border-slate-200 bg-flaeche px-4 py-3">
+                <span className="text-[15px] text-slate-600">Gearbeitet diese Woche</span>
+                <span className="text-lg font-bold tabular-nums">{minutenText(wocheMin)}{meinSoll?.wochenstunden ? <span className="text-[15px] font-normal text-slate-600"> von {meinSoll.wochenstunden} h</span> : null}</span>
               </div>
             )}
-            {tagKeys.map((key, i) => {
-              const es = einsaetze.filter((e) => amTag(key, e) && e.mitarbeiter.some((x) => zeilen.some((z) => z.id === x.id)));
-              const abw = zeilen.map((m) => ({ m, a: abwAm(m.id, key) })).filter((x) => x.a);
-              if (i === 5 && es.length === 0) return null;
-              return (
-                <section key={key}>
-                  <h2 className={`mb-2 text-sm font-semibold ${key === heuteKey ? "text-oz-700" : "text-slate-500"}`}>{WOCHENTAG[i]}, {datum(tage[i])}{key === heuteKey && " · heute"}</h2>
-                  {es.length === 0 && abw.length === 0 && <div className="rounded-lg border border-dashed border-slate-200 p-3 text-sm text-slate-500">Nichts geplant</div>}
-                  {abw.map(({ m, a }) => <div key={m.id} className="mb-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600">{m.vorname}: {darf ? ABWESENHEIT_TEXT[a!.art] : "abwesend"}</div>)}
-                  {es.map((e) => (
-                    <Link key={e.id} href={`/plantafel/${e.id}`} className={`mb-2 block rounded-xl border-l-4 bg-flaeche p-3 shadow-sm ring-1 ring-slate-200 ${e.erledigt ? "opacity-50" : ""}`} style={{ borderLeftColor: ART_FARBE[e.art] }}>
-                      <div className="flex justify-between text-sm text-slate-500"><span>{berlinZeit(e.beginn)}–{berlinZeit(e.ende)} · {EINSATZ_TEXT[e.art]}</span>{e.erledigt && <span className="text-emerald-700">✓</span>}</div>
-                      <div className="font-medium">{e.titel}</div>
-                      <div className="mt-1 flex gap-1">{e.mitarbeiter.map((x) => { const mm = mitarbeiter.find((y) => y.id === x.id); return mm ? <span key={x.id} className="rounded-full px-2 text-xs" style={{ background: mm.farbe, color: schriftAuf(mm.farbe) }}>{mm.vorname}</span> : null; })}</div>
-                    </Link>
-                  ))}
-                </section>
-              );
-            })}
+            <nav aria-label="Tage dieser Woche" className="sticky top-14 z-10 -mx-4 mb-4 grid grid-cols-7 gap-1 bg-grund px-4 py-2">
+              {alleKeys.map((key, i) => {
+                const anzahl = einsaetze.filter((e) => amTag(key, e) && e.mitarbeiter.some((x) => zeilen.some((z) => z.id === x.id))).length;
+                const frei = !!feiertagAm(key) || zeilen.some((m) => abwAm(m.id, key));
+                return (
+                  <a key={key} href={`#tag-${key}`}
+                    className={`flex min-h-14 flex-col items-center justify-center rounded-lg text-[13px] ${key === heuteKey ? "bg-oz-600 font-bold text-white dark:text-slate-50" : "border border-slate-200 bg-flaeche text-slate-700"}`}>
+                    <span>{WOCHENTAG_LANG[i].slice(0, 2)}</span>
+                    <span className="text-[17px] font-semibold tabular-nums">{alleTage[i].getUTCDate()}</span>
+                    <span className="sr-only">. {anzahl === 1 ? "1 Einsatz" : `${anzahl} Einsätze`}{feiertagAm(key) ? `, ${feiertagAm(key)}` : ""}</span>
+                    <span aria-hidden className="flex h-1.5 gap-0.5">{anzahl > 0 ? Array.from({ length: Math.min(anzahl, 3) }, (_, k) => <span key={k} className={`h-1.5 w-1.5 rounded-full ${key === heuteKey ? "bg-white" : "bg-oz-600"}`} />) : frei ? <span className={`h-1.5 w-1.5 rounded-full ${key === heuteKey ? "bg-white" : "bg-amber-500"}`} /> : null}</span>
+                  </a>
+                );
+              })}
+            </nav>
+            <div className="space-y-5">
+              {alleKeys.map((key, i) => {
+                const es = einsaetze.filter((e) => amTag(key, e) && e.mitarbeiter.some((x) => zeilen.some((z) => z.id === x.id)));
+                const abw = zeilen.map((m) => ({ m, a: abwAm(m.id, key) })).filter((x) => x.a);
+                const feiertag = feiertagAm(key);
+                const zeiten = nurIch ? zeitAm(key) : [];
+                const gearbeitet = zeiten.reduce((s, z) => s + nettoMinuten(z), 0);
+                const wochenende = i >= 5;
+                const leer = es.length === 0 && abw.length === 0 && !feiertag && zeiten.length === 0;
+                if (wochenende && leer) return <p key={key} id={`tag-${key}`} className="scroll-mt-32 text-sm text-slate-600">{WOCHENTAG_LANG[i]}, {datum(alleTage[i])}: frei</p>;
+                return (
+                  <section key={key} id={`tag-${key}`} aria-labelledby={`h-${key}`} className="scroll-mt-32">
+                    <h2 id={`h-${key}`} className={`mb-2 flex flex-wrap items-center gap-2 text-[15px] font-bold ${key === heuteKey ? "text-oz-700" : "text-slate-700"}`}>
+                      {WOCHENTAG_LANG[i]}, {datum(alleTage[i])}{key === heuteKey && <Chip ton="info">heute</Chip>}{feiertag && <Chip ton="warnung">{feiertag}</Chip>}
+                    </h2>
+                    <div className="space-y-2">
+                      {abw.map(({ m, a }) => <div key={m.id} className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[15px] text-slate-700">{nurIch ? "Sie" : m.vorname}: {darf || m.id === ich?.id ? ABWESENHEIT_TEXT[a!.art] : "abwesend"}</div>)}
+                      {es.map((e) => (
+                        <Link key={e.id} href={`/plantafel/${e.id}?von=woche`} className={`block rounded-xl border-l-4 bg-flaeche p-3 shadow-sm ring-1 ring-slate-200 hover:ring-oz-500 ${e.erledigt || e.abgeschlossenAm ? "bg-slate-50" : ""}`} style={{ borderLeftColor: ART_FARBE[e.art] }}>
+                          <span className="flex justify-between gap-2 text-sm text-slate-600"><span className="tabular-nums">{berlinTag(e.beginn) === key ? berlinZeit(e.beginn) : "…"}–{berlinTag(e.ende) === key ? berlinZeit(e.ende) : "…"} · {EINSATZ_TEXT[e.art]}</span>{(e.erledigt || e.abgeschlossenAm) && <span className="inline-flex items-center gap-1 font-semibold text-emerald-800"><Zeichen name="haken" className="h-4 w-4" />erledigt</span>}</span>
+                          <span className="block font-semibold">{e.titel}</span>
+                          {e.standort && <span className="block text-sm text-slate-600">{[kundenName(e.standort.kunde), e.standort.ort].filter(Boolean).join(" · ")}</span>}
+                          {!nurIch && <span className="mt-1 flex flex-wrap gap-1">{e.mitarbeiter.map((x) => { const mm = mitarbeiter.find((y) => y.id === x.id); return mm ? <span key={x.id} className="rounded-full px-2 text-xs font-semibold" style={{ background: mm.farbe, color: schriftAuf(mm.farbe) }}>{mm.vorname}</span> : null; })}</span>}
+                        </Link>
+                      ))}
+                      {zeiten.length > 0 && (
+                        <div className="flex items-center justify-between gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-[15px] text-emerald-900">
+                          <span className="inline-flex items-center gap-1.5"><Zeichen name="uhr" className="h-4 w-4" />Gestempelt {berlinZeit(zeiten[0].beginn)}–{zeiten[zeiten.length - 1].ende ? berlinZeit(zeiten[zeiten.length - 1].ende!) : "läuft"}</span>
+                          <b className="tabular-nums">{minutenText(gearbeitet)}</b>
+                        </div>
+                      )}
+                      {leer && <div className="rounded-lg border border-dashed border-slate-300 p-3 text-[15px] text-slate-600">Nichts geplant</div>}
+                    </div>
+                  </section>
+                );
+              })}
+            </div>
           </div>
         </>
       )}

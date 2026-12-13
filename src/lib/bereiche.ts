@@ -17,6 +17,7 @@ export type Bereich = {
 
 const BUERO: Rolle[] = ["ADMIN", "BUERO"];
 const CHEF: Rolle[] = ["ADMIN"];
+const DRAUSSEN: Rolle[] = ["ADMIN", "MONTEUR"]; // wer selbst zu Kunden fährt
 
 export const BEREICHE: Bereich[] = [
   { id: "uebersicht", text: "Übersicht", zeichen: "uebersicht", pfade: ["/aufgaben"], reiter: [
@@ -33,6 +34,7 @@ export const BEREICHE: Bereich[] = [
   { id: "auftraege", text: "Aufträge", zeichen: "auftraege", pfade: ["/auftraege", "/projekte", "/belege"], reiter: [
     { href: "/auftraege", text: "Aufträge", rollen: BUERO },
     { href: "/belege", text: "Angebote & Rechnungen", rollen: BUERO },
+    { href: "/auftraege/meine", text: "Meine Aufträge", rollen: DRAUSSEN },
   ] },
   { id: "planung", text: "Planung", zeichen: "planung", pfade: ["/plantafel", "/zeiten", "/fahrzeuge", "/personal"], reiter: [
     { href: "/plantafel", text: "Plantafel" },
@@ -75,9 +77,47 @@ export function bereicheFuer(rolle: Rolle): SichtbarerBereich[] {
     .map((b) => ({ ...b, href: b.reiter[0].href }));
 }
 
-/** Untere Leiste am Handy: vier Bereiche + "Mehr". Monteure brauchen draußen andere Bereiche als das Büro. */
+/** Untere Leiste am Handy (Büro): vier Bereiche + "Mehr". */
 export function handyBereiche(rolle: Rolle): string[] {
-  return rolle === "MONTEUR" ? ["uebersicht", "planung", "anlagen", "kunden"] : ["uebersicht", "anfragen", "kunden", "planung"];
+  return rolle === "MONTEUR" ? [] : ["uebersicht", "anfragen", "kunden", "planung"];
+}
+
+/**
+ * Ein Knopf der unteren Handy-Leiste. "muster" bestimmt, wann er aktiv ist:
+ * "/pfad" = der Pfad und alles darunter, "/pfad/*" = nur Unterseiten (z. B. ein einzelner Einsatz).
+ */
+export type HandyPunkt = { href: string; text: string; zeichen: ZeichenName; muster: string[]; bereich?: string };
+
+/** Monteure draußen: vier direkte Ziele statt Bereiche. Heute · Aufträge · Woche · Zeiten (+ Mehr). */
+const MONTEUR_LEISTE: HandyPunkt[] = [
+  { href: "/", text: "Heute", zeichen: "uebersicht", muster: ["/", "/aufgaben"] },
+  { href: "/auftraege/meine", text: "Aufträge", zeichen: "auftraege", muster: ["/auftraege/meine", "/plantafel/*", "/anlagen/*/protokoll", "/standorte/*/arbeitsbericht"] },
+  { href: "/plantafel", text: "Woche", zeichen: "planung", muster: ["/plantafel"] },
+  { href: "/zeiten", text: "Zeiten", zeichen: "uhr", muster: ["/zeiten"] },
+];
+
+export function handyLeiste(rolle: Rolle, bereiche: SichtbarerBereich[]): HandyPunkt[] {
+  if (rolle === "MONTEUR") return MONTEUR_LEISTE;
+  return handyBereiche(rolle)
+    .map((id) => bereiche.find((b) => b.id === id))
+    .filter((b): b is SichtbarerBereich => !!b)
+    .map((b) => ({ href: b.href, text: b.text, zeichen: b.zeichen, muster: [...b.pfade, ...b.reiter.map((r) => r.href)], bereich: b.id }));
+}
+
+function musterPasst(pfad: string, m: string) {
+  if (!m.includes("*")) return passt(pfad, m);
+  const teile = m.split("/"), p = pfad.split("/");
+  if (m.endsWith("/*")) return p.length >= teile.length && teile.slice(0, -1).every((t, i) => t === "*" ? !!p[i] : t === p[i]) && !!p[teile.length - 1];
+  return p.length === teile.length && teile.every((t, i) => t === "*" ? !!p[i] : t === p[i]);
+}
+
+/** Welcher Knopf der Handy-Leiste ist aktiv? (genauestes Muster gewinnt; keiner = "Mehr") */
+export function handyAktiv(pfad: string, punkte: HandyPunkt[]): HandyPunkt | undefined {
+  let best: { p: HandyPunkt; l: number } | null = null;
+  for (const p of punkte) for (const m of p.muster) {
+    if (musterPasst(pfad, m) && (!best || m.length > best.l)) best = { p, l: m.length };
+  }
+  return best?.p;
 }
 
 const passt = (pfad: string, anfang: string) => anfang === "/" ? pfad === "/" : pfad === anfang || pfad.startsWith(anfang + "/");

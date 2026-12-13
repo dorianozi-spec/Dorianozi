@@ -26,3 +26,8 @@ export function schriftAuf(hex: string | null | undefined): string {
   // Schwarz statt Nachtblau: nur so erreicht jede beliebige Farbe mit weiß ODER schwarz mindestens 4,5:1
   return (1.05 / (l + 0.05)) >= (l + 0.05) / 0.05 ? "#ffffff" : "#000000";
 }
+
+/** Zahl deutsch formatiert, höchstens 2 Nachkommastellen ("1,25"). */
+export function zahl(n: number | null | undefined): string {
+  return n == null ? "" : n.toLocaleString("de-DE", { maximumFractionDigits: 2 });
+}

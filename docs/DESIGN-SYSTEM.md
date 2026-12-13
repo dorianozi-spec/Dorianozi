@@ -32,7 +32,8 @@ Kurze Regeln, damit jede Seite gleich aussieht und gleich funktioniert. Alles Ze
 - Genau 9 Hauptbereiche: Übersicht, Anfragen, Kunden, Aufträge, Planung, Anlagen, Dokumente, Einstellungen, Sicherheit.
 - Jeder Bereich hat Reiter (zweite Ebene). Keine dritte Menüebene. Jede Seite gehört zu genau einem Bereich.
 - Neue Seite: Reiter in `src/lib/bereiche.ts` eintragen (mit `rollen`, falls nicht für alle), Seite mit `requireBenutzer(...)` schützen. Der Test `tests/navigation.test.ts` prüft, dass Sichtbarkeit und Seitenschutz übereinstimmen.
-- Handy: untere Leiste mit vier Bereichen je Rolle plus „Mehr“.
+- Handy: untere Leiste mit vier Knöpfen plus „Mehr“. Büro: vier Bereiche. Monteur: Heute · Aufträge · Woche · Zeiten (`handyLeiste` in `src/lib/bereiche.ts`); die Einsatz-Akte gehört dort zu „Aufträge“.
+- Monteur draußen: Stempeluhr (`src/components/stempeluhr.tsx`) auf Heute, in der Einsatz-Akte und unter Zeiten. Große Knöpfe (mind. 56 px), ein Fingertipp je Schritt, Pausen-Hinweis nach ArbZG § 4.
 
 ## Adressen, Zurück und Zustand
 

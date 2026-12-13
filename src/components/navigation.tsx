@@ -2,18 +2,18 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { bereichVon, reiterVon, LISTEN, type SichtbarerBereich } from "@/lib/bereiche";
+import { bereichVon, reiterVon, handyAktiv, LISTEN, type HandyPunkt, type SichtbarerBereich } from "@/lib/bereiche";
 import { ThemaUmschalter } from "./thema";
 import { Zeichen } from "./symbole";
 
-type Props = { bereiche: SichtbarerBereich[]; handy: string[]; name: string; rolle: string; abmelden: () => Promise<void> };
+type Props = { bereiche: SichtbarerBereich[]; handy: HandyPunkt[]; name: string; rolle: string; abmelden: () => Promise<void> };
 
 /** Hauptnavigation: links eine dunkle Leiste (Computer/Tablet quer), unten eine Leiste mit 5 Knöpfen (Handy). */
 export function Navigation({ bereiche, handy, name, rolle, abmelden }: Props) {
   const pfad = usePathname();
   const aktiv = bereichVon(pfad, bereiche)?.id;
-  const unten = handy.map((id) => bereiche.find((b) => b.id === id)).filter((b): b is SichtbarerBereich => !!b);
-  const mehrAktiv = !unten.some((b) => b.id === aktiv);
+  const untenAktiv = pfad === "/mehr" ? undefined : handyAktiv(pfad, handy);
+  const mehrAktiv = !untenAktiv;
   return (
     <>
       <a href="#inhalt" className="sr-only z-50 rounded-md bg-flaeche px-4 py-2 font-semibold text-oz-700 focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Zum Inhalt springen</a>
@@ -59,21 +59,21 @@ export function Navigation({ bereiche, handy, name, rolle, abmelden }: Props) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo-dunkel.png" alt="OZ Kälte & Klimatechnik" className="h-7 w-auto" />
         </Link>
-        <span className="text-sm text-white/75">{bereiche.find((b) => b.id === aktiv)?.text}</span>
+        <span className="text-sm text-white/75">{untenAktiv?.text ?? bereiche.find((b) => b.id === aktiv)?.text}</span>
       </header>
 
       {/* Handy / Tablet hoch: untere Leiste */}
       <nav className="leiste fixed inset-x-0 bottom-0 z-20 flex border-t border-white/10 bg-leiste pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Hauptnavigation">
-        {unten.map((b) => {
-          const an = b.id === aktiv;
+        {handy.map((b) => {
+          const an = b === untenAktiv;
           return (
-            <Link key={b.id} href={b.href} aria-current={an ? "page" : undefined}
+            <Link key={b.href} href={b.href} aria-current={an ? "page" : undefined}
               className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] ${an ? "font-semibold text-polar" : "text-white/75"}`}>
               <Zeichen name={b.zeichen} className="h-6 w-6" />{b.text}
             </Link>
           );
         })}
-        <Link href="/mehr" aria-current={pfad === "/mehr" ? "page" : undefined}
+        <Link href="/mehr" aria-current={mehrAktiv ? "page" : undefined}
           className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] ${mehrAktiv ? "font-semibold text-polar" : "text-white/75"}`}>
           <Zeichen name="mehr" className="h-6 w-6" />Mehr
         </Link>

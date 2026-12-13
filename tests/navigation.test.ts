@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import type { Rolle } from "@prisma/client";
-import { BEREICHE, bereicheFuer, bereichVon, handyBereiche, reiterVon, sicheresZiel } from "@/lib/bereiche";
+import { BEREICHE, bereicheFuer, bereichVon, handyAktiv, handyLeiste, reiterVon, sicheresZiel } from "@/lib/bereiche";
 import { ANFRAGE_STATUS, UEBERGAENGE, altStatus, darfWechseln, istOffen } from "@/lib/anfragen";
 import { AUFTRAG_SCHRITTE, WEITER } from "@/lib/auftraege";
 import { dublettenBewerten, normTelefon } from "@/lib/dubletten-pruefen";
@@ -28,12 +28,12 @@ describe("Hauptnavigation", () => {
   });
 
   it("Sichtbarkeit je Rolle passt zur Zugriffsprüfung der Seite", () => {
-    // requireBenutzer(NUR_ADMIN) → nur Chef, requireBenutzer(DARF_BEARBEITEN) → Chef + Büro, requireBenutzer() → alle
+    // requireBenutzer(NUR_ADMIN) → nur Chef, requireBenutzer(DARF_BEARBEITEN) → Chef + Büro, requireBenutzer(DRAUSSEN) → Chef + Monteur, requireBenutzer() → alle
     for (const b of BEREICHE) for (const r of b.reiter) {
       const code = readFileSync(seite(r.href), "utf8");
       const aufruf = code.match(/requireBenutzer\(([^)]*)\)/)?.[1]?.trim();
       expect(aufruf, `${r.href} ohne requireBenutzer`).not.toBeUndefined();
-      const seitenRollen = aufruf === "NUR_ADMIN" ? ["ADMIN"] : aufruf === "DARF_BEARBEITEN" ? ["ADMIN", "BUERO"] : aufruf === "" ? ROLLEN : null;
+      const seitenRollen = aufruf === "NUR_ADMIN" ? ["ADMIN"] : aufruf === "DARF_BEARBEITEN" ? ["ADMIN", "BUERO"] : aufruf === "DRAUSSEN" ? ["ADMIN", "MONTEUR"] : aufruf === "" ? ROLLEN : null;
       expect(seitenRollen, `${r.href}: ${aufruf}`).not.toBeNull();
       expect([...(r.rollen ?? ROLLEN)].sort(), r.href).toEqual([...seitenRollen!].sort());
     }
@@ -42,7 +42,8 @@ describe("Hauptnavigation", () => {
   it("Monteure sehen keine Büro- oder Chef-Seiten", () => {
     const m = bereicheFuer("MONTEUR");
     const ziele = m.flatMap((b) => b.reiter.map((r) => r.href));
-    expect(m.map((b) => b.id)).not.toContain("auftraege");
+    // Aufträge: Monteure sehen nur ihre eigenen Einsätze, keine Preise/Belege
+    expect(m.find((b) => b.id === "auftraege")?.reiter.map((r) => r.href)).toEqual(["/auftraege/meine"]);
     for (const verboten of ["/anfragen", "/belege", "/finanzen", "/finanzen/ausgaben", "/personal", "/benutzer", "/integrationen", "/kalkulation", "/sicherheit/protokoll"]) expect(ziele).not.toContain(verboten);
     expect(ziele).toEqual(expect.arrayContaining(["/", "/aufgaben", "/plantafel", "/anlagen", "/kunden", "/sicherheit"]));
   });
@@ -55,17 +56,46 @@ describe("Hauptnavigation", () => {
     expect(buero).not.toContain("/benutzer");
   });
 
-  it("untere Handy-Leiste nutzt nur Bereiche, die die Rolle sieht", () => {
+  it("untere Handy-Leiste zeigt nur Ziele, die die Rolle öffnen darf", () => {
     for (const rolle of ROLLEN) {
-      const ids = bereicheFuer(rolle).map((b) => b.id);
-      for (const h of handyBereiche(rolle)) expect(ids).toContain(h);
+      const bereiche = bereicheFuer(rolle);
+      const erlaubt = bereiche.flatMap((b) => b.reiter.map((r) => r.href));
+      const leiste = handyLeiste(rolle, bereiche);
+      expect(leiste.length, rolle).toBe(4);
+      for (const p of leiste) expect(erlaubt, `${rolle} ${p.href}`).toContain(p.href);
     }
+  });
+
+  it("Monteur-Leiste: Heute · Aufträge · Woche · Zeiten, Einsatz-Akte gehört zu Aufträge", () => {
+    const leiste = handyLeiste("MONTEUR", bereicheFuer("MONTEUR"));
+    expect(leiste.map((p) => p.text)).toEqual(["Heute", "Aufträge", "Woche", "Zeiten"]);
+    const aktiv = (pfad: string) => handyAktiv(pfad, leiste)?.text;
+    expect(aktiv("/")).toBe("Heute");
+    expect(aktiv("/aufgaben")).toBe("Heute");
+    expect(aktiv("/auftraege/meine")).toBe("Aufträge");
+    expect(aktiv("/plantafel/abc123")).toBe("Aufträge");
+    expect(aktiv("/plantafel/abc123/abschluss")).toBe("Aufträge");
+    expect(aktiv("/anlagen/a1/protokoll")).toBe("Aufträge");
+    expect(aktiv("/standorte/s1/arbeitsbericht")).toBe("Aufträge");
+    expect(aktiv("/plantafel")).toBe("Woche");
+    expect(aktiv("/zeiten")).toBe("Zeiten");
+    expect(aktiv("/kunden")).toBeUndefined(); // → "Mehr"
+    expect(aktiv("/anlagen/a1")).toBeUndefined();
+  });
+
+  it("Büro-Leiste bleibt bereichsweise", () => {
+    const leiste = handyLeiste("BUERO", bereicheFuer("BUERO"));
+    expect(leiste.map((p) => p.text)).toEqual(["Übersicht", "Anfragen", "Kunden", "Planung"]);
+    expect(handyAktiv("/plantafel/abc", leiste)?.text).toBe("Planung");
+    expect(handyAktiv("/kunden/k1", leiste)?.text).toBe("Kunden");
+    expect(handyAktiv("/belege", leiste)).toBeUndefined();
   });
 
   it("ordnet Detailseiten dem richtigen Bereich und Reiter zu", () => {
     expect(bereichVon("/kunden/abc")?.id).toBe("kunden");
     expect(bereichVon("/standorte/abc")?.id).toBe("kunden");
     expect(bereichVon("/auftraege/abc")?.id).toBe("auftraege");
+    expect(bereichVon("/auftraege/meine")?.id).toBe("auftraege");
     expect(bereichVon("/projekte/abc")?.id).toBe("auftraege");
     expect(bereichVon("/finanzen/ausgaben/abc")?.id).toBe("dokumente");
     expect(bereichVon("/personal/bewerbungen/abc")?.id).toBe("planung");

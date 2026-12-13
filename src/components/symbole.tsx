@@ -36,6 +36,11 @@ const PFADE = {
   auf: <><path d="m7 14 5-5 5 5" /></>,
   ab: <><path d="m7 10 5 5 5-5" /></>,
   stift: <><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z" /></>,
+  start: <><path d="M7.5 5v14l11-7z" /></>,
+  pause: <><path d="M8.5 5.5v13M15.5 5.5v13" /></>,
+  stopp: <><rect x="6" y="6" width="12" height="12" rx="1.5" /></>,
+  auto: <><path d="M4 16.5V12l2-5.5h12l2 5.5v4.5" /><path d="M3.5 16.5h17M4 12h16" /><circle cx="7.5" cy="17" r="1.8" /><circle cx="16.5" cy="17" r="1.8" /></>,
+  navi: <><path d="m3.5 10.8 17-7.3-7.3 17-2.1-7.6z" /></>,
 } as const;
 
 export type ZeichenName = keyof typeof PFADE;

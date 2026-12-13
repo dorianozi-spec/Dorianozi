@@ -379,6 +379,7 @@ model Einsatz {
   unterschriftKunde String? // verschlüsselt
   bewertung         Int? // Kundenzufriedenheit 1–5
   bewertungText     String? // verschlüsselt
+  rueckmeldung      String? // verschlüsselt: Notiz des Monteurs ans Büro
 
   @@index([beginn])
   @@index([abgeschlossenAm])
@@ -689,10 +690,12 @@ model Zeiteintrag {
   projektId     String?
   projekt       Projekt?    @relation(fields: [projektId], references: [id], onDelete: SetNull)
   einsatzId     String?
+  pauseSeit     DateTime? // Pause läuft gerade (Stempeluhr)
   notiz         String?
   erstelltAm    DateTime    @default(now())
 
   @@index([mitarbeiterId, beginn])
+  @@index([einsatzId])
 }
 
 model Ausgabe {

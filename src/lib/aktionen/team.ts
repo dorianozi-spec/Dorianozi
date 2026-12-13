@@ -266,8 +266,11 @@ export async function einsatzLoeschen(id: string) {
 }
 
 export async function einsatzErledigt(id: string, erledigt: boolean) {
-  await requireBenutzer();
+  const b = await requireBenutzer();
+  // Monteure haken nur Einsätze ab, für die sie eingeteilt sind
+  if (b.rolle === "MONTEUR" && !(await db.einsatz.count({ where: { id, mitarbeiter: { some: { benutzerId: b.id } } } }))) return;
   await db.einsatz.update({ where: { id }, data: { erledigt } });
+  revalidatePath("/auftraege/meine");
   revalidatePath("/plantafel");
   revalidatePath(`/plantafel/${id}`);
   revalidatePath("/");

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireBenutzer } from "@/lib/auth";
-import { bereicheFuer, handyBereiche } from "@/lib/bereiche";
+import { bereicheFuer, handyAktiv, handyLeiste } from "@/lib/bereiche";
 import { abmeldenAktion } from "../../login/actions";
 import { ThemaUmschalter } from "@/components/thema";
 import { Zeichen } from "@/components/symbole";
@@ -8,8 +8,10 @@ import { Zeichen } from "@/components/symbole";
 // Handy: alle Bereiche, die nicht in der unteren Leiste stehen, mit ihren Reitern.
 export default async function Mehr() {
   const b = await requireBenutzer();
-  const unten = handyBereiche(b.rolle);
-  const bereiche = bereicheFuer(b.rolle).filter((x) => !unten.includes(x.id));
+  const alle = bereicheFuer(b.rolle);
+  const unten = handyLeiste(b.rolle, alle);
+  // Bereiche, die schon ganz in der unteren Leiste stecken, nicht noch einmal zeigen
+  const bereiche = alle.filter((x) => !unten.some((u) => u.bereich === x.id) && !x.reiter.every((r) => handyAktiv(r.href, unten)));
   return (
     <>
       <h1 className="mb-4 text-[26px] font-bold">Alle Bereiche</h1>

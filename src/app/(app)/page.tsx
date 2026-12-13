@@ -13,6 +13,8 @@ import { STATUS_TEXT } from "@/lib/anfragen";
 import { berlinTag, berlinZeit, EINSATZ_TEXT } from "@/lib/team";
 import { Abschnitt, Chip, Kennzahl, Kopf, Leer } from "@/components/ui";
 import { Zeichen } from "@/components/symbole";
+import { Stempeluhr } from "@/components/stempeluhr";
+import { stempelStand } from "@/lib/stempel";
 
 export const dynamic = "force-dynamic";
 
@@ -45,13 +47,14 @@ export default async function Heute({ searchParams }: { searchParams: Promise<{ 
   ]);
 
   const heute = einsaetze.filter((e) => berlinTag(e.beginn) <= heuteKey && berlinTag(e.ende) >= heuteKey);
+  const stand = buero ? null : await stempelStand(b.id, jetzt);
   const offenHeute = heute.filter((e) => !e.erledigt && e.ende > jetzt);
   const dringendAufgaben = aufgaben.filter((a) => a.ton === "gefahr").length;
   const stoerungen = dringendPost + dringendAnrufe;
   const stoerungHref = dringendPost > 0 || buero ? "/anfragen?dringend=1" : "/anrufe";
   const faelligePruefungen = anlagen.filter((a) => { const t = anlageTermine(a, jetzt); return t.status === "ueberfaellig" || t.status === "bald"; }).length;
 
-  const stunde = Number(jetzt.toLocaleString("de-DE", { hour: "numeric", hour12: false, timeZone: "Europe/Berlin" }));
+  const stunde = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: "Europe/Berlin" }).format(jetzt));
   const gruss = stunde < 11 ? "Guten Morgen" : stunde < 18 ? "Hallo" : "Guten Abend";
 
   return (
@@ -64,9 +67,11 @@ export default async function Heute({ searchParams }: { searchParams: Promise<{ 
             <Link href="/auftraege/neu" className="btn-primaer"><Zeichen name="plus" className="h-4 w-4" />Neuer Auftrag</Link>
           </>
         ) : (
-          <Link href="/plantafel" className="btn-primaer"><Zeichen name="planung" className="h-4 w-4" />Meine Einsätze</Link>
+          <Link href="/auftraege/meine" className="btn-primaer"><Zeichen name="auftraege" className="h-4 w-4" />Meine Aufträge</Link>
         )}
       </Kopf>
+
+      {!buero && <div className="mb-6"><Stempeluhr stand={stand} auswahl={offenHeute.map((e) => ({ id: e.id, text: `${berlinZeit(e.beginn)} ${e.titel}` }))} vorschlag={offenHeute[0]?.id} /></div>}
 
       <form action="/kunden" role="search" className="relative mb-6">
         <label htmlFor="schnellsuche" className="sr-only">Kunde suchen</label>
@@ -85,7 +90,7 @@ export default async function Heute({ searchParams }: { searchParams: Promise<{ 
         </div>
       ) : (
         <div className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Kennzahl zahl={heute.length} text="Meine Termine heute" zeichen="planung" href="/plantafel" unter={offenHeute[0] ? `nächster ${berlinZeit(offenHeute[0].beginn)} Uhr` : heute.length ? "alle erledigt" : "nichts geplant"} />
+          <Kennzahl zahl={heute.length} text="Meine Aufträge heute" zeichen="auftraege" href="/auftraege/meine" unter={offenHeute[0] ? `nächster ${berlinZeit(offenHeute[0].beginn)} Uhr` : heute.length ? "alle erledigt" : "nichts geplant"} />
           <Kennzahl zahl={aufgaben.length} text="Meine Aufgaben" zeichen="aufgabe" href="/aufgaben" ton={dringendAufgaben ? "warnung" : "neutral"} unter={dringendAufgaben ? `${dringendAufgaben} dringend` : "nichts Dringendes"} />
           <Kennzahl zahl={stoerungen} text="Dringende Störungen" zeichen="warnung" href={stoerungHref} ton={stoerungen ? "gefahr" : "neutral"} unter={stoerungen ? "mir zugewiesen" : "keine"} />
           <Kennzahl zahl={faelligePruefungen} text="Fällige Prüfungen" zeichen="anlagen" href="/anlagen?filter=faellig" ton={faelligePruefungen ? "warnung" : "neutral"} unter="nächste 30 Tage" />
@@ -94,12 +99,13 @@ export default async function Heute({ searchParams }: { searchParams: Promise<{ 
 
       <div className="grid gap-6 lg:grid-cols-5 [&>*]:min-w-0">
         <div className="space-y-6 lg:col-span-3">
-          <Abschnitt titel={buero ? "Heute im Einsatz" : "Meine Einsätze heute"} aktion={<Link href="/plantafel" className="btn-leise btn-klein">Plantafel<Zeichen name="weiter" className="h-4 w-4" /></Link>}>
+          <Abschnitt titel={buero ? "Heute im Einsatz" : "Meine Aufträge heute"} aktion={buero ? <Link href="/plantafel" className="btn-leise btn-klein">Plantafel<Zeichen name="weiter" className="h-4 w-4" /></Link> : <Link href="/auftraege/meine" className="btn-leise btn-klein">Alle<Zeichen name="weiter" className="h-4 w-4" /></Link>}>
             {heute.length === 0 ? <Leer>Heute ist nichts eingeplant.</Leer> : (
               <ul className="-mx-2 divide-y divide-slate-100">
-                {heute.map((e) => (
+                {heute.map((e, i) => (
                   <li key={e.id}>
-                    <Link href={`/plantafel/${e.id}`} className={`flex items-center gap-3 rounded-md px-2 py-2.5 hover:bg-slate-50 ${e.erledigt ? "opacity-60" : ""}`}>
+                    <Link href={`/plantafel/${e.id}${buero ? "" : "?von=heute"}`} className={`flex items-center gap-3 rounded-md px-2 py-2.5 hover:bg-slate-50 ${e.erledigt ? "bg-slate-50" : ""}`}>
+                      {!buero && <span aria-hidden className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-bold ${e.erledigt ? "bg-gruen text-white" : "border-2 border-oz-600 text-oz-700"}`}>{e.erledigt ? <Zeichen name="haken" className="h-4 w-4" /> : i + 1}</span>}
                       <span className="w-[4.5rem] shrink-0 text-sm font-semibold tabular-nums text-slate-700">{berlinZeit(e.beginn)}<span className="block font-normal text-slate-500">bis {berlinZeit(e.ende)}</span></span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-semibold text-slate-900">{e.erledigt && <Zeichen name="haken" className="mr-1 inline h-4 w-4 text-emerald-700" />}{e.titel}</span>
