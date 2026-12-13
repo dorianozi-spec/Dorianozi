@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireBenutzer } from "@/lib/auth";
+import { anlagenFilter, monteurBereich } from "@/lib/objektrechte";
 import { datum, kundenName, ART_TEXT } from "@/lib/format";
 import { anlageTermine } from "@/lib/termine";
 import { Filter, Kopf, Leer, Seiten, seiteAus, StatusPunkt, Suche, type Parameter } from "@/components/ui";
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
 const PRO_SEITE = 50;
 
 export default async function AnlagenListe({ searchParams }: { searchParams: Promise<Parameter> }) {
-  await requireBenutzer();
+  const b = await requireBenutzer();
   const roh = await searchParams;
   const filter = roh.filter === "faellig" || roh.filter === "ueberfaellig" ? roh.filter : undefined;
   const art = roh.art === "KLIMA" || roh.art === "KAELTE" || roh.art === "WAERMEPUMPE" ? roh.art : undefined;
@@ -21,6 +22,7 @@ export default async function AnlagenListe({ searchParams }: { searchParams: Pro
 
   const anlagen = await db.anlage.findMany({
     where: {
+      ...anlagenFilter(await monteurBereich(b)), // Monteure: nur Anlagen an Standorten ihrer Einsätze
       ...(art ? { art } : {}),
       ...(i ? { OR: [{ bezeichnung: i }, { hersteller: i }, { modell: i }, { kaeltemittel: i }, { seriennummer: i }, { standort: { OR: [{ bezeichnung: i }, { ort: i }, { kunde: { OR: [{ firma: i }, { nachname: i }] } }] } }] } : {}),
     },

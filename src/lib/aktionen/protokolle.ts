@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import type { LogbuchArt, Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireBenutzer } from "@/lib/auth";
+import { darfAnlage, darfEinsatz, darfStandort } from "@/lib/objektrechte";
 import { encrypt } from "@/lib/crypto";
 import { datum as datumAus, text, zahl } from "@/lib/formdaten";
 import { DEFINITIONEN, datenAusForm, dichtheitAus, ergebnisVon, type ProtokollTyp } from "@/lib/protokolle";
@@ -24,7 +25,8 @@ export async function protokollSpeichern(standortId: string, anlageId: string | 
   if (def.braucheAnlage && !anlageId) return { fehler: "Dieses Protokoll gehört zu einer Anlage." };
 
   const standort = await db.standort.findUnique({ where: { id: standortId } });
-  if (!standort) return { fehler: "Standort nicht gefunden." };
+  // Monteure: nur für eigene Einsätze bzw. Standorte ihrer Einsätze
+  if (!standort || !(await (einsatzId ? darfEinsatz(b, einsatzId) : darfStandort(b, standortId)))) return { fehler: "Standort nicht gefunden." };
   const anlage = anlageId ? await db.anlage.findFirst({ where: { id: anlageId, standortId } }) : null;
   if (anlageId && !anlage) return { fehler: "Anlage nicht gefunden." };
 
@@ -107,7 +109,7 @@ export async function logbuchEintragen(anlageId: string, _: FormZustand, fd: For
   if (!LOGBUCH_ARTEN.includes(art)) return { fehler: "Bitte eine Art wählen." };
   const t = text(fd, "text");
   if (!t) return { fehler: "Bitte beschreiben, was gemacht wurde." };
-  const anlage = await db.anlage.findUnique({ where: { id: anlageId } });
+  const anlage = (await darfAnlage(b, anlageId)) ? await db.anlage.findUnique({ where: { id: anlageId } }) : null;
   if (!anlage) return { fehler: "Anlage nicht gefunden." };
   const mengeKg = zahl(fd, "mengeKg");
   await db.logbuchEintrag.create({

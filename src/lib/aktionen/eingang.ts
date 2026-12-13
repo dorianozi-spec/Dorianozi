@@ -192,6 +192,8 @@ export async function anrufSpeichern(_: FormZustand, fd: FormData): Promise<Form
 
 export async function anrufStatus(id: string, status: AnrufStatus) {
   const b = await requireBenutzer();
+  // Monteure: nur eigene oder ihnen zugeteilte Anrufe (wie in der Liste)
+  if (b.rolle === "MONTEUR" && !(await db.anruf.count({ where: { id, OR: [{ benutzerId: b.id }, { bearbeiterId: b.id }] } }))) return;
   await db.anruf.update({ where: { id }, data: { status, erledigt: status === "ERLEDIGT", ...(status === "IN_ARBEIT" ? { bearbeiterId: b.id } : {}) } });
   if (status !== "NEU") await db.anruf.updateMany({ where: { id, erledigtAm: null }, data: { erledigtAm: new Date() } });
   revalidatePath("/anrufe");

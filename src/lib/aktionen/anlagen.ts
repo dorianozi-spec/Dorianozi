@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireBenutzer, DARF_BEARBEITEN } from "@/lib/auth";
+import { darfAnlage } from "@/lib/objektrechte";
 import { encrypt } from "@/lib/crypto";
 import { datum, ganzzahl, haken, text, zahl } from "@/lib/formdaten";
 import { protokoll } from "@/lib/protokoll";
@@ -61,6 +62,7 @@ export async function anlageSpeichern(id: string, _: FormZustand, fd: FormData):
 /** Schnell-Eintrag (auch für Monteure): Prüfung oder Wartung heute erledigt. */
 export async function pruefungErledigt(id: string, was: "dichtheit" | "wartung", _: FormZustand, fd: FormData): Promise<FormZustand> {
   const b = await requireBenutzer();
+  if (!(await darfAnlage(b, id))) return { fehler: "Anlage nicht gefunden." }; // Monteure: nur Anlagen ihrer Einsätze
   const am = datum(fd, "am") ?? new Date();
   await db.anlage.update({
     where: { id },

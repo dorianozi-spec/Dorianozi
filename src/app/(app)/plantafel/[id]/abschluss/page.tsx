@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireBenutzer } from "@/lib/auth";
+import { darfEinsatz, sonst404 } from "@/lib/objektrechte";
 import { kundenName } from "@/lib/format";
 import { mappenStand } from "@/lib/mappe";
 import { DEFINITIONEN, nummerText } from "@/lib/protokolle";
@@ -19,6 +20,7 @@ export default async function Abschluss({ params }: { params: Promise<{ id: stri
   const { id } = await params;
   const e = await db.einsatz.findUnique({ where: { id }, include: { standort: { include: { kunde: true } } } });
   if (!e) notFound();
+  sonst404(await darfEinsatz(b, id));
   if (e.abgeschlossenAm) redirect(`/plantafel/${id}`);
   const mappe = await mappenStand(id, e.protokolle);
   if (mappe.offen.length || !mappe.protokolle.length) redirect(`/plantafel/${id}`);

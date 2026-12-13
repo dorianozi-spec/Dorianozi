@@ -79,6 +79,11 @@ jobs:
           ZUGRIFFSTEST_ERLAUBT: "ja"
           BASIS_URL: http://localhost:3000
         run: node node_modules/tsx/dist/cli.mjs tests/zugriff/anmeldetest.mts
+      - name: Rechte pro Datensatz (Monteur sieht nur Kunden, Anlagen, Protokolle seiner Einsätze)
+        env:
+          ZUGRIFFSTEST_ERLAUBT: "ja"
+          BASIS_URL: http://localhost:3000
+        run: node node_modules/tsx/dist/cli.mjs tests/zugriff/objekttest.mts
       - name: DAST-Grundprüfung (OWASP ZAP, nur passiv, gegen die Testinstanz)
         run: |
           mkdir -p zap && chmod 777 zap

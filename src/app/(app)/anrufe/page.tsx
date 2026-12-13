@@ -31,7 +31,8 @@ export default async function Anrufe() {
   const buero = b.rolle !== "MONTEUR";
   const [liste, kunden, benutzer] = await Promise.all([
     db.anruf.findMany({
-      where: { ...(buero ? {} : { OR: [{ benutzerId: b.id }, { bearbeiterId: b.id }] }), OR: [{ status: { not: "ERLEDIGT" } }, { zeit: { gt: new Date(Date.now() - 7 * 86400_000) } }] },
+      // Zwei getrennte Bedingungen (AND): vorher überschrieb das zweite "OR" das erste, Monteure sahen alle Anrufe
+      where: { AND: [buero ? {} : { OR: [{ benutzerId: b.id }, { bearbeiterId: b.id }] }, { OR: [{ status: { not: "ERLEDIGT" } }, { zeit: { gt: new Date(Date.now() - 7 * 86400_000) } }] }] },
       orderBy: [{ dringend: "desc" }, { zeit: "asc" }],
       take: 300,
     }),

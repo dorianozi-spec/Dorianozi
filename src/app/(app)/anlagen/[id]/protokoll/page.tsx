@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireBenutzer } from "@/lib/auth";
+import { imBereich, monteurBereich, sonst404 } from "@/lib/objektrechte";
 import { kundenName, datumInput } from "@/lib/format";
 import { DEFINITIONEN, type ProtokollTyp } from "@/lib/protokolle";
 import { protokollSpeichern } from "@/lib/aktionen/protokolle";
@@ -16,6 +17,7 @@ export default async function NeuesProtokoll({ params, searchParams }: { params:
   if (!def) notFound();
   const a = await db.anlage.findUnique({ where: { id }, include: { standort: { include: { kunde: true } } } });
   if (!a) notFound();
+  sonst404(imBereich(await monteurBereich(b), "standort", a.standortId));
   const katalog = typ === "ARBEITSBERICHT" ? await db.material.findMany({ where: { aktiv: true }, orderBy: [{ kategorie: "asc" }, { bezeichnung: "asc" }], select: { bezeichnung: true, einheit: true, kategorie: true } }) : [];
   return (
     <div className="max-w-3xl">
