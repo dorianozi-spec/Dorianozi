@@ -60,7 +60,7 @@ export async function geraetPruefen(b: Pick<Benutzer, "id" | "email" | "name">, 
   const alte = await db.geraet.findMany({ where: { benutzerId: b.id }, orderBy: { zuletztAm: "desc" }, skip: 20, select: { id: true } });
   if (alte.length) await db.geraet.deleteMany({ where: { id: { in: alte.map((a) => a.id) } } });
   if (bisher === 0) return false; // allererstes Gerät (Einrichtung): kein Hinweis
-  await protokoll(b.id, "Anmeldung von neuem Gerät", "Benutzer", b.id, bezeichnung);
+  await protokoll(b.id, "Anmeldung von neuem Gerät", "Benutzer", b.id, bezeichnung, { kategorie: "sicherheit", ip: ip ?? null });
   await hinweisSenden(b, "neues-geraet", { geraet: bezeichnung, ip });
   return true;
 }

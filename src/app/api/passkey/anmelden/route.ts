@@ -31,7 +31,7 @@ export async function POST(req: Request) {
       return antwort({ fehler: "Der Passkey wurde nicht erkannt. Bitte mit Passwort und Code anmelden." }, 400);
     }
     await sitzungAnlegen(b.id, true, "passkey");
-    await protokoll(b.id, "Anmeldung mit Passkey", "Benutzer", b.id);
+    await protokoll(b.id, "Anmeldung mit Passkey", "Benutzer", b.id, undefined, { kategorie: "sicherheit", ip });
     await geraetPruefen(b, req.headers, ip);
     return antwort({ weiter: b.mussPasswortAendern ? "/login/passwort-festlegen" : "/" });
   }

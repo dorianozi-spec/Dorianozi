@@ -110,6 +110,10 @@ try {
   pruefe(unbekannt.length > 0 && unbekannt === falsch && falsch === meldung(gesperrt.html),
     `Meldungen unterscheiden sich: "${unbekannt}" / "${falsch}" / "${meldung(gesperrt.html)}"`);
   pruefe(!gesperrt.cookie && gesperrt.status !== 303, "Gesperrtes Konto bekam trotz richtigem Passwort eine Sitzung");
+  // Fehlversuche und Sperre stehen im Protokoll unter "Sicherheit", mit IP-Fingerabdruck
+  const fehl = await db.protokoll.findMany({ where: { objektId: a.id, aktion: { in: ["Anmeldung fehlgeschlagen", "gesperrt"] } }, select: { aktion: true, kategorie: true, ipHash: true } });
+  pruefe(fehl.filter((e) => e.aktion === "Anmeldung fehlgeschlagen").length >= 5 && fehl.some((e) => e.aktion === "gesperrt") && fehl.every((e) => e.kategorie === "SICHERHEIT" && Boolean(e.ipHash)),
+    `Fehlversuche nicht als Sicherheitsereignis protokolliert: ${JSON.stringify(fehl.map((e) => [e.aktion, e.kategorie, Boolean(e.ipHash)]))}`);
   await db.benutzer.update({ where: { id: a.id }, data: { fehlversuche: 0, gesperrtBis: null } });
 
   // 2) Passwort richtig → nur Sitzung ohne 2FA
@@ -125,6 +129,8 @@ try {
   pruefe(mitCode.status === 303 && mitCode.ort === "/" && Boolean(mitCode.cookie) && mitCode.cookie !== c1,
     `Nach 2FA keine neue Sitzung: ${mitCode.status} ${mitCode.ort} neu=${Boolean(mitCode.cookie && mitCode.cookie !== c1)}`);
   const c2 = mitCode.cookie!;
+  const anm = await db.protokoll.findFirst({ where: { objektId: a.id, aktion: "angemeldet" }, orderBy: { zeitpunkt: "desc" }, select: { kategorie: true, ipHash: true } });
+  pruefe(anm?.kategorie === "SICHERHEIT" && Boolean(anm.ipHash), `Anmeldung nicht als Sicherheitsereignis protokolliert: ${JSON.stringify(anm)}`);
   const altNachCode = await holen("/", c1);
   pruefe(altNachCode.status >= 300 && altNachCode.ort === "/login", `Alter Sitzungsschlüssel gilt nach 2FA noch: ${altNachCode.status} ${altNachCode.ort}`);
   pruefe((await holen("/", c2)).status === 200, "Neue Sitzung nach 2FA funktioniert nicht");
