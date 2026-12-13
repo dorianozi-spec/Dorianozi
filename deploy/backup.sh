@@ -167,7 +167,9 @@ rmdir "$LEER"
 
 # Unveränderliche Kopien: Sind auf der Storage Box Snapshots sichtbar? (Nur Anzahl; Einschalten in der Hetzner Console,
 # dort auch "Snapshot-Verzeichnis anzeigen". Der Server kann Snapshots nicht löschen.)
-SNAPSHOTS=$($SSH_BEFEHL "$ZIEL" ls .zfs/snapshot 2>/dev/null | grep -c . || true)
+# Über SSH (Port 23) liegt das Verzeichnis laut Hetzner unter /home/.zfs/snapshot.
+SNAPSHOTS=$($SSH_BEFEHL "$ZIEL" ls /home/.zfs/snapshot 2>/dev/null | grep -c . || true)
+[ "${SNAPSHOTS:-0}" -gt 0 ] || SNAPSHOTS=$($SSH_BEFEHL "$ZIEL" ls .zfs/snapshot 2>/dev/null | grep -c . || true)
 
 SCHRITT="Fertig"
 trap - ERR
