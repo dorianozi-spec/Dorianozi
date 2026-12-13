@@ -6,6 +6,7 @@
 import type { Prisma, ProtokollKategorie } from "@prisma/client";
 import { db } from "./db";
 import { eintragHash, ipFingerabdruck, kettePruefen, sicherDetails, KETTEN_START, type Anker, type KettenGlied, type PruefErgebnis } from "./protokoll-kette";
+import { kettenBasis } from "./protokoll-schluessel";
 
 export type Kategorie = "daten" | "zugriff" | "export" | "sicherheit" | "datenschutz" | "system";
 export type ProtokollOptionen = { kategorie?: Kategorie; ip?: string | null };
@@ -35,13 +36,13 @@ async function kopf(tx: Tx): Promise<Anker> {
 }
 
 /** Versiegelt Einträge ohne Kettenglied (Altbestand vor dem Update), in zeitlicher Reihenfolge. */
-async function offeneVersiegeln(tx: Tx, k: Anker): Promise<Anker> {
+async function offeneVersiegeln(tx: Tx, k: Anker, basis: Buffer): Promise<Anker> {
   for (;;) {
     const offen = await tx.protokoll.findMany({ where: { seq: null }, orderBy: [{ zeitpunkt: "asc" }, { id: "asc" }], take: 500 });
     if (offen.length === 0) return k;
     for (const e of offen) {
       const seq = k.seq + 1;
-      const hash = eintragHash({ ...e, seq, vorherHash: k.hash });
+      const hash = eintragHash({ ...e, seq, vorherHash: k.hash }, basis);
       await tx.protokoll.update({ where: { id: e.id }, data: { seq, hash, vorherHash: k.hash } });
       k = { seq, hash };
     }
@@ -58,6 +59,7 @@ function kategorieWert(k?: Kategorie): ProtokollKategorie {
  * protokoll(benutzerId, aktion, objekt, objektId?, details?, { kategorie?, ip? })
  */
 export async function protokoll(benutzerId: string | null, aktion: string, objekt: string, objektId?: string, details?: string, optionen: ProtokollOptionen = {}) {
+  const ip = optionen.ip ?? null;
   const daten = {
     benutzerId,
     akteurId: benutzerId,
@@ -66,15 +68,16 @@ export async function protokoll(benutzerId: string | null, aktion: string, objek
     objektId: objektId ?? null,
     details: sicherDetails(details),
     kategorie: kategorieWert(optionen.kategorie),
-    ipHash: ipFingerabdruck(optionen.ip),
     zeitpunkt: new Date(),
   };
   await db.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(${SPERRE})`;
-    const k = await offeneVersiegeln(tx, await kopf(tx));
+    const basis = await kettenBasis(tx);
+    const eintrag = { ...daten, ipHash: ipFingerabdruck(ip, basis) };
+    const k = await offeneVersiegeln(tx, await kopf(tx), basis);
     const seq = k.seq + 1;
-    const hash = eintragHash({ ...daten, seq, vorherHash: k.hash });
-    await tx.protokoll.create({ data: { ...daten, seq, hash, vorherHash: k.hash } });
+    const hash = eintragHash({ ...eintrag, seq, vorherHash: k.hash }, basis);
+    await tx.protokoll.create({ data: { ...eintrag, seq, hash, vorherHash: k.hash } });
   }, { timeout: 60_000 });
 }
 
@@ -82,7 +85,7 @@ export async function protokoll(benutzerId: string | null, aktion: string, objek
 export async function protokollVersiegeln() {
   await db.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(${SPERRE})`;
-    await offeneVersiegeln(tx, await kopf(tx));
+    await offeneVersiegeln(tx, await kopf(tx), await kettenBasis(tx));
   }, { timeout: 120_000 });
 }
 
@@ -95,6 +98,7 @@ export async function protokollKopf() {
 /** Prüft die ganze Kette (in Blöcken). */
 export async function protokollPruefen(): Promise<PruefErgebnis & { unversiegelt: number }> {
   const a = await anker(db);
+  const basis = await kettenBasis(db);
   const unversiegelt = await db.protokoll.count({ where: { seq: null } });
   const alle: PruefErgebnis = { ok: true, geprueft: 0, ersteSeq: null, letzteSeq: null, fehler: [] };
   let vorher: Anker = a;
@@ -103,7 +107,7 @@ export async function protokollPruefen(): Promise<PruefErgebnis & { unversiegelt
     const block = await db.protokoll.findMany({ where: { seq: { gt: ab } }, orderBy: { seq: "asc" }, take: 2000 });
     if (block.length === 0) break;
     const glieder = block.map((b) => ({ ...b, seq: b.seq!, hash: b.hash ?? "", vorherHash: b.vorherHash ?? "" })) as KettenGlied[];
-    const e = kettePruefen(glieder, a, vorher);
+    const e = kettePruefen(glieder, a, basis, vorher);
     alle.geprueft += e.geprueft;
     alle.ersteSeq ??= e.ersteSeq;
     alle.letzteSeq = e.letzteSeq;

@@ -1,18 +1,16 @@
 // Datenschutz-Modul: Hash-Kette des Änderungsprotokolls, Entschärfung von Protokoll-Details.
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { randomBytes } from "node:crypto";
 import { eintragHash, ipFingerabdruck, kettePruefen, sicherDetails, KETTEN_START, type KettenGlied } from "@/lib/protokoll-kette";
 
-beforeAll(() => {
-  process.env.DATA_ENCRYPTION_KEY ??= randomBytes(32).toString("base64");
-});
+const BASIS = randomBytes(32);
 
-function kette(n: number): KettenGlied[] {
+function kette(n: number, basis = BASIS): KettenGlied[] {
   const out: KettenGlied[] = [];
   let vorher = KETTEN_START;
   for (let i = 1; i <= n; i++) {
     const inhalt = { zeitpunkt: new Date(Date.UTC(2026, 11, 13, 8, i)), akteurId: "b1", kategorie: "DATEN", aktion: "geändert", objekt: "Kunde", objektId: `k${i}`, details: null, ipHash: null };
-    const hash = eintragHash({ ...inhalt, seq: i, vorherHash: vorher });
+    const hash = eintragHash({ ...inhalt, seq: i, vorherHash: vorher }, basis);
     out.push({ ...inhalt, seq: i, vorherHash: vorher, hash });
     vorher = hash;
   }
@@ -21,38 +19,35 @@ function kette(n: number): KettenGlied[] {
 
 describe("Änderungsprotokoll: Hash-Kette", () => {
   it("erkennt eine unveränderte Kette als in Ordnung", () => {
-    const r = kettePruefen(kette(5), { seq: 0, hash: KETTEN_START });
+    const r = kettePruefen(kette(5), { seq: 0, hash: KETTEN_START }, BASIS);
     expect(r.ok).toBe(true);
     expect(r.geprueft).toBe(5);
   });
   it("erkennt einen nachträglich geänderten Inhalt", () => {
     const k = kette(5);
     k[2] = { ...k[2], aktion: "gelöscht" };
-    const r = kettePruefen(k, { seq: 0, hash: KETTEN_START });
+    const r = kettePruefen(k, { seq: 0, hash: KETTEN_START }, BASIS);
     expect(r.ok).toBe(false);
     expect(r.fehler[0]).toMatchObject({ seq: 3, grund: "Inhalt wurde verändert" });
   });
   it("erkennt einen entfernten Eintrag (Lücke)", () => {
     const k = kette(5);
     k.splice(1, 1);
-    const r = kettePruefen(k, { seq: 0, hash: KETTEN_START });
+    const r = kettePruefen(k, { seq: 0, hash: KETTEN_START }, BASIS);
     expect(r.ok).toBe(false);
     expect(r.fehler.some((f) => f.grund.startsWith("Lücke"))).toBe(true);
   });
   it("erkennt eine neu berechnete Fälschung ohne Schlüssel (anderer Schlüssel = andere Hashes)", () => {
     const echt = kette(3);
-    const alt = process.env.DATA_ENCRYPTION_KEY;
-    process.env.DATA_ENCRYPTION_KEY = randomBytes(32).toString("base64");
-    const gefaelscht = kette(3);
-    process.env.DATA_ENCRYPTION_KEY = alt;
+    const gefaelscht = kette(3, randomBytes(32));
     expect(gefaelscht[0].hash).not.toBe(echt[0].hash);
-    expect(kettePruefen(gefaelscht, { seq: 0, hash: KETTEN_START }).ok).toBe(false);
+    expect(kettePruefen(gefaelscht, { seq: 0, hash: KETTEN_START }, BASIS).ok).toBe(false);
   });
   it("prüft nach dem Löschen alter Einträge ab dem gespeicherten Anker weiter", () => {
     const k = kette(6);
     const anker = { seq: k[2].seq, hash: k[2].hash };
-    expect(kettePruefen(k.slice(3), anker).ok).toBe(true);
-    expect(kettePruefen(k.slice(4), anker).ok).toBe(false);
+    expect(kettePruefen(k.slice(3), anker, BASIS).ok).toBe(true);
+    expect(kettePruefen(k.slice(4), anker, BASIS).ok).toBe(false);
   });
 });
 
@@ -73,11 +68,12 @@ describe("Änderungsprotokoll: keine Kundendaten in Details", () => {
     expect(t).not.toContain("\n");
   });
   it("speichert IPs nur als kurzen Fingerabdruck", () => {
-    const f = ipFingerabdruck("203.0.113.7")!;
+    const f = ipFingerabdruck("203.0.113.7", BASIS)!;
     expect(f).toMatch(/^[0-9a-f]{16}$/);
-    expect(ipFingerabdruck("::ffff:203.0.113.7")).toBe(f);
-    expect(ipFingerabdruck("203.0.113.7, 10.0.0.1")).toBe(f);
-    expect(ipFingerabdruck("203.0.113.8")).not.toBe(f);
-    expect(ipFingerabdruck(null)).toBeNull();
+    expect(ipFingerabdruck("::ffff:203.0.113.7", BASIS)).toBe(f);
+    expect(ipFingerabdruck("203.0.113.7, 10.0.0.1", BASIS)).toBe(f);
+    expect(ipFingerabdruck("203.0.113.8", BASIS)).not.toBe(f);
+    expect(ipFingerabdruck(null, BASIS)).toBeNull();
+    expect(ipFingerabdruck("203.0.113.7", randomBytes(32))).not.toBe(f);
   });
 });

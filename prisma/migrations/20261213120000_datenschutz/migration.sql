@@ -241,3 +241,15 @@ $$ LANGUAGE plpgsql;
 CREATE TRIGGER protokoll_kein_leeren
   BEFORE TRUNCATE ON "Protokoll"
   FOR EACH STATEMENT EXECUTE FUNCTION protokoll_kein_leeren();
+
+-- Interne Schlüssel (verschlüsselt), z. B. für die Hash-Kette des Änderungsprotokolls
+CREATE TABLE "Systemschluessel" (
+    "id" TEXT NOT NULL,
+    "zweck" TEXT NOT NULL,
+    "wert" TEXT NOT NULL,
+    "erstelltAm" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "Systemschluessel_pkey" PRIMARY KEY ("id")
+);
+
+CREATE UNIQUE INDEX "Systemschluessel_zweck_key" ON "Systemschluessel"("zweck");

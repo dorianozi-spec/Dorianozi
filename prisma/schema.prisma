@@ -1039,3 +1039,12 @@ model Einwilligung {
   @@index([mitarbeiterId])
   @@index([bewerbungId])
 }
+
+/// Interne Schlüssel (verschlüsselt mit DATA_ENCRYPTION_KEY), z. B. für die Hash-Kette des Änderungsprotokolls.
+/// Werden beim Schlüsselwechsel (scripts/schluessel-rotieren.ts) automatisch mit umgeschlüsselt.
+model Systemschluessel {
+  id         String   @id
+  zweck      String   @unique
+  wert       String // verschlüsselt
+  erstelltAm DateTime @default(now())
+}
