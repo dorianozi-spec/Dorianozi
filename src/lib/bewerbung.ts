@@ -8,6 +8,7 @@ import { decrypt, encrypt, encryptBytes } from "./crypto";
 import { begrenzer } from "./webseite";
 import { annahmeAktiv, ANNAHME_AUS_TEXT } from "./dienst";
 import { bewerbungPruefen, dateiTyp, dateiname, istSpam, MAX_LEBENSLAUF, type BewerbungDaten } from "./bewerbung-pruefen";
+import { bildZuGross, metadatenEntfernen } from "./bild-bereinigen";
 
 export const STATUS_TEXT: Record<BewerbungStatus, string> = { NEU: "Neu", KONTAKTIERT: "Kontaktiert", GESPRAECH: "Gespräch", ZUSAGE: "Zusage", ABSAGE: "Absage" };
 export const STATUS_STIL: Record<BewerbungStatus, string> = {
@@ -35,6 +36,12 @@ export async function bewerbungAnnehmen(roh: Record<string, unknown>, datei: Fil
     inhalt = Buffer.from(await datei.arrayBuffer());
     typ = dateiTyp(inhalt);
     if (!typ) return { fehler: "Bitte den Lebenslauf als PDF oder Foto (JPG, PNG) hochladen." };
+    if (typ.typ.startsWith("image/")) {
+      // Pixel-Flut abweisen, GPS-Ort/Gerät aus dem Foto entfernen
+      const zuGross = bildZuGross(inhalt);
+      if (zuGross) return { fehler: zuGross };
+      inhalt = metadatenEntfernen(inhalt).inhalt;
+    }
   }
 
   await db.bewerbung.create({

@@ -15,7 +15,7 @@ import { anlageTermine } from "../src/lib/termine";
 import { entschluesseln } from "../src/lib/protokoll-laden";
 import { logbuchPdf, protokollPdf } from "../src/lib/pdf";
 import { DEFINITIONEN, nummerText } from "../src/lib/protokolle";
-import { readFile } from "node:fs/promises";
+import { ablageLesen } from "../src/lib/datei-schutz";
 import { belegPdf } from "../src/lib/beleg-pdf";
 import { FIRMA_STANDARD, rund, type Firmendaten } from "../src/lib/kalkulation";
 
@@ -123,9 +123,8 @@ async function main() {
     const o = path.join(kundenOrdner, ordnerName(`${pr.kunde.kundennummer} ${kundenName(pr.kunde)}`), "Auftraege", ordnerName(`${pr.nummer} ${pr.titel}`));
     await mkdir(o, { recursive: true });
     for (const e of pr.eintraege) {
-      const q = path.resolve(datenOrdner, e.pfad!);
-      if (!q.startsWith(path.resolve(datenOrdner) + path.sep)) continue;
-      const inhalt = await readFile(q).catch(() => null);
+      // Ablage ist verschlüsselt; im Backup-Ordner sollen die Dateien lesbar sein (der Ordner selbst wird verschlüsselt übertragen).
+      const inhalt = await ablageLesen(datenOrdner, e.pfad!).catch((f) => { console.error(`Datei nicht lesbar: ${e.pfad} (${f.message})`); return null; });
       if (inhalt) await writeFile(path.join(o, ordnerName(`${e.erstelltAm.toISOString().slice(0, 10)} ${e.name ?? "datei"}`)), inhalt);
     }
   }
@@ -149,9 +148,7 @@ async function main() {
   }
   const datenDir = datenOrdner;
   for (const a of await db.ausgabe.findMany({ where: { datei: { not: null } } })) {
-    const quelle = path.resolve(datenDir, a.datei!);
-    if (!quelle.startsWith(path.resolve(datenDir) + path.sep)) continue;
-    const inhalt = await readFile(quelle).catch(() => null);
+    const inhalt = await ablageLesen(datenDir, a.datei!).catch((f) => { console.error(`Datei nicht lesbar: ${a.datei} (${f.message})`); return null; });
     if (!inhalt) continue;
     const o = path.join(finanzOrdner, String(a.datum.getUTCFullYear()), "Eingangsrechnungen", a.datum.toISOString().slice(0, 7));
     await mkdir(o, { recursive: true });

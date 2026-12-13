@@ -18,35 +18,86 @@ enum Rolle {
 }
 
 model Benutzer {
-  id           String             @id @default(cuid())
-  email        String             @unique
-  name         String
-  rolle        Rolle              @default(MONTEUR)
-  passwortHash String
-  totpSecret   String? // verschlüsselt
-  totpAktiv    Boolean            @default(false)
-  aktiv        Boolean            @default(true)
-  fehlversuche Int                @default(0)
-  gesperrtBis  DateTime?
-  erstelltAm   DateTime           @default(now())
-  sachkundeNr  String? // Sachkundenachweis Kältetechnik (Kat. I), erscheint auf Protokollen
-  sitzungen    Sitzung[]
-  protokoll    Protokoll[]
-  protokolle   Protokolleintrag[] @relation("Monteur")
-  logbuch      LogbuchEintrag[]
-  mitarbeiter  Mitarbeiter?
+  id                  String             @id @default(cuid())
+  email               String             @unique
+  name                String
+  rolle               Rolle              @default(MONTEUR)
+  passwortHash        String
+  totpSecret          String? // verschlüsselt
+  totpAktiv           Boolean            @default(false)
+  aktiv               Boolean            @default(true)
+  fehlversuche        Int                @default(0)
+  gesperrtBis         DateTime?
+  totpLetzterSchritt  Int? // zuletzt benutzter 2FA-Zeitschritt: jeder Code gilt nur einmal
+  mussPasswortAendern Boolean            @default(false) // Startpasswort vom Admin: nach dem Login eigenes Passwort festlegen
+  erstelltAm          DateTime           @default(now())
+  sachkundeNr         String? // Sachkundenachweis Kältetechnik (Kat. I), erscheint auf Protokollen
+  sitzungen           Sitzung[]
+  passkeys            Passkey[]
+  geraete             Geraet[]
+  protokoll           Protokoll[]
+  protokolle          Protokolleintrag[] @relation("Monteur")
+  logbuch             LogbuchEintrag[]
+  mitarbeiter         Mitarbeiter?
 }
 
 model Sitzung {
-  id           String   @id @default(cuid())
-  tokenHash    String   @unique
-  benutzerId   String
-  benutzer     Benutzer @relation(fields: [benutzerId], references: [id], onDelete: Cascade)
-  zweiFaktorOk Boolean  @default(false)
-  laeuftAbAm   DateTime
-  erstelltAm   DateTime @default(now())
+  id             String   @id @default(cuid())
+  tokenHash      String   @unique
+  benutzerId     String
+  benutzer       Benutzer @relation(fields: [benutzerId], references: [id], onDelete: Cascade)
+  zweiFaktorOk   Boolean  @default(false)
+  laeuftAbAm     DateTime
+  erstelltAm     DateTime @default(now())
+  zuletztAktivAm DateTime @default(now()) // für die Abmeldung nach Leerlauf
+  verfahren      String   @default("passwort") // "passwort" (Passwort + 2FA-Code) oder "passkey"
 
   @@index([benutzerId])
+}
+
+// Passkeys (WebAuthn/FIDO2): Anmeldung mit Fingerabdruck, Gesicht oder Geräte-PIN statt Passwort + Code.
+// Gespeichert wird nur der öffentliche Schlüssel; der private bleibt im Gerät bzw. Passwort-Manager.
+model Passkey {
+  id               String    @id @default(cuid())
+  benutzerId       String
+  benutzer         Benutzer  @relation(fields: [benutzerId], references: [id], onDelete: Cascade)
+  credentialId     String    @unique // Base64URL
+  publicKey        Bytes // COSE-Schlüssel (öffentlich)
+  zaehler          BigInt    @default(0) // Signaturzähler des Geräts (erkennt geklonte Schlüssel, falls das Gerät zählt)
+  transports       String[]  @default([])
+  geraeteTyp       String // singleDevice / multiDevice
+  gesichert        Boolean   @default(false) // vom Anbieter synchronisiert (z. B. iCloud-Schlüsselbund)
+  name             String
+  erstelltAm       DateTime  @default(now())
+  zuletztBenutztAm DateTime?
+
+  @@index([benutzerId])
+}
+
+// Bekannte Geräte (Browser) je Konto: Anmeldung von einem unbekannten Gerät löst einen Hinweis aus.
+// Gespeichert wird nur der Hash einer Zufallskennung aus einem Cookie, keine Gerätemerkmale.
+model Geraet {
+  id          String   @id @default(cuid())
+  benutzerId  String
+  benutzer    Benutzer @relation(fields: [benutzerId], references: [id], onDelete: Cascade)
+  kennungHash String
+  bezeichnung String // grob, z. B. "Chrome · Windows"
+  erstelltAm  DateTime @default(now())
+  zuletztAm   DateTime @default(now())
+
+  @@unique([benutzerId, kennungHash])
+}
+
+// Einmal-Herausforderungen für Passkeys: höchstens 5 Minuten gültig, werden beim Benutzen gelöscht.
+model PasskeyChallenge {
+  id         String   @id // SHA-256 des Werts im Cookie
+  challenge  String
+  zweck      String // "anmelden" | "registrieren"
+  benutzerId String?
+  sitzungId  String?
+  ablaufAm   DateTime
+
+  @@index([ablaufAm])
 }
 
 enum KundenTyp {

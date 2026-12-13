@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireBenutzer } from "@/lib/auth";
+import { kundenFilter, monteurBereich } from "@/lib/objektrechte";
 import { kundenName } from "@/lib/format";
 import { Chip, Filter, Kopf, Leer, Seiten, seiteAus, SortKopf, Suche, type Parameter } from "@/components/ui";
 import { Zeichen } from "@/components/symbole";
@@ -29,8 +30,10 @@ export default async function KundenListe({ searchParams }: { searchParams: Prom
     suche.OR = [{ firma: i }, { nachname: i }, { vorname: i }, { ort: i }, { plz: { startsWith: q } }, { standorte: { some: { OR: [{ ort: i }, { bezeichnung: i }, { strasse: i }] } } }];
     if (/^\d{1,9}$/.test(q)) suche.OR.push({ kundennummer: Number(q) });
   }
-  const where: Prisma.KundeWhereInput = { ...suche, ...(typ ? { typ } : {}) };
-  const [gesamt, zaehler] = await Promise.all([db.kunde.count({ where }), db.kunde.groupBy({ by: ["typ"], where: suche, _count: true })]);
+  // Monteure: nur Kunden ihrer eigenen Einsätze (Rechte pro Datensatz)
+  const bereich = kundenFilter(await monteurBereich(b));
+  const where: Prisma.KundeWhereInput = { AND: [suche, bereich], ...(typ ? { typ } : {}) };
+  const [gesamt, zaehler] = await Promise.all([db.kunde.count({ where }), db.kunde.groupBy({ by: ["typ"], where: { AND: [suche, bereich] }, _count: true })]);
   const { seite, seiten, skip } = seiteAus(p, gesamt, PRO_SEITE);
   const kunden = await db.kunde.findMany({
     where, orderBy: SORTIERUNG[sort ?? "nr-ab"], skip, take: PRO_SEITE,

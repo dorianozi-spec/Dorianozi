@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireBenutzer } from "@/lib/auth";
+import { imBereich, monteurBereich, sonst404 } from "@/lib/objektrechte";
 import { decryptFields, VERSCHLUESSELT } from "@/lib/crypto";
 import { datum, datumInput, kundenName, ART_TEXT } from "@/lib/format";
 import { anlageTermine } from "@/lib/termine";
@@ -26,6 +27,7 @@ export default async function AnlageDetail({ params }: { params: Promise<{ id: s
     },
   });
   if (!roh) notFound();
+  sonst404(imBereich(await monteurBereich(b), "standort", roh.standortId)); // Monteure: nur Anlagen an Standorten ihrer Einsätze
   const a = decryptFields(roh, VERSCHLUESSELT.anlage);
   const t = anlageTermine(a);
   const bearbeiten = b.rolle !== "MONTEUR";

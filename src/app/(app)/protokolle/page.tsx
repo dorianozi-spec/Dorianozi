@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireBenutzer } from "@/lib/auth";
+import { monteurBereich, protokollFilter } from "@/lib/objektrechte";
 import { DEFINITIONEN, TYP_REIHENFOLGE, nummerText, type ProtokollTyp } from "@/lib/protokolle";
 import { datum, kundenName } from "@/lib/format";
 import { Kopf, Leer } from "@/components/ui";
@@ -8,10 +9,11 @@ import { Kopf, Leer } from "@/components/ui";
 export const dynamic = "force-dynamic";
 
 export default async function ProtokollListe({ searchParams }: { searchParams: Promise<{ typ?: string }> }) {
-  await requireBenutzer();
+  const b = await requireBenutzer();
   const typ = (await searchParams).typ as ProtokollTyp | undefined;
   const liste = await db.protokolleintrag.findMany({
-    where: typ && DEFINITIONEN[typ] ? { typ } : undefined,
+    // Monteure: eigene Protokolle und die an Standorten ihrer Einsätze
+    where: { AND: [typ && DEFINITIONEN[typ] ? { typ } : {}, protokollFilter(b, await monteurBereich(b))] },
     orderBy: { datum: "desc" },
     take: 200,
     include: { standort: { include: { kunde: true } }, anlage: true },

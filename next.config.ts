@@ -12,6 +12,8 @@ const apiCsp = [
   "base-uri 'none'",
   "form-action 'self'",
   "frame-ancestors 'self'",
+  "report-uri /api/csp-bericht",
+  "report-to csp",
 ].join("; ");
 
 const securityHeaders = [
@@ -23,6 +25,8 @@ const securityHeaders = [
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   // Andere Seiten dürfen Bilder, Skripte und Dateien des CRM nicht einbinden
   { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
+  // Wohin der Browser CSP-Verstöße meldet (src/app/api/csp-bericht)
+  { key: "Reporting-Endpoints", value: 'csp="/api/csp-bericht"' },
 ];
 
 const nextConfig: NextConfig = {

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireBenutzer } from "@/lib/auth";
+import { imBereich, monteurBereich, sonst404 } from "@/lib/objektrechte";
 import { decrypt, decryptFields, VERSCHLUESSELT } from "@/lib/crypto";
 import { datum, kundenName, ART_TEXT } from "@/lib/format";
 import { anlageTermine } from "@/lib/termine";
@@ -32,6 +33,10 @@ export default async function Kundenakte({ params, searchParams }: { params: Pro
     include: { ansprechpartner: { orderBy: { name: "asc" } }, standorte: { include: { anlagen: { orderBy: { bezeichnung: "asc" } } }, orderBy: { bezeichnung: "asc" } } },
   });
   if (!roh) notFound();
+  // Monteure: nur Kunden ihrer Einsätze, und davon nur die Standorte ihrer Einsätze
+  const bereich = await monteurBereich(b);
+  sonst404(imBereich(bereich, "kunde", id));
+  if (bereich) roh.standorte = roh.standorte.filter((s) => bereich.standortIds.includes(s.id));
   const k = decryptFields(roh, VERSCHLUESSELT.kunde);
   const buero = b.rolle !== "MONTEUR";
   const standortIds = roh.standorte.map((s) => s.id);

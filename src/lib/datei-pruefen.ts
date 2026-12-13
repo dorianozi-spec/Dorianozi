@@ -1,6 +1,7 @@
 // Hochgeladene Dateien am Inhalt erkennen ("Magic Bytes"), nicht an Endung oder Browser-Angabe.
 // So kann niemand z. B. eine HTML-Seite als "rechnung.png" hochladen. Ohne Datenbank, testbar.
 import { dateiTyp } from "./bewerbung-pruefen";
+import { bildart } from "./bild-bereinigen";
 
 export { dateiTyp };
 
@@ -23,7 +24,7 @@ export function inhaltPasst(b: Uint8Array, endung: string): string | null {
     case "jpg": case "jpeg": return bild?.typ === "image/jpeg" ? bild.typ : null;
     case "png": return bild?.typ === "image/png" ? bild.typ : null;
     case "webp": return bild?.typ === "image/webp" ? bild.typ : null;
-    case "heic": return beginntMit(b, [0x66, 0x74, 0x79, 0x70], 4) ? "image/heic" : null; // "ftyp"
+    case "heic": return bildart(b) === "heic" ? "image/heic" : null; // "ftyp" + HEIF-Kennung (kein umbenanntes Video)
     case "docx": return beginntMit(b, ZIP) ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : null;
     case "xlsx": return beginntMit(b, ZIP) ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : null;
     case "zip": return beginntMit(b, ZIP) ? "application/zip" : null;

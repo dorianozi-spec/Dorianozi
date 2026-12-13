@@ -81,6 +81,13 @@
 	# Nicht verraten, welche Technik läuft
 	header -Server
 	header -Via
+	# Nur die Methoden, die das CRM wirklich nutzt; alles andere (TRACE, PUT, DELETE …) → 405
+	@falscheMethode not method GET HEAD POST
+	respond @falscheMethode 405
+	# Größte erlaubte Anfrage: 26 MB (Projektdateien bis 25 MB); größere werden sofort abgewiesen
+	request_body {
+		max_size 26MB
+	}
 	# Die Formular-Schnittstellen sind nur über die Webseite erreichbar (mit Dienst-Schlüssel), nicht direkt
 	@nurUeberWebseite path /api/lead /api/lead/ /api/bewerbung /api/bewerbung/
 	respond @nurUeberWebseite 404
@@ -124,6 +131,11 @@
 	# Weitere Schnittstellen gibt es auf der Webseite nicht
 	handle /api/* {
 		respond 404
+	}
+	# Die Webseite selbst kennt nur Lesen (GET/HEAD); Formulare laufen über die Regeln oben
+	@falscheMethode not method GET HEAD
+	handle @falscheMethode {
+		respond 405
 	}
 	handle {
 		reverse_proxy webseite:80
