@@ -19,7 +19,7 @@ export async function POST(req: Request) {
   if (!(await dienstFreigegeben("whatsapp"))) return new NextResponse("Im Datenschutz nicht freigegeben", { status: 503 });
   const roh = await req.text();
   if (!signaturOk(roh, req.headers.get("x-hub-signature-256"))) return new NextResponse("Signatur ungültig", { status: 401 });
-  // Meta erwartet sofort "200 OK" – die Antwort der KI wird danach verschickt.
+  // Meta erwartet sofort "200 OK" – die Verarbeitung läuft danach im Hintergrund.
   after(() => webhookVerarbeiten(JSON.parse(roh)).catch((e) => console.error("WhatsApp-Webhook:", fehlerText(e))));
   return NextResponse.json({ ok: true });
 }

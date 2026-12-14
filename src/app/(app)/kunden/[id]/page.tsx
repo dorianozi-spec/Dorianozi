@@ -94,7 +94,6 @@ export default async function Kundenakte({ params, searchParams }: { params: Pro
               <Info label="Telefon">{k.telefon && <a href={`tel:${k.telefon}`} className="text-oz-700 hover:underline">{k.telefon}</a>}</Info>
               <Info label="Mobil">{k.mobil && <a href={`tel:${k.mobil}`} className="text-oz-700 hover:underline">{k.mobil}</a>}</Info>
               <Info label="E-Mail">{k.email && <a href={`mailto:${k.email}`} className="break-all text-oz-700 hover:underline">{k.email}</a>}</Info>
-              {roh.lexwareId && <Info label="Lexware Office">verknüpft</Info>}
             </div>
             {k.notizen && <div className="mt-5 border-t border-slate-100 pt-4"><Info label="Notizen">{k.notizen}</Info></div>}
           </Abschnitt>

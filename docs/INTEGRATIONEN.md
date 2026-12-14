@@ -1,4 +1,4 @@
-# Zusatzfunktionen einrichten (KI, Outlook, WhatsApp, Telefon, Lexware)
+# Zusatzfunktionen einrichten (Outlook, WhatsApp, Telefon, Webseite, Fahrzeuge)
 
 Alle Zusatzfunktionen sind **freiwillig**. Ohne Zugangsdaten bleiben sie einfach ausgeschaltet –
 das CRM funktioniert trotzdem vollständig. Den aktuellen Stand sehen Sie im CRM unter
@@ -13,26 +13,20 @@ cd /opt/oz-crm && docker compose up -d
 
 ---
 
-## 1. KI (Claude von Anthropic) – zuerst einrichten
+## KI und Lexware Office: entfernt (Dezember 2026)
 
-Wofür: Lieferantenrechnungen per Handyfoto auslesen, Angebotspositionen aus einer kurzen
-Beschreibung vorschlagen, E-Mails und WhatsApp-Nachrichten zusammenfassen und einordnen,
-WhatsApp-Assistent für die Monteure.
+Die Anbindungen an die KI von Anthropic (Claude) und an Lexware Office wurden auf Wunsch von Dorian komplett
+aus dem CRM entfernt. Es gibt keinen Programmcode mehr, der Daten dorthin schickt – auch wenn in einer alten
+`.env` noch `ANTHROPIC_API_KEY` oder `LEXWARE_API_KEY` steht (die Zeilen können gelöscht werden).
+Belege für Buchhaltung und Steuerberatung: **Finanzen › Ausgaben › „Belege-Export (ZIP)“** (nur Download).
 
-1. Auf <https://console.anthropic.com> ein Konto mit der Firmen-E-Mail anlegen.
-2. **Billing**: Zahlungsart hinterlegen, Guthaben aufladen und ein **Monatslimit** setzen (z. B. 30 €).
-3. **API Keys** → „Create Key“ (Name: OZ CRM).
-4. In die `.env` eintragen: `ANTHROPIC_API_KEY="sk-ant-…"`
-
-Datenschutz: Anthropic verwendet API-Daten nicht zum Training. Einen Auftragsverarbeitungsvertrag
-(DPA) gibt es in der Console unter den Rechtsdokumenten – bitte für die Unterlagen herunterladen.
-Es werden nur die nötigen Inhalte gesendet (z. B. das Rechnungsfoto, nicht die ganze Kundendatenbank).
+---
 
 ## 2. Outlook / Microsoft 365
 
-Wofür: E-Mails an z. B. `info@oz-kaelte.de` landen unter **Anfragen** im CRM – von der KI
-zusammengefasst, mit Kunde verknüpft, Störungen als „dringend“ markiert. Rechnungen im Anhang
-werden automatisch als Ausgabe erfasst. Antworten direkt aus dem CRM.
+Wofür: E-Mails an z. B. `info@oz-kaelte.de` landen unter **Anfragen** im CRM – mit dem Kunden
+verknüpft (über die E-Mail-Adresse). Anhänge lassen sich mit einem Klick als Eingangsrechnung
+übernehmen. Antworten direkt aus dem CRM.
 
 1. **Microsoft 365 Business Basic** (oder Standard) buchen und die Domain `oz-kaelte.de`
    verbinden (Microsoft führt durch die DNS-Einträge bei IONOS). Postfach `info@oz-kaelte.de` anlegen.
@@ -62,10 +56,9 @@ Hinweis: Das CRM markiert abgeholte E-Mails in Outlook als gelesen. In Outlook b
 
 ## 3. WhatsApp Business
 
-Wofür: Monteure schreiben dem Firmen-WhatsApp z. B. „Was steht morgen an?“, „Adresse Bäckerei Müller?“
-oder „Welche Dichtheitsprüfungen sind diesen Monat fällig?“ – die KI antwortet aus dem CRM.
-Sie kann auch Notizen ins Büro legen („Bitte 10 m Kupferrohr 1/4 bestellen“). Ändern oder löschen
-kann sie nichts. Nachrichten von Kunden landen unter Anfragen (optional mit automatischer Antwort).
+Wofür: Nachrichten von Kunden landen unter Anfragen (optional mit automatischer Antwort).
+Nachrichten von Monteuren (Nummern in `WHATSAPP_ERLAUBTE_NUMMERN`) landen als Notiz im Posteingang
+des Büros, z. B. „Bitte 10 m Kupferrohr 1/4 bestellen“.
 
 1. Eine **eigene Nummer** für WhatsApp Business bereithalten (z. B. Festnetz oder zweite SIM;
    die Nummer darf noch nicht in einer WhatsApp-App verwendet werden).
@@ -120,8 +113,7 @@ Auf der Karte: übernehmen, Kunde anlegen, Projekt/Angebot, Einsatz planen, erle
      "zusammenfassung": "Kühlzelle zeigt +9 °C, Ware gefährdet. Bittet um Techniker heute.",
      "transkript": "…" }
    ```
-   Fehlt etwas (z. B. Kategorie oder „dringend“), ergänzt die Claude-KI es automatisch, wenn der
-   `ANTHROPIC_API_KEY` eingetragen ist.
+   Der Kunde wird im CRM über die Rufnummer erkannt.
 
 **Ohne KI-Agent:** Mit **sipgate team** (Einstellungen → Webhooks, gleiche URL) erscheint jeder
 verpasste Anruf automatisch als Bon „bitte zurückrufen“. Telefonnotizen kann man auch von Hand anlegen.
@@ -144,26 +136,6 @@ Anfragen aus dem Kontaktformular landen unter **Anfragen** mit Status „Neu“.
 - **Not-Aus:** Unter Integrationen „Not-Aus: Annahme stoppen“ oder `WEBSEITEN_ANNAHME="aus"` in der `.env`.
 - Hinweis Datenschutz: Das Formular in die Datenschutzerklärung der Webseite aufnehmen
   (Zweck: Bearbeitung der Anfrage; Speicherort: eigener Server bei Hetzner in Deutschland).
-
-## 5. Lexware Office
-
-**Mit Schnittstelle (empfohlen):**
-1. In Lexware Office: **Einstellungen → Erweiterungen → Public API** → API-Schlüssel erzeugen und kopieren.
-2. In die `.env`: `LEXWARE_API_KEY="…"` → `docker compose up -d`.
-3. Im CRM unter **Integrationen → Lexware Office**: „Verbindung testen“, dann „Jetzt übertragen“.
-
-Was passiert:
-- Kunden werden als Kontakte (Rolle Kunde) angelegt.
-- Fertige Ausgangsrechnungen werden als PDF mit **unserer** Rechnungsnummer übertragen – so gibt es nur
-  einen Nummernkreis (GoBD). Lexware liest sie als Beleg ein.
-- Hochgeladene Eingangsrechnungen werden ebenfalls übertragen.
-- „Zahlungen abgleichen“: Rechnungen, die in Lexware als bezahlt gelten, werden im CRM auf „bezahlt“ gesetzt.
-- Lexware erlaubt 2 Anfragen pro Sekunde – große Mengen dauern daher etwas.
-
-**Ohne Schnittstelle:** Monatlich **Finanzen → Ausgaben → „Export für Lexware“** → ZIP entpacken →
-in Lexware Office unter **Belege → Belege hochladen** hineinziehen. Die `Belegliste.csv` dient zur Kontrolle.
-
----
 
 ## 6. GPS-Tracker & UTA-Tankkarte (Fahrzeuge → Fahrten & Tanken)
 
@@ -192,7 +164,6 @@ außerhalb der Arbeitszeit, falscher Kraftstoff, Shop-Einkäufe, mehr Liter als 
 
 | Dienst | Kosten |
 |---|---|
-| Anthropic (KI) | nach Verbrauch (meist Cent-Beträge je Vorgang) – Monatslimit in der Console setzen |
 | Microsoft 365 Business Basic | Monatspreis je Benutzer laut Microsoft |
 | WhatsApp Business Cloud API | Antworten auf Kundennachrichten innerhalb von 24 h meist kostenlos; Vorlagen-Nachrichten kosten |
 | sipgate team | Monatspreis je Benutzer laut sipgate |

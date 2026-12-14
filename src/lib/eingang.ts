@@ -1,16 +1,13 @@
 import "server-only";
 // Posteingang: E-Mails (Outlook), WhatsApp-Nachrichten und Telefon-Notizen landen hier.
-// Die KI fasst zusammen, erkennt den Kunden, markiert Dringendes und schlägt eine Antwort vor.
+// Das CRM erkennt den Kunden über E-Mail-Adresse oder Telefonnummer. Keine KI: Inhalte verlassen den Server nicht.
 import type { Quelle } from "@prisma/client";
 import { db } from "./db";
 import { encrypt, decrypt } from "./crypto";
-import { fehlerText } from "./log";
-import { kiAktiv, nachrichtEinordnen, rechnungLesen, type Einordnung } from "./ki";
 import { alsGelesen, anhaenge, ungeleseneMails, outlookAktiv } from "./graph";
 import { dateiSpeichern, ERLAUBT, MAX_GROESSE } from "./dateien";
 import { bildZuGross } from "./bild-bereinigen";
 import { dateiTyp } from "./datei-pruefen";
-import { AUSGABE_KATEGORIEN, rund } from "./kalkulation";
 
 export const KATEGORIE_TEXT: Record<string, string> = {
   ANFRAGE: "Anfrage", AUFTRAG: "Auftrag", RECHNUNG: "Rechnung", TERMIN: "Termin", STOERUNG: "Störung", WERBUNG: "Werbung", SONSTIGES: "Sonstiges",
@@ -47,27 +44,15 @@ export async function kundeFinden(kontakt: string): Promise<string | null> {
   return null;
 }
 
-async function einordnen(von: string, betreff: string | null, text: string): Promise<Einordnung | null> {
-  if (!kiAktiv()) return null;
-  try {
-    return await nachrichtEinordnen(von, betreff, text);
-  } catch (e) {
-    // Nur die Fehlermeldung protokollieren, keine Inhalte (keine personenbezogenen Daten im Log)
-    console.error("KI-Einordnung fehlgeschlagen:", fehlerText(e));
-    return null;
-  }
-}
-
 /** Neue Nachricht ablegen (aus allen Kanälen). */
-export async function nachrichtAblegen(n: { quelle: Quelle; externeId?: string; von: string; kontakt?: string; betreff?: string | null; text: string; empfangenAm?: Date; anhaenge?: { name: string; pfad: string; typ: string }[]; lead?: Lead; ki?: boolean; dringend?: boolean }) {
+export async function nachrichtAblegen(n: { quelle: Quelle; externeId?: string; von: string; kontakt?: string; betreff?: string | null; text: string; empfangenAm?: Date; anhaenge?: { name: string; pfad: string; typ: string }[]; lead?: Lead; dringend?: boolean }) {
   if (n.externeId && (await db.posteingang.findUnique({ where: { externeId: n.externeId } }))) return null;
-  const e = n.ki === false ? null : await einordnen(n.von, n.betreff ?? null, n.text);
   const kundeId = n.kontakt ? await kundeFinden(n.kontakt) : null;
   try {
     return await db.posteingang.create({
       data: {
         quelle: n.quelle, externeId: n.externeId, von: n.von, betreff: n.betreff ?? null, text: encrypt(n.text.slice(0, 50000)),
-        kategorie: e?.kategorie ?? (n.lead ? "ANFRAGE" : null), zusammenfassung: encrypt(e?.zusammenfassung), vorschlag: encrypt(e?.antwortVorschlag), dringend: (e?.dringend ?? false) || !!n.dringend,
+        kategorie: n.lead ? "ANFRAGE" : null, dringend: !!n.dringend,
         kundeId, anhaenge: n.anhaenge?.length ? n.anhaenge : undefined, lead: n.lead ? encrypt(JSON.stringify(n.lead)) : null, empfangenAm: n.empfangenAm ?? new Date(),
       },
     });
@@ -107,7 +92,7 @@ export async function mailsAbrufen(): Promise<{ neu: number; ausgaben: number }>
   return { neu, ausgaben };
 }
 
-/** Anhang einer Nachricht als Eingangsrechnung übernehmen (mit KI ausgelesen, sonst leer zum Ausfüllen). */
+/** Anhang einer Nachricht als Eingangsrechnung übernehmen (Beträge trägt man danach selbst ein). */
 export async function anhangAlsAusgabe(eingangId: string, index: number): Promise<string | null> {
   const p = await db.posteingang.findUnique({ where: { id: eingangId } });
   const a = (p?.anhaenge as { name: string; pfad: string; typ: string }[] | null)?.[index];
@@ -117,21 +102,7 @@ export async function anhangAlsAusgabe(eingangId: string, index: number): Promis
   const { dateiLesen } = await import("./dateien");
   const inhalt = await dateiLesen(a.pfad);
   if (!inhalt) return null;
-  let daten = { datum: p.empfangenAm, lieferant: p.von.replace(/<.*>/, "").trim() || p.von, rechnungsNr: null as string | null, kategorie: "Sonstiges", netto: 0, mwstSatz: 19, brutto: 0, notiz: `Aus E-Mail: ${p.betreff ?? ""}` };
-  if (kiAktiv()) {
-    try {
-      const r = await rechnungLesen(inhalt, a.typ, AUSGABE_KATEGORIEN);
-      const mwst = r.mwstSatz ?? 19;
-      const netto = r.netto ?? (r.brutto !== null ? rund(r.brutto / (1 + mwst / 100)) : 0);
-      daten = {
-        datum: r.datum && /^\d{4}-\d{2}-\d{2}$/.test(r.datum) ? new Date(`${r.datum}T12:00:00Z`) : p.empfangenAm,
-        lieferant: r.lieferant || daten.lieferant, rechnungsNr: r.rechnungsNr, kategorie: AUSGABE_KATEGORIEN.includes(r.kategorie) ? r.kategorie : "Sonstiges",
-        netto, mwstSatz: mwst, brutto: r.brutto ?? rund(netto * (1 + mwst / 100)), notiz: `Aus E-Mail · KI: ${r.beschreibung}`,
-      };
-    } catch (e) {
-      console.error("Rechnung lesen fehlgeschlagen:", fehlerText(e));
-    }
-  }
+  const daten = { datum: p.empfangenAm, lieferant: p.von.replace(/<.*>/, "").trim() || p.von, rechnungsNr: null as string | null, kategorie: "Sonstiges", netto: 0, mwstSatz: 19, brutto: 0, notiz: `Aus E-Mail: ${p.betreff ?? ""}` };
   const aus = await db.ausgabe.create({ data: { ...daten, datei: a.pfad } });
   return aus.id;
 }

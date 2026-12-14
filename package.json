@@ -19,7 +19,6 @@
     "schluessel:erzeugen": "node -e \"console.log(require('crypto').randomBytes(32).toString('base64'))\""
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.17.0",
     "@kenjiuno/msgreader": "^1.29.0",
     "@node-rs/argon2": "^2.2.2",
     "@prisma/client": "^6.19.3",

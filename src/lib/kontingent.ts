@@ -25,7 +25,7 @@ export async function uploadKontingent(benutzerId: string, neueBytes: number): P
   return null;
 }
 
-// Belege zum Auslesen (KI): kein eigener Benutzer am Datensatz, daher Zählung im Arbeitsspeicher.
+// Hochgeladene Belege: kein eigener Benutzer am Datensatz, daher Zählung im Arbeitsspeicher.
 const belege = fehlversuchBremse(zahl(process.env.UPLOAD_BELEGE_JE_TAG, 200), TAG);
 /** true = Grenze erreicht (Upload ablehnen). Zählt den Upload mit, wenn er erlaubt ist. */
 export function belegKontingentErreicht(benutzerId: string): boolean {

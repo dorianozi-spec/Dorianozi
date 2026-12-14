@@ -10,7 +10,6 @@ import { abzugNetto } from "@/lib/belege";
 import { euro } from "@/lib/stamm";
 import { belegSpeichern, belegFestschreiben, belegStatus, belegBezahlt, belegMahnen, belegKopieren, belegLoeschen, belegNeu } from "@/lib/aktionen/belege";
 import { BelegEditor } from "@/components/beleg-editor";
-import { kiAktiv } from "@/lib/ki";
 import { Formular, Absenden, LoeschenKnopf } from "@/components/formular";
 import { Kopf, Zurueck } from "@/components/ui";
 import { BelegStatus } from "@/components/beleg-status";
@@ -74,7 +73,6 @@ export default async function BelegSeite({ params }: { params: Promise<{ id: str
             intern={intern}
             abzugNetto={abzug}
             action={belegSpeichern.bind(null, id)}
-            ki={kiAktiv()}
           />
         </>
       ) : (
