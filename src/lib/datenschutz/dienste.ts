@@ -5,7 +5,7 @@
 // Bewusst ohne "server-only" (auch für Skripte nutzbar).
 import { db } from "../db";
 
-export type DienstId = "microsoft365" | "threema" | "telefon" | "telematik";
+export type DienstId = "microsoft365" | "threema" | "telefon" | "telematik" | "ki-eu";
 
 export type Dienst = {
   id: DienstId;
@@ -27,6 +27,7 @@ export const DIENSTE: Dienst[] = [
   { id: "threema", name: "Threema Work / Gateway", anbieter: "Threema GmbH, Pfäffikon SZ (Schweiz)", zweck: "Nachrichten von Kunden in die Anfragen, Notizen vom Team, Antworten aus dem CRM", daten: "Threema-IDs, Anzeigenamen, Zeitpunkte; Inhalte Ende-zu-Ende verschlüsselt (Threema kann sie nicht lesen)", land: "Schweiz", transfer: "Angemessenheitsbeschluss der EU für die Schweiz", vertrag: "Auftragsverarbeitungsvertrag der Threema GmbH", eingerichtet: () => gesetzt("THREEMA_ID", "THREEMA_SECRET", "THREEMA_PRIVATE_KEY") },
   { id: "telefon", name: "Telefonie / KI-Telefon", anbieter: "Telefonanbieter bzw. KI-Telefonagent (laut Einrichtung)", zweck: "Anrufe und Gesprächszusammenfassungen ins CRM", daten: "Rufnummern, Anrufzeiten, Gesprächsinhalte", land: "laut Anbieter (Anforderung: EU/EWR)", transfer: "laut Anbieter", vertrag: "Auftragsverarbeitungsvertrag des Anbieters", eingerichtet: () => gesetzt("TELEFON_WEBHOOK_SECRET") },
   { id: "telematik", name: "Fahrzeug-Ortung (GPS)", anbieter: "GPS-Tracker bzw. eigener Traccar-Server", zweck: "Fahrten und Arbeitszeitprüfung", daten: "Positionen, Zündung, Geschwindigkeit", land: "laut Anbieter (Anforderung: EU/EWR)", transfer: "laut Anbieter", vertrag: "Auftragsverarbeitungsvertrag (entfällt bei eigenem Server); vorher Mitarbeiter informieren und DSFA", eingerichtet: () => gesetzt("TELEMATIK_WEBHOOK_SECRET") },
+  { id: "ki-eu", name: "KI-Assistent (EU)", anbieter: "IONOS AI Model Hub (Rechenzentrum Berlin) bzw. eigener Server", zweck: "Persönlicher Assistent des Chefs über Threema: Fragen beantworten, Vorgänge vorschlagen (Ausführung erst nach JA)", daten: "Auszüge aus Anfragen, Anrufen, Angeboten, Rechnungen, Terminen und Kundendaten, soweit für die Frage nötig", land: "Deutschland (keine Übermittlung in die USA)", transfer: "keine Drittlandübermittlung; Adresse im Code auf deutsche bzw. eigene Server beschränkt", vertrag: "Auftragsverarbeitungsvertrag der IONOS SE (entfällt bei eigenem Server)", eingerichtet: () => gesetzt("KI_API_KEY", "KI_MODELL") },
 ];
 
 export type Freigabe = { freigegeben: boolean; vertragGeprueftAm?: string; von?: string; am?: string; notiz?: string };

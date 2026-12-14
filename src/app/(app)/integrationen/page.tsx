@@ -1,6 +1,8 @@
 import { requireBenutzer, NUR_ADMIN } from "@/lib/auth";
 import { outlookAktiv } from "@/lib/graph";
 import { threemaAktiv, teamIds } from "@/lib/threema";
+import { kiEuAktiv, kiUrl } from "@/lib/assistent/ki-eu";
+import { chefId } from "@/lib/assistent/melden";
 import { oeffentlicherSchluessel, privatSchluessel } from "@/lib/threema-krypto";
 import { Kopf } from "@/components/ui";
 import { Formular, Absenden } from "@/components/formular";
@@ -42,6 +44,20 @@ export default async function Integrationen() {
         "Unter Datenschutz › Dienste „Threema“ freigeben (Auftragsverarbeitungsvertrag mit Threema abschließen).",
       ],
       extra: threemaAktiv() ? `ID ${process.env.THREEMA_ID}${teamIds().length ? ` · ${teamIds().length} Team-ID(s)` : ""} · öffentlicher Schlüssel ${oeffentlicherSchluessel(privatSchluessel(process.env.THREEMA_PRIVATE_KEY)!).slice(0, 16)}…` : undefined,
+    },
+    {
+      titel: "KI-Assistent für den Chef (über Threema)", icon: "chat", aktiv: threemaAktiv() && kiEuAktiv() && !!chefId(),
+      nutzen: "Sie schreiben dem CRM per Threema wie einer Büro-Mitarbeiterin: „Wer hat angerufen?“, „Was ist offen?“, „Antworte Herrn X, dass …“. Sie bekommen Meldungen zu neuen Anrufen, Anfragen und Eingangsrechnungen und morgens einen Überblick. Senden, Freigeben und Abhaken passiert erst nach Ihrem „JA“. Die KI läuft in Deutschland (IONOS) oder später auf dem eigenen Server – Adressen in den USA sind im Code gesperrt.",
+      variablen: ["KI_API_KEY", "KI_MODELL", "KI_API_URL (optional)", "KI_ERLAUBTE_HOSTS (optional)", "THREEMA_CHEF_ID", "THREEMA_CHEF_EMAIL"],
+      schritte: [
+        "Threema (oben) einrichten.",
+        "Bei IONOS den „AI Model Hub“ buchen, einen API-Schlüssel erzeugen und den Auftragsverarbeitungsvertrag abschließen.",
+        "Ein Modell mit Werkzeug-Unterstützung wählen (Liste: docs/INTEGRATIONEN.md) und KI_MODELL sowie KI_API_KEY in die .env eintragen.",
+        "THREEMA_CHEF_ID = Ihre private Threema-ID (8 Zeichen), THREEMA_CHEF_EMAIL = Ihre Anmelde-E-Mail im CRM (darunter erscheinen die Änderungen im Protokoll).",
+        "Unter Datenschutz › Dienste „KI-Assistent (EU)“ freigeben.",
+        `Morgenüberblick: Cronjob um 7 Uhr auf https://${domain}/api/cron/morgen (siehe docs/INTEGRATIONEN.md).`,
+      ],
+      extra: kiEuAktiv() ? `KI: ${new URL(kiUrl()).hostname} · Modell ${process.env.KI_MODELL}` : process.env.KI_API_KEY ? "KI-Adresse ist nicht erlaubt (nur deutsche bzw. eigene Server)." : undefined,
     },
     {
       titel: "Eigene Rufnummer mit KI-Telefonagent", icon: "telefon", aktiv: tel,

@@ -9,6 +9,8 @@ import { freigabePruefen } from "./datenschutz/dienste";
 import { externAbruf } from "./abruf";
 import { fehlerText } from "./log";
 import { nachrichtAblegen } from "./eingang";
+import { assistentAntworten } from "./assistent/assistent";
+import { anChef, chefId } from "./assistent/melden";
 import { entschluesseln, privatSchluessel, textVerschluesseln, THREEMA_ID, type Rueckruf } from "./threema-krypto";
 
 const API = "https://msgapi.threema.ch";
@@ -58,13 +60,27 @@ export async function threemaSenden(an: string, text: string): Promise<void> {
   }
 }
 
-/** Verarbeitet einen (bereits per MAC geprüften) Rückruf von Threema. */
-export async function rueckrufVerarbeiten(r: Rueckruf): Promise<void> {
+// Bereits verarbeitete Nachrichten des Chefs (Threema wiederholt Rückrufe, der Assistent soll nicht doppelt handeln)
+const erledigt = new Set<string>();
+
+/** Verarbeitet einen (bereits per MAC geprüften) Rückruf von Threema.
+ *  Rückgabe: Arbeit, die nach der Antwort an Threema im Hintergrund laufen soll (Assistent), sonst nichts. */
+export async function rueckrufVerarbeiten(r: Rueckruf): Promise<(() => Promise<void>) | void> {
   if (r.to !== process.env.THREEMA_ID) return;
   const inhalt = entschluesseln(r.box, r.nonce, await oeffentlich(r.from), privatSchluessel(process.env.THREEMA_PRIVATE_KEY)!);
   if (!inhalt) { console.error("Threema: Nachricht ließ sich nicht entschlüsseln."); return; }
   if (inhalt.typ === "quittung") return; // Zustellbestätigungen brauchen wir nicht
   const text = inhalt.typ === "text" ? inhalt.text : "[Bild, Datei oder anderer Inhalt – bitte in der Threema-App ansehen]";
+  // Nachrichten des Chefs gehen an den KI-Assistenten, nicht in die Anfragen
+  if (r.from === chefId()) {
+    if (erledigt.has(r.messageId)) return;
+    if (erledigt.size > 500) erledigt.clear();
+    erledigt.add(r.messageId);
+    return async () => {
+      const antwort = inhalt.typ === "text" ? await assistentAntworten(text) : "Bilder und Dateien kann ich noch nicht lesen. Bitte als Text schreiben.";
+      await anChef(antwort);
+    };
+  }
   const name = (r.nickname ?? "").replace(/[\r\n<>]/g, " ").trim().slice(0, 60);
   const empfangenAm = new Date(Number(r.date) * 1000);
   const externeId = `threema:${r.messageId}`;
@@ -74,6 +90,7 @@ export async function rueckrufVerarbeiten(r: Rueckruf): Promise<void> {
     quelle: "THREEMA", externeId, empfangenAm, text,
     von: team ? `Team ${name} (Threema ${r.from})`.replace(/\s+/g, " ") : `${name || "Threema"} (Threema ${r.from})`,
     betreff: team ? "Notiz vom Team" : undefined,
+    stumm: team,
   });
   // Bestätigung bzw. automatische Antwort: ein Fehler hier darf die Nachricht nicht verlieren
   const antwort = team ? "Notiz ist im Posteingang des Büros." : process.env.THREEMA_AUTOANTWORT;

@@ -2,7 +2,7 @@
 // Im Threema-Gateway-Verwaltungsbereich als Callback-URL eintragen:
 //   https://crm.oz-kaelte.de/api/threema
 // Jede Anfrage trägt eine Signatur (mac) mit dem API-Geheimnis. Ohne gültige Signatur wird nichts gelesen.
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { fehlerText } from "@/lib/log";
 import { rueckrufVerarbeiten, threemaAktiv } from "@/lib/threema";
 import { macOk, rueckrufGueltig, type Rueckruf } from "@/lib/threema-krypto";
@@ -23,7 +23,9 @@ export async function POST(req: Request) {
   if (!macOk(felder, process.env.THREEMA_SECRET ?? "")) return new NextResponse("Signatur ungültig", { status: 401 });
   if (!(await dienstFreigegeben("threema"))) return new NextResponse("Im Datenschutz nicht freigegeben", { status: 503 });
   try {
-    await rueckrufVerarbeiten(felder);
+    const danach = await rueckrufVerarbeiten(felder);
+    // Der Assistent braucht ggf. länger: Threema sofort bestätigen, Antwort danach senden
+    if (danach) after(() => danach().catch((e) => console.error("Threema-Assistent:", fehlerText(e))));
   } catch (e) {
     // Kein 200: Threema versucht es noch dreimal im Abstand von 5 Minuten
     console.error("Threema-Rückruf:", fehlerText(e));

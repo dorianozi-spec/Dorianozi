@@ -94,6 +94,7 @@
     "GET /api/anlagen/[id]/logbuch-pdf": "angemeldet",
     "GET /api/belege/[id]/pdf": "bearbeiten",
     "GET /api/bewerbung/[id]/datei": "admin",
+    "GET /api/cron/morgen": "dienst",
     "GET /api/cron/posteingang": "dienst",
     "GET /api/dateien/ausgabe/[id]": "bearbeiten",
     "GET /api/dateien/eingang/[id]/[n]": "bearbeiten",
