@@ -1,5 +1,5 @@
 import "server-only";
-// Posteingang: E-Mails (Outlook), WhatsApp-Nachrichten und Telefon-Notizen landen hier.
+// Posteingang: E-Mails (Outlook), Threema-Nachrichten und Telefon-Notizen landen hier.
 // Das CRM erkennt den Kunden über E-Mail-Adresse oder Telefonnummer. Keine KI: Inhalte verlassen den Server nicht.
 import type { Quelle } from "@prisma/client";
 import { db } from "./db";
@@ -16,7 +16,7 @@ export const KATEGORIE_STIL: Record<string, string> = {
   STOERUNG: "bg-red-100 text-red-800", ANFRAGE: "bg-oz-50 text-oz-700", AUFTRAG: "bg-emerald-100 text-emerald-800",
   RECHNUNG: "bg-amber-100 text-amber-800", TERMIN: "bg-violet-100 text-violet-800", WERBUNG: "bg-slate-100 text-slate-500", SONSTIGES: "bg-slate-100 text-slate-600",
 };
-export const QUELLE_ICON: Record<Quelle, string> = { EMAIL: "✉", WHATSAPP: "💬", TELEFON: "📞", MANUELL: "✎", WEBSEITE: "🌐" };
+export const QUELLE_ICON: Record<Quelle, string> = { EMAIL: "✉", WHATSAPP: "💬", THREEMA: "💬", TELEFON: "📞", MANUELL: "✎", WEBSEITE: "🌐" };
 
 /** Kontaktdaten aus dem Anfrageformular der Webseite. */
 export type Lead = { art: "PRIVAT" | "GEWERBE"; firma?: string; vorname?: string; nachname?: string; email?: string; telefon?: string; strasse?: string; plz?: string; ort?: string; anliegen?: string; rueckrufZeit?: string; seite?: string };

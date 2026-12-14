@@ -1,4 +1,6 @@
 "use server";
+import { idAusAbsender, threemaSenden } from "@/lib/threema";
+import { MAX_TEXT } from "@/lib/threema-krypto";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
@@ -172,6 +174,25 @@ export async function eingangAntworten(id: string, _: FormZustand, fd: FormData)
   await beantwortet(id);
   revalidatePath(`/anfragen/${id}`);
   return { ok: `Antwort an ${adresse} gesendet.` };
+}
+
+export async function threemaAntworten(id: string, _: FormZustand, fd: FormData): Promise<FormZustand> {
+  const b = await requireBenutzer(DARF_BEARBEITEN);
+  const p = await db.posteingang.findUnique({ where: { id } });
+  const antwort = text(fd, "antwort");
+  const an = p?.quelle === "THREEMA" ? idAusAbsender(p.von) : null;
+  if (!p || !antwort || !an) return { fehler: "Keine Antwort oder keine Threema-ID." };
+  if (antwort.length > MAX_TEXT) return { fehler: `Die Antwort ist zu lang (höchstens ${MAX_TEXT} Zeichen).` };
+  try {
+    await threemaSenden(an, antwort);
+  } catch (e) {
+    return { fehler: e instanceof Error ? e.message : "Senden fehlgeschlagen." };
+  }
+  await protokoll(b.id, "Threema beantwortet", "Anfrage", id, an);
+  await inBearbeitungWennNeu(id);
+  await beantwortet(id);
+  revalidatePath(`/anfragen/${id}`);
+  return { ok: `Antwort an Threema-ID ${an} gesendet (Ende-zu-Ende verschlüsselt).` };
 }
 
 // ───────── Anrufe / Telefonnotizen ─────────

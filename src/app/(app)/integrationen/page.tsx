@@ -1,6 +1,7 @@
 import { requireBenutzer, NUR_ADMIN } from "@/lib/auth";
 import { outlookAktiv } from "@/lib/graph";
-import { whatsappAktiv, teamNummern } from "@/lib/whatsapp";
+import { threemaAktiv, teamIds } from "@/lib/threema";
+import { oeffentlicherSchluessel, privatSchluessel } from "@/lib/threema-krypto";
 import { Kopf } from "@/components/ui";
 import { Formular, Absenden } from "@/components/formular";
 import { annahmeAusPerEnv, webseitenSchalter } from "@/lib/dienst";
@@ -30,11 +31,17 @@ export default async function Integrationen() {
       extra: outlookAktiv() && !cron ? "Automatischer Abruf: CRON_SECRET fehlt noch – bis dahin per Knopf „E-Mails abrufen“." : undefined,
     },
     {
-      titel: "WhatsApp Business", icon: "chat", aktiv: whatsappAktiv(),
-      nutzen: "Kundennachrichten landen unter Anfragen, Nachrichten von Monteuren als Notiz im Posteingang des Büros.",
-      variablen: ["WHATSAPP_TOKEN", "WHATSAPP_PHONE_ID", "WHATSAPP_VERIFY_TOKEN", "WHATSAPP_APP_SECRET", "WHATSAPP_ERLAUBTE_NUMMERN", "WHATSAPP_AUTOANTWORT (optional)"],
-      schritte: ["Meta Business-Konto (business.facebook.com) für die Firma anlegen und verifizieren.", "Auf developers.facebook.com eine App vom Typ „Business“ erstellen und „WhatsApp“ hinzufügen.", "Eine eigene Telefonnummer für WhatsApp Business hinterlegen (nicht die private WhatsApp-Nummer).", "Dauerhaften Zugriffstoken über einen System-Benutzer erzeugen.", `Webhook-URL: https://${domain}/api/whatsapp – Verify-Token frei wählen, Feld „messages“ abonnieren.`, "Handynummern der Monteure in WHATSAPP_ERLAUBTE_NUMMERN eintragen (z. B. 4917612345678)."],
-      extra: whatsappAktiv() ? `${teamNummern().length} Team-Nummer(n) freigeschaltet.` : undefined,
+      titel: "Threema (statt WhatsApp)", icon: "chat", aktiv: threemaAktiv(),
+      nutzen: "Kunden schreiben an die Threema-ID der Firma, die Nachricht landet unter Anfragen und Sie antworten direkt aus dem CRM. Nachrichten von Monteuren landen als Notiz im Posteingang. Alles Ende-zu-Ende verschlüsselt, Server in der Schweiz – keine Daten in die USA.",
+      variablen: ["THREEMA_ID", "THREEMA_SECRET", "THREEMA_PRIVATE_KEY", "THREEMA_TEAM_IDS", "THREEMA_AUTOANTWORT (optional)"],
+      schritte: [
+        "Auf gateway.threema.ch ein Konto anlegen und eine Gateway-ID im Modus „Ende-zu-Ende“ beantragen (beginnt mit *, z. B. *OZKAELT). Credits für den Versand kaufen.",
+        "Auf dem Server das Schlüsselpaar erzeugen (Anleitung in docs/INTEGRATIONEN.md). Den öffentlichen Schlüssel bei Threema hinterlegen, den privaten nur in die .env.",
+        `Im Threema-Gateway-Bereich als Rückruf-Adresse eintragen: https://${domain}/api/threema`,
+        "THREEMA_ID, THREEMA_SECRET (API-Geheimnis) und THREEMA_PRIVATE_KEY in die .env eintragen, die Threema-IDs der Monteure in THREEMA_TEAM_IDS (Komma-getrennt).",
+        "Unter Datenschutz › Dienste „Threema“ freigeben (Auftragsverarbeitungsvertrag mit Threema abschließen).",
+      ],
+      extra: threemaAktiv() ? `ID ${process.env.THREEMA_ID} · ${teamIds().length} Team-ID(s) · öffentlicher Schlüssel ${oeffentlicherSchluessel(privatSchluessel(process.env.THREEMA_PRIVATE_KEY)!).slice(0, 16)}…` : undefined,
     },
     {
       titel: "Eigene Rufnummer mit KI-Telefonagent", icon: "telefon", aktiv: tel,

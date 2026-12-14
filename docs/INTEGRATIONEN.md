@@ -1,4 +1,4 @@
-# Zusatzfunktionen einrichten (Outlook, WhatsApp, Telefon, Webseite, Fahrzeuge)
+# Zusatzfunktionen einrichten (Outlook, Threema, Telefon, Webseite, Fahrzeuge)
 
 Alle Zusatzfunktionen sind **freiwillig**. Ohne Zugangsdaten bleiben sie einfach ausgeschaltet –
 das CRM funktioniert trotzdem vollständig. Den aktuellen Stand sehen Sie im CRM unter
@@ -54,32 +54,42 @@ verknüpft (über die E-Mail-Adresse). Anhänge lassen sich mit einem Klick als 
 
 Hinweis: Das CRM markiert abgeholte E-Mails in Outlook als gelesen. In Outlook bleibt alles erhalten.
 
-## 3. WhatsApp Business
+## 3. Threema (ersetzt WhatsApp seit Dezember 2026)
 
-Wofür: Nachrichten von Kunden landen unter Anfragen (optional mit automatischer Antwort).
-Nachrichten von Monteuren (Nummern in `WHATSAPP_ERLAUBTE_NUMMERN`) landen als Notiz im Posteingang
-des Büros, z. B. „Bitte 10 m Kupferrohr 1/4 bestellen“.
+Warum: WhatsApp (Meta) verarbeitet Nachrichten in den USA. Threema ist ein Schweizer Anbieter mit Servern
+in der Schweiz, und im Ende-zu-Ende-Modus kann auch Threema die Inhalte nicht lesen. Die WhatsApp-Anbindung
+ist entfernt; alte WhatsApp-Nachrichten bleiben im CRM lesbar.
 
-1. Eine **eigene Nummer** für WhatsApp Business bereithalten (z. B. Festnetz oder zweite SIM;
-   die Nummer darf noch nicht in einer WhatsApp-App verwendet werden).
-2. <https://business.facebook.com> → Business-Konto für die Firma anlegen (später verifizieren).
-3. <https://developers.facebook.com> → **App erstellen** → Typ „Business“ → Produkt **WhatsApp** hinzufügen
-   → Telefonnummer hinzufügen.
-4. Im Business-Konto unter **Systembenutzer** einen Benutzer anlegen, der App Zugriff geben und
-   einen **dauerhaften Token** mit `whatsapp_business_messaging` erzeugen.
-5. App-Einstellungen → Allgemein → **App-Geheimcode** kopieren.
-6. In die `.env`:
+Wofür: Kunden schreiben an die Threema-ID der Firma → die Nachricht landet unter **Anfragen**, und Sie
+antworten direkt aus dem CRM (Kasten „Antworten per Threema“). Nachrichten von Monteuren (IDs in
+`THREEMA_TEAM_IDS`) landen als Notiz im Posteingang des Büros. Monteure brauchen Threema Work oder die
+normale Threema-App; Kunden die normale Threema-App.
+
+1. Auf <https://gateway.threema.ch> ein Konto anlegen und eine **Gateway-ID im Ende-zu-Ende-Modus**
+   beantragen (beginnt mit `*`). Credits kaufen – jede gesendete Nachricht kostet einen kleinen Betrag.
+2. Auf dem Server das Schlüsselpaar erzeugen:
+   ```bash
+   cd /opt/oz-crm && docker compose exec app node node_modules/tsx/dist/cli.mjs scripts/threema-schluessel.ts
    ```
-   WHATSAPP_TOKEN="dauerhafter Token"
-   WHATSAPP_PHONE_ID="Telefonnummer-ID (nicht die Nummer selbst)"
-   WHATSAPP_VERIFY_TOKEN="frei-gewaehltes-wort"
-   WHATSAPP_APP_SECRET="App-Geheimcode"
-   WHATSAPP_ERLAUBTE_NUMMERN="4917612345678,4915112345678"   # Handys des Teams
+   Den **öffentlichen** Schlüssel beim Beantragen der ID bei Threema angeben. Den **privaten** Schlüssel
+   nur in die `.env` eintragen.
+3. In die `.env`:
    ```
-7. `docker compose up -d`, dann bei Meta unter WhatsApp → Konfiguration → **Webhook**:
-   - Callback-URL: `https://crm.oz-kaelte.de/api/whatsapp`
-   - Verify-Token: dasselbe Wort wie `WHATSAPP_VERIFY_TOKEN`
-   - Webhook-Feld **messages** abonnieren.
+   THREEMA_ID="*OZKAELT"
+   THREEMA_SECRET="API-Geheimnis aus dem Gateway-Bereich"
+   THREEMA_PRIVATE_KEY="privater Schlüssel aus Schritt 2"
+   THREEMA_TEAM_IDS="ABCD1234,EFGH5678"   # Threema-IDs der Monteure
+   ```
+4. `docker compose up -d`, dann im Gateway-Bereich bei der ID die **Rückruf-Adresse** eintragen:
+   `https://crm.oz-kaelte.de/api/threema` (eingehende Nachrichten einschalten).
+5. Im CRM unter **Datenschutz › Dienste** „Threema“ freigeben, nachdem der Auftragsverarbeitungsvertrag
+   mit der Threema GmbH abgeschlossen ist.
+6. Test: vom eigenen Handy an die Gateway-ID schreiben → erscheint unter Anfragen → dort antworten.
+
+Sicherheit: Jeder Rückruf trägt eine Signatur mit dem API-Geheimnis; ohne gültige Signatur wird nichts
+gelesen. Inhalte werden erst im CRM entschlüsselt und dort verschlüsselt gespeichert.
+
+Die alten WhatsApp-Zeilen in der `.env` (`WHATSAPP_…`) können gelöscht werden.
 
 ## 4. Eigene Rufnummer mit KI-Telefonagent → Anrufe als Bon-Karten
 
@@ -165,5 +175,5 @@ außerhalb der Arbeitszeit, falscher Kraftstoff, Shop-Einkäufe, mehr Liter als 
 | Dienst | Kosten |
 |---|---|
 | Microsoft 365 Business Basic | Monatspreis je Benutzer laut Microsoft |
-| WhatsApp Business Cloud API | Antworten auf Kundennachrichten innerhalb von 24 h meist kostenlos; Vorlagen-Nachrichten kosten |
+| Threema Gateway | einmalige Einrichtung plus Credits je Nachricht – aktuelle Preise auf gateway.threema.ch |
 | sipgate team | Monatspreis je Benutzer laut sipgate |

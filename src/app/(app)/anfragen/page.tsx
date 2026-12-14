@@ -17,7 +17,8 @@ export const dynamic = "force-dynamic";
 const QUELLEN: { wert: Quelle; text: string; zeichen: ZeichenName }[] = [
   { wert: "WEBSEITE", text: "Webseite", zeichen: "web" },
   { wert: "EMAIL", text: "E-Mail", zeichen: "mail" },
-  { wert: "WHATSAPP", text: "WhatsApp", zeichen: "chat" },
+  { wert: "THREEMA", text: "Threema", zeichen: "chat" },
+  { wert: "WHATSAPP", text: "WhatsApp (alt)", zeichen: "chat" },
   { wert: "TELEFON", text: "Telefon", zeichen: "telefon" },
   { wert: "MANUELL", text: "Notiz", zeichen: "stift" },
 ];
@@ -62,7 +63,7 @@ export default async function Anfragen({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <Kopf titel="Anfragen" unter="Webseite, E-Mail, WhatsApp und Telefon an einem Ort.">
+      <Kopf titel="Anfragen" unter="Webseite, E-Mail, Threema und Telefon an einem Ort.">
         {outlook && (
           <Formular action={postAbrufen} className="flex items-center gap-2">
             <Absenden className="btn-zweit"><Zeichen name="mail" className="h-4 w-4" />E-Mails abrufen</Absenden>

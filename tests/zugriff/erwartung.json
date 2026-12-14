@@ -104,7 +104,6 @@
     "GET /api/kunden/[id]/auskunft": "admin",
     "GET /api/protokolle/[id]/pdf": "angemeldet",
     "GET /api/telematik/[geheim]": "dienst",
-    "GET /api/whatsapp": "dienst",
     "GET /api/zeiten/export": "bearbeiten",
     "POST /api/bewerbung": "dienst",
     "POST /api/csp-bericht": "oeffentlich",
@@ -114,7 +113,7 @@
     "POST /api/projekte/[id]/dateien": "bearbeiten",
     "POST /api/telefon/[geheim]": "dienst",
     "POST /api/telematik/[geheim]": "dienst",
-    "POST /api/whatsapp": "dienst"
+    "POST /api/threema": "dienst"
   },
   "aktionen": {
     "src/app/anfrage/aktion.ts#anfrageSenden": "oeffentlich",
@@ -186,6 +185,7 @@
     "src/lib/aktionen/eingang.ts#anrufZuProjekt": "bearbeiten",
     "src/lib/aktionen/eingang.ts#eingangAlsAusgabe": "bearbeiten",
     "src/lib/aktionen/eingang.ts#eingangAntworten": "bearbeiten",
+    "src/lib/aktionen/eingang.ts#threemaAntworten": "bearbeiten",
     "src/lib/aktionen/eingang.ts#eingangKunde": "bearbeiten",
     "src/lib/aktionen/eingang.ts#eingangStatus": "bearbeiten",
     "src/lib/aktionen/eingang.ts#eingangZuProjekt": "bearbeiten",

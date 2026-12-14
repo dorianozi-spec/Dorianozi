@@ -5,7 +5,7 @@
 // Bewusst ohne "server-only" (auch für Skripte nutzbar).
 import { db } from "../db";
 
-export type DienstId = "microsoft365" | "whatsapp" | "telefon" | "telematik";
+export type DienstId = "microsoft365" | "threema" | "telefon" | "telematik";
 
 export type Dienst = {
   id: DienstId;
@@ -24,7 +24,7 @@ const gesetzt = (...namen: string[]) => namen.every((n) => !!process.env[n]?.tri
 
 export const DIENSTE: Dienst[] = [
   { id: "microsoft365", name: "Outlook (Microsoft 365)", anbieter: "Microsoft Ireland Operations Ltd.", zweck: "E-Mails ins CRM holen, Antworten senden", daten: "E-Mails, Anhänge, Absender", land: "EU/EWR (EU Data Boundary), Übermittlung in die USA in Teilen möglich", transfer: "Data Privacy Framework + Standardvertragsklauseln im Microsoft-DPA", vertrag: "Microsoft Products and Services DPA", eingerichtet: () => gesetzt("MS_TENANT_ID", "MS_CLIENT_ID", "MS_CLIENT_SECRET", "MS_POSTFACH") },
-  { id: "whatsapp", name: "WhatsApp Business", anbieter: "Meta (WhatsApp Business Cloud API)", zweck: "Kunden-Nachrichten in die Anfragen, Notizen vom Team", daten: "Telefonnummern, Profilnamen, Nachrichten", land: "USA", transfer: "Data Privacy Framework / Data Transfer Addendum des Anbieters", vertrag: "WhatsApp Business Data Processing Terms", eingerichtet: () => gesetzt("WHATSAPP_TOKEN") },
+  { id: "threema", name: "Threema Work / Gateway", anbieter: "Threema GmbH, Pfäffikon SZ (Schweiz)", zweck: "Nachrichten von Kunden in die Anfragen, Notizen vom Team, Antworten aus dem CRM", daten: "Threema-IDs, Anzeigenamen, Zeitpunkte; Inhalte Ende-zu-Ende verschlüsselt (Threema kann sie nicht lesen)", land: "Schweiz", transfer: "Angemessenheitsbeschluss der EU für die Schweiz", vertrag: "Auftragsverarbeitungsvertrag der Threema GmbH", eingerichtet: () => gesetzt("THREEMA_ID", "THREEMA_SECRET", "THREEMA_PRIVATE_KEY") },
   { id: "telefon", name: "Telefonie / KI-Telefon", anbieter: "Telefonanbieter bzw. KI-Telefonagent (laut Einrichtung)", zweck: "Anrufe und Gesprächszusammenfassungen ins CRM", daten: "Rufnummern, Anrufzeiten, Gesprächsinhalte", land: "laut Anbieter (Anforderung: EU/EWR)", transfer: "laut Anbieter", vertrag: "Auftragsverarbeitungsvertrag des Anbieters", eingerichtet: () => gesetzt("TELEFON_WEBHOOK_SECRET") },
   { id: "telematik", name: "Fahrzeug-Ortung (GPS)", anbieter: "GPS-Tracker bzw. eigener Traccar-Server", zweck: "Fahrten und Arbeitszeitprüfung", daten: "Positionen, Zündung, Geschwindigkeit", land: "laut Anbieter (Anforderung: EU/EWR)", transfer: "laut Anbieter", vertrag: "Auftragsverarbeitungsvertrag (entfällt bei eigenem Server); vorher Mitarbeiter informieren und DSFA", eingerichtet: () => gesetzt("TELEMATIK_WEBHOOK_SECRET") },
 ];

@@ -4,6 +4,6 @@ export default async function AlterPosteingang({ searchParams }: { searchParams:
   const { alle, quelle } = await searchParams;
   const q = new URLSearchParams();
   if (alle) q.set("status", "alle");
-  if (quelle && ["EMAIL", "WHATSAPP", "TELEFON", "MANUELL", "WEBSEITE"].includes(quelle)) q.set("quelle", quelle);
+  if (quelle && ["EMAIL", "THREEMA", "WHATSAPP", "TELEFON", "MANUELL", "WEBSEITE"].includes(quelle)) q.set("quelle", quelle);
   redirect(q.size ? `/anfragen?${q}` : "/anfragen");
 }

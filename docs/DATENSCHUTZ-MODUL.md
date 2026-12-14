@@ -17,7 +17,7 @@ Abnahme-Liste) liegen bewusst nicht im Repository, sondern im Projektordner des 
 | `/datenschutz/person?kunde=…` | Alles zu einer Person: gespeicherte Daten, was gelöscht werden darf und was wegen Aufbewahrungspflichten bleiben muss, Widerspruch, Einschränkung, Einwilligungen |
 | `/datenschutz/loeschfristen` | Fristenkatalog, Modus der Lösch-Automatik (Vorschau oder automatisch), Aufbewahrungs-Sperren |
 | `/datenschutz/vorfaelle` | Datenpannen: Erfassung, Risikobewertung, Meldetext nach Art. 33 Abs. 3 als Entwurf |
-| `/datenschutz/dienste` | Freigabe externer Dienste (Microsoft 365, WhatsApp, Telefonie, Ortung) |
+| `/datenschutz/dienste` | Freigabe externer Dienste (Microsoft 365, Threema, Telefonie, Ortung) |
 | `/datenschutz/verzeichnis` | Datenverzeichnis: je Datenart Zweck, Rechtsgrundlage, Speicherort, Zugriff, Frist, Löschung, Empfänger, Drittland |
 
 ## Bausteine im Code

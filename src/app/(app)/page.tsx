@@ -19,7 +19,7 @@ import { stempelStand } from "@/lib/stempel";
 export const dynamic = "force-dynamic";
 
 const KEINE_WERBUNG = { OR: [{ kategorie: null }, { kategorie: { notIn: ["WERBUNG", "RECHNUNG"] } }] };
-const QUELLE_ZEICHEN = { WEBSEITE: "web", WHATSAPP: "chat", EMAIL: "mail" } as const;
+const QUELLE_ZEICHEN = { WEBSEITE: "web", WHATSAPP: "chat", THREEMA: "chat", EMAIL: "mail" } as const;
 
 export default async function Heute({ searchParams }: { searchParams: Promise<{ keinZugriff?: string }> }) {
   const b = await requireBenutzer();
