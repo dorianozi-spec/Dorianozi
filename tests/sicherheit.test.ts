@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { randomBytes } from "node:crypto";
 import { decrypt, encrypt } from "@/lib/crypto";
 import { base32Decode, base32Encode, generateSecret, totpCode, verifyTotp } from "@/lib/totp";
-import { ordnerName } from "../scripts/export-ordner";
+import { ordnerName, zugangHinweis } from "../scripts/export-ordner";
 
 beforeAll(() => {
   process.env.DATA_ENCRYPTION_KEY = randomBytes(32).toString("base64");
@@ -88,5 +88,15 @@ describe("Hochgeladene Dateien am Inhalt erkennen", () => {
     expect(inhaltPasst(new Uint8Array([0x41, 0, 0x42]), "txt")).toBeNull();
     expect(inhaltPasst(html, "txt")).toBe("text/plain");
     expect(inhaltPasst(pdf, "exe")).toBeNull();
+  });
+});
+
+describe("Lesbare Backup-Ordnerstruktur", () => {
+  it("schreibt keine Schlüssel- oder Zugangscodes", () => {
+    const h = zugangHinweis("Schlüsseltresor 4711, Alarm 0815");
+    expect(h).not.toContain("4711");
+    expect(h).not.toContain("0815");
+    expect(h).toContain("nur im CRM");
+    expect(zugangHinweis(null)).toBeNull();
   });
 });
