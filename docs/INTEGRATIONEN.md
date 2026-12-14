@@ -19,6 +19,7 @@ Die Anbindungen an die KI von Anthropic (Claude) und an Lexware Office wurden au
 aus dem CRM entfernt. Es gibt keinen Programmcode mehr, der Daten dorthin schickt – auch wenn in einer alten
 `.env` noch `ANTHROPIC_API_KEY` oder `LEXWARE_API_KEY` steht (die Zeilen können gelöscht werden).
 Belege für Buchhaltung und Steuerberatung: **Finanzen › Ausgaben › „Belege-Export (ZIP)“** (nur Download).
+Der neue Threema-Assistent (Abschnitt 3b) nutzt ausschließlich eine KI in Deutschland bzw. auf dem eigenen Server.
 
 ---
 
@@ -91,6 +92,49 @@ Sicherheit: Jeder Rückruf trägt eine Signatur mit dem API-Geheimnis; ohne gül
 gelesen. Inhalte werden erst im CRM entschlüsselt und dort verschlüsselt gespeichert.
 
 Die alten WhatsApp-Zeilen in der `.env` (`WHATSAPP_…`) können gelöscht werden.
+
+## 3b. KI-Assistent für den Chef über Threema (ohne USA)
+
+Dorian schreibt dem CRM per Threema wie einer Büro-Mitarbeiterin, z. B. „Wer hat heute angerufen?“,
+„Welche Angebote warten auf Freigabe?“, „Antworte auf die Anfrage von Müller, dass wir Donnerstag kommen“.
+Der Assistent liest mit Büro-Rechten (Anrufe, Anfragen, Angebote, offene Rechnungen, Eingangsrechnungen,
+Termine, Kunden). **Alles, was etwas sendet oder ändert, wird nur vorbereitet** – ausgeführt wird erst,
+wenn Dorian mit **JA** antwortet (NEIN bricht ab, nach 15 Minuten verfällt der Vorschlag).
+Möglich sind: Anfrage per E-Mail/Threema beantworten, Angebot freigeben (festschreiben), Anruf abhaken,
+Notiz ins Büro legen. Löschen, Zahlungen und Rechte gibt es bewusst nicht. Jede Ausführung steht im
+Änderungsprotokoll mit „über Threema-Assistent“.
+
+Dazu kommen **Meldungen**: neue Anrufe (KI-Telefon) und verpasste Anrufe (sipgate), neue Anfragen
+(E-Mail, Webseite, Threema), neue Eingangsrechnungen und morgens ein Überblick.
+
+**Datenort:** Die KI läuft beim IONOS AI Model Hub (Rechenzentrum Berlin, Daten werden laut IONOS nicht
+zum Training verwendet) oder später auf dem eigenen Mini-PC. Der Code akzeptiert nur
+`*.inference.de-txl.ionos.com`, `localhost`, `127.0.0.1` und das eigene VPN (10.8.0.x) –
+eine US-Adresse (OpenAI, Anthropic, Google …) wird abgelehnt, auch wenn sie in der `.env` steht.
+Weitere EU-Server nur bewusst über `KI_ERLAUBTE_HOSTS`.
+
+Einrichten (Schlüssel trägt Dorian selbst ein):
+
+1. Threema (Abschnitt 3) einrichten.
+2. Bei IONOS den **AI Model Hub** buchen, im Data Center Designer einen API-Schlüssel (Token) erzeugen,
+   Auftragsverarbeitungsvertrag abschließen.
+3. Modell wählen, das **Tool Calling** kann (Liste: https://docs.ionos.com/cloud/ai/ai-model-hub/how-tos/tool-calling).
+   Die genaue Modell-ID zeigt:
+   ```bash
+   curl -s -H "Authorization: Bearer $KI_API_KEY" https://openai.inference.de-txl.ionos.com/v1/models
+   ```
+4. In die `.env`: `KI_API_KEY`, `KI_MODELL`, `THREEMA_CHEF_ID` (Dorians private Threema-ID, 8 Zeichen),
+   `THREEMA_CHEF_EMAIL` (Dorians Anmelde-E-Mail im CRM).
+5. Im CRM unter **Datenschutz › Dienste** „KI-Assistent (EU)“ freigeben.
+6. Morgenüberblick (Mo–Sa, 7 Uhr) per Cronjob auf dem Server:
+   ```
+   0 7 * * 1-6 curl -fsS -H "Authorization: Bearer DEIN_CRON_SECRET" https://crm.oz-kaelte.de/api/cron/morgen > /dev/null
+   ```
+
+Später auf dem Mini-PC: `KI_API_URL=http://127.0.0.1:11434/v1` (z. B. Ollama mit einem Modell mit Tool Calling),
+dann verlässt nichts mehr das Haus.
+
+---
 
 ## 4. Eigene Rufnummer mit KI-Telefonagent → Anrufe als Bon-Karten
 
@@ -177,4 +221,5 @@ außerhalb der Arbeitszeit, falscher Kraftstoff, Shop-Einkäufe, mehr Liter als 
 |---|---|
 | Microsoft 365 Business Basic | Monatspreis je Benutzer laut Microsoft |
 | Threema Gateway | einmalige Einrichtung plus Credits je Nachricht – aktuelle Preise auf gateway.threema.ch |
+| IONOS AI Model Hub | Abrechnung nach verbrauchten Tokens – aktuelle Preise bei IONOS |
 | sipgate team | Monatspreis je Benutzer laut sipgate |

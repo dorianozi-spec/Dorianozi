@@ -34,5 +34,6 @@ export async function rechnungScannen(_: FormZustand, fd: FormData): Promise<For
   const a = await db.ausgabe.create({ data: { datum: new Date(), lieferant: "Bitte ergänzen", netto: 0, brutto: 0, datei: pfad, projektId: (fd.get("projektId") as string) || null } });
   const id = a.id;
   await protokoll(b.id, "Beleg hochgeladen", "Ausgabe", id);
+  void import("@/lib/assistent/melden").then((m) => m.melden.eingangsrechnung({ lieferant: datei.name || "Beleg", herkunft: `hochgeladen von ${b.name}` }));
   redirect(`/finanzen/ausgaben/${id}?neu=1`);
 }

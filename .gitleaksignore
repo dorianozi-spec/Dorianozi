@@ -1,3 +1,5 @@
 # Bekannte Fehlalarme des Secret-Scans (gitleaks). Nur nach Prüfung eintragen, mit Begründung.
 # Platzhalter "DEIN_CRON_SECRET" in der Cron-Anleitung, kein echtes Geheimnis (geprüft 12.12.2026)
 b709120604283c2feca65a1c3cd339310e5ac271:docs/INTEGRATIONEN.md:curl-auth-header:57
+# Platzhalter "DEIN_CRON_SECRET" in der Anleitung zum Morgenüberblick, kein echtes Geheimnis (geprüft 14.12.2026)
+6e571669ba4b42f236201f8f6520f27c000f1aac:docs/INTEGRATIONEN.md:curl-auth-header:131

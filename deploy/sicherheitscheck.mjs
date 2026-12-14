@@ -97,7 +97,7 @@ for (const p of ["/", "/kunden", "/personal", "/finanzen", "/benutzer"]) {
   const zuLogin = r.status >= 300 && r.status < 400 && /\/login/.test(r.headers.location ?? "");
   punkt("Zugriff", `CRM ${p} ohne Anmeldung`, zuLogin || r.status === 401 || r.status === 403, zuLogin ? "→ Anmeldeseite" : `HTTP ${r.status}`);
 }
-for (const p of ["/api/export/belege", "/api/zeiten/export", "/api/kunden/test/auskunft", "/api/dateien/ausgabe/test", "/api/bewerbung/test/datei", "/api/protokolle/test/pdf", "/api/cron/posteingang", "/api/telefon/falsch", "/api/telematik/falsch"]) {
+for (const p of ["/api/export/belege", "/api/zeiten/export", "/api/kunden/test/auskunft", "/api/dateien/ausgabe/test", "/api/bewerbung/test/datei", "/api/protokolle/test/pdf", "/api/cron/posteingang", "/api/cron/morgen", "/api/telefon/falsch", "/api/telematik/falsch"]) {
   const r = await hole(`https://${CRM}${p}`);
   const zuLogin = r.status >= 300 && r.status < 400 && /\/login/.test(r.headers.location ?? "");
   punkt("Zugriff", `Schnittstelle ${p}`, zuLogin || [401, 403, 404, 405].includes(r.status), zuLogin ? "→ Anmeldeseite" : `HTTP ${r.status}`);

@@ -9,7 +9,7 @@ import { protokoll } from "@/lib/protokoll";
 import { darfEinkauf } from "@/lib/rechte";
 import { anfragenNachAuftrag } from "@/lib/anfragen-sync";
 import { firmendaten, schreib, kalkulationsBasis } from "@/lib/einstellungen";
-import { abzugNetto } from "@/lib/belege";
+import { abzugNetto, festschreiben } from "@/lib/belege";
 import { ladeProtokoll } from "@/lib/protokoll-laden";
 import { DEFINITIONEN, nummerText } from "@/lib/protokolle";
 import { belegSummen, positionenAusProtokoll, rund, BELEG_KUERZEL, BELEG_TEXT, FIRMA_STANDARD, STUNDENSATZ_STANDARD, type Position, type Firmendaten } from "@/lib/kalkulation";
@@ -169,25 +169,7 @@ export async function belegSpeichern(id: string, _: FormZustand, fd: FormData): 
 /** Nummer vergeben und festschreiben (danach unveränderbar). */
 export async function belegFestschreiben(id: string) {
   const b = await requireBenutzer(DARF_BEARBEITEN);
-  const firma = await firmendaten();
-  await db.$transaction(async (tx) => {
-    const beleg = await tx.beleg.findUniqueOrThrow({ where: { id } });
-    if (beleg.status !== "ENTWURF") return;
-    const jahr = new Date().getFullYear();
-    const prefix = `${BELEG_KUERZEL[beleg.art]}-${jahr}-`;
-    const letzte = await tx.beleg.findFirst({ where: { nummer: { startsWith: prefix } }, orderBy: { nummer: "desc" } });
-    const nr = (letzte ? parseInt(letzte.nummer!.slice(prefix.length), 10) : 0) + 1;
-    const heute = new Date();
-    await tx.beleg.update({
-      where: { id },
-      data: {
-        nummer: `${prefix}${String(nr).padStart(4, "0")}`,
-        status: "OFFEN",
-        datum: heute,
-        faelligAm: beleg.art === "ANGEBOT" ? null : new Date(heute.getTime() + firma.zahlungszielTage * TAG),
-      },
-    });
-  });
+  await festschreiben(id);
   await protokoll(b.id, "festgeschrieben", "Beleg", id);
   revalidatePath(`/belege/${id}`);
 }

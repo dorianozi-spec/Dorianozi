@@ -14,6 +14,7 @@ import { dienstFreigegeben } from "@/lib/datenschutz/dienste";
 import { db } from "@/lib/db";
 import { encrypt } from "@/lib/crypto";
 import { kundeFinden } from "@/lib/eingang";
+import { melden } from "@/lib/assistent/melden";
 
 function geheimOk(g: string) {
   const soll = process.env.TELEFON_WEBHOOK_SECRET ?? "";
@@ -45,6 +46,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ geheim:
       if (a) {
         const angenommen = f.get("cause") === "normalClearing" && a.richtung === "EIN";
         await db.anruf.update({ where: { id: a.id }, data: { dauerSek: Math.round((Date.now() - a.zeit.getTime()) / 1000), rueckruf: a.richtung === "EIN" && !angenommen, ...(a.richtung === "AUS" || angenommen ? { status: "ERLEDIGT" as const, erledigt: true, erledigtAm: new Date() } : { anliegen: encrypt("Verpasster Anruf – bitte zurückrufen") }) } });
+        if (a.richtung === "EIN" && !angenommen) after(() => melden.anruf({ name: a.name, nummer: a.nummer, verpasst: true }).then(() => undefined));
       }
     }
     return new NextResponse("", { status: 200 });
@@ -69,5 +71,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ geheim:
   };
   const a = id ? await db.anruf.upsert({ where: { externeId: `agent:${id}` }, create: { ...daten, externeId: `agent:${id}` }, update: daten }) : await db.anruf.create({ data: daten });
   after(() => anrufEinordnen(a.id));
+  if (daten.richtung === "EIN") after(() => melden.anruf({ name: daten.name, nummer, anliegen: t(j.zusammenfassung) ?? t(j.summary) ?? t(j.anliegen), dringend: daten.dringend }).then(() => undefined));
   return NextResponse.json({ ok: true, id: a.id });
 }

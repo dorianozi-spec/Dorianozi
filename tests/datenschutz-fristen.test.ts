@@ -116,10 +116,10 @@ describe("Datenverzeichnis und Fristenkatalog sind vollständig", () => {
       for (const [feld, wert] of Object.entries(k)) expect(String(wert).trim(), `${k.nr} ${feld}`).not.toBe("");
     }
   });
-  it("Nummern sind eindeutig und lückenlos D01 bis D28", () => {
+  it("Nummern sind eindeutig und lückenlos D01 bis D29", () => {
     const nr = VERZEICHNIS.map((k) => k.nr);
     expect(new Set(nr).size).toBe(nr.length);
-    expect(nr).toEqual(Array.from({ length: 28 }, (_, i) => `D${String(i + 1).padStart(2, "0")}`));
+    expect(nr).toEqual(Array.from({ length: 29 }, (_, i) => `D${String(i + 1).padStart(2, "0")}`));
   });
   it("jede Löschregel verweist nur auf vorhandene Datenkategorien und nennt Frist und Grundlage", () => {
     const vorhanden = new Set(VERZEICHNIS.map((k) => k.nr));

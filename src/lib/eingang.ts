@@ -45,17 +45,20 @@ export async function kundeFinden(kontakt: string): Promise<string | null> {
 }
 
 /** Neue Nachricht ablegen (aus allen Kanälen). */
-export async function nachrichtAblegen(n: { quelle: Quelle; externeId?: string; von: string; kontakt?: string; betreff?: string | null; text: string; empfangenAm?: Date; anhaenge?: { name: string; pfad: string; typ: string }[]; lead?: Lead; dringend?: boolean }) {
+export async function nachrichtAblegen(n: { quelle: Quelle; externeId?: string; von: string; kontakt?: string; betreff?: string | null; text: string; empfangenAm?: Date; anhaenge?: { name: string; pfad: string; typ: string }[]; lead?: Lead; dringend?: boolean; stumm?: boolean }) {
   if (n.externeId && (await db.posteingang.findUnique({ where: { externeId: n.externeId } }))) return null;
   const kundeId = n.kontakt ? await kundeFinden(n.kontakt) : null;
   try {
-    return await db.posteingang.create({
+    const p = await db.posteingang.create({
       data: {
         quelle: n.quelle, externeId: n.externeId, von: n.von, betreff: n.betreff ?? null, text: encrypt(n.text.slice(0, 50000)),
         kategorie: n.lead ? "ANFRAGE" : null, dringend: !!n.dringend,
         kundeId, anhaenge: n.anhaenge?.length ? n.anhaenge : undefined, lead: n.lead ? encrypt(JSON.stringify(n.lead)) : null, empfangenAm: n.empfangenAm ?? new Date(),
       },
     });
+    // Chef per Threema informieren (nicht bei eigenen Notizen); läuft im Hintergrund und wirft nie
+    if (!n.stumm && n.quelle !== "MANUELL") void import("./assistent/melden").then((m) => m.melden.anfrage({ ...n, text: n.text }));
+    return p;
   } catch (err) {
     // Gleiche externeId gleichzeitig zweimal (Doppelklick): die Datenbank lässt nur eine zu
     if (n.externeId && (err as { code?: string }).code === "P2002") return null;
@@ -104,6 +107,7 @@ export async function anhangAlsAusgabe(eingangId: string, index: number): Promis
   if (!inhalt) return null;
   const daten = { datum: p.empfangenAm, lieferant: p.von.replace(/<.*>/, "").trim() || p.von, rechnungsNr: null as string | null, kategorie: "Sonstiges", netto: 0, mwstSatz: 19, brutto: 0, notiz: `Aus E-Mail: ${p.betreff ?? ""}` };
   const aus = await db.ausgabe.create({ data: { ...daten, datei: a.pfad } });
+  void import("./assistent/melden").then((m) => m.melden.eingangsrechnung({ lieferant: daten.lieferant, herkunft: "aus E-Mail" }));
   return aus.id;
 }
 
