@@ -1,11 +1,7 @@
 import { requireBenutzer, NUR_ADMIN } from "@/lib/auth";
-import { kiAktiv, MODELL } from "@/lib/ki";
 import { outlookAktiv } from "@/lib/graph";
 import { whatsappAktiv, teamNummern } from "@/lib/whatsapp";
 import { Kopf } from "@/components/ui";
-import { db } from "@/lib/db";
-import { lexwareAktiv } from "@/lib/lexware-api";
-import { lexwareTesten, lexwareSenden, lexwareZahlungen } from "@/lib/aktionen/lexware";
 import { Formular, Absenden } from "@/components/formular";
 import { annahmeAusPerEnv, webseitenSchalter } from "@/lib/dienst";
 import Link from "next/link";
@@ -13,7 +9,7 @@ import { Zeichen, type ZeichenName } from "@/components/symbole";
 
 export const dynamic = "force-dynamic";
 
-type Baustein = { titel: string; icon: ZeichenName; aktiv: boolean; nutzen: string; variablen: string[]; schritte: string[]; extra?: string; knoepfe?: boolean; schalter?: boolean };
+type Baustein = { titel: string; icon: ZeichenName; aktiv: boolean; nutzen: string; variablen: string[]; schritte: string[]; extra?: string; schalter?: boolean };
 
 export default async function Integrationen() {
   await requireBenutzer(NUR_ADMIN);
@@ -25,34 +21,24 @@ export default async function Integrationen() {
   const envAus = annahmeAusPerEnv();
   const schalter = await webseitenSchalter();
   const webAn = dienstSchluessel && !envAus && schalter.annahme !== false;
-  const offeneLex = lexwareAktiv()
-    ? { rechnungen: await db.beleg.count({ where: { art: { not: "ANGEBOT" }, status: { in: ["OFFEN", "BEZAHLT"] }, lexwareFileId: null, nummer: { not: null } } }), ausgaben: await db.ausgabe.count({ where: { lexwareFileId: null, datei: { not: null } } }) }
-    : { rechnungen: 0, ausgaben: 0 };
   const bausteine: Baustein[] = [
     {
-      titel: "KI (Claude von Anthropic)", icon: "funke", aktiv: kiAktiv(),
-      nutzen: "Rechnungen per Foto auslesen, Angebote aus einer Beschreibung vorschlagen, E-Mails zusammenfassen, WhatsApp-Assistent.",
-      variablen: ["ANTHROPIC_API_KEY"],
-      schritte: ["Auf console.anthropic.com ein Konto anlegen (Firmen-E-Mail).", "Unter „Billing“ eine Zahlungsart hinterlegen und ein Monatslimit setzen (z. B. 30 €).", "Unter „API Keys“ einen Schlüssel erstellen.", "Den Schlüssel auf dem Server in die Datei .env eintragen (nicht per Chat oder Mail verschicken)."],
-      extra: kiAktiv() ? `Modell: ${MODELL}` : undefined,
-    },
-    {
       titel: "Outlook / Microsoft 365", icon: "mail", aktiv: outlookAktiv(),
-      nutzen: "E-Mails an info@… landen sortiert unter Anfragen, Rechnungen im Anhang werden automatisch Ausgaben, Antworten direkt aus dem CRM.",
+      nutzen: "E-Mails an info@… landen unter Anfragen, Anhänge lassen sich als Eingangsrechnung übernehmen, Antworten direkt aus dem CRM.",
       variablen: ["MS_TENANT_ID", "MS_CLIENT_ID", "MS_CLIENT_SECRET", "MS_POSTFACH", "CRON_SECRET"],
       schritte: ["Microsoft 365 Business Basic oder Standard für oz-kaelte.de buchen und das Postfach (z. B. info@oz-kaelte.de) anlegen.", "Im Microsoft Entra Admin Center: „App-Registrierungen“ → „Neue Registrierung“ (Name: OZ CRM).", "„API-Berechtigungen“ → Microsoft Graph → Anwendungsberechtigungen → Mail.ReadWrite und Mail.Send → „Administratorzustimmung erteilen“.", "„Zertifikate & Geheimnisse“ → neuer geheimer Clientschlüssel.", "Mandanten-ID, Anwendungs-ID und Geheimnis in die .env eintragen.", "Empfohlen: Zugriff der App auf das eine Postfach beschränken (siehe docs/INTEGRATIONEN.md)."],
       extra: outlookAktiv() && !cron ? "Automatischer Abruf: CRON_SECRET fehlt noch – bis dahin per Knopf „E-Mails abrufen“." : undefined,
     },
     {
       titel: "WhatsApp Business", icon: "chat", aktiv: whatsappAktiv(),
-      nutzen: "Monteure fragen per WhatsApp: „Was steht morgen an?“ – Kundennachrichten landen unter Anfragen.",
+      nutzen: "Kundennachrichten landen unter Anfragen, Nachrichten von Monteuren als Notiz im Posteingang des Büros.",
       variablen: ["WHATSAPP_TOKEN", "WHATSAPP_PHONE_ID", "WHATSAPP_VERIFY_TOKEN", "WHATSAPP_APP_SECRET", "WHATSAPP_ERLAUBTE_NUMMERN", "WHATSAPP_AUTOANTWORT (optional)"],
       schritte: ["Meta Business-Konto (business.facebook.com) für die Firma anlegen und verifizieren.", "Auf developers.facebook.com eine App vom Typ „Business“ erstellen und „WhatsApp“ hinzufügen.", "Eine eigene Telefonnummer für WhatsApp Business hinterlegen (nicht die private WhatsApp-Nummer).", "Dauerhaften Zugriffstoken über einen System-Benutzer erzeugen.", `Webhook-URL: https://${domain}/api/whatsapp – Verify-Token frei wählen, Feld „messages“ abonnieren.`, "Handynummern der Monteure in WHATSAPP_ERLAUBTE_NUMMERN eintragen (z. B. 4917612345678)."],
       extra: whatsappAktiv() ? `${teamNummern().length} Team-Nummer(n) freigeschaltet.` : undefined,
     },
     {
       titel: "Eigene Rufnummer mit KI-Telefonagent", icon: "telefon", aktiv: tel,
-      nutzen: "Ein KI-Agent nimmt Anrufe an, fragt Name, Adresse und Anliegen ab – jeder Anruf erscheint als Bon-Karte unter „Anrufe“ (Neu → In Arbeit → Erledigt).",
+      nutzen: "Anrufe (z. B. verpasste Anrufe über sipgate oder ein Telefonagent) erscheinen als Bon-Karte unter „Anrufe“ (Neu → In Arbeit → Erledigt).",
       variablen: ["TELEFON_WEBHOOK_SECRET"],
       schritte: ["Telefonagent-Dienst wählen: deutsche Stimme, EU-Server, AVV, „Webhook nach Gesprächsende“ (z. B. zeeg oder fonio).", "Gesprächsleitfaden hinterlegen (Vorschlag in docs/INTEGRATIONEN.md).", "Ein langes Zufallswort als TELEFON_WEBHOOK_SECRET in die .env eintragen.", `Im Dienst als Webhook eintragen: https://${domain}/api/telefon/<TELEFON_WEBHOOK_SECRET>`, "Ohne KI-Agent: sipgate team mit derselben URL → verpasste Anrufe werden automatisch zu Bons."],
     },
@@ -71,14 +57,6 @@ export default async function Integrationen() {
           ? "Not-Aus in der .env aktiv (WEBSEITEN_ANNAHME=\"aus\"): Formulare werden abgewiesen."
           : `Formulare senden an https://${webDomain}/api/anfrage und https://${webDomain}/api/bewerbung. Der Server leitet intern weiter; von außen kann darüber nur eine neue Anfrage angelegt werden.`,
       schalter: dienstSchluessel && !envAus,
-    },
-    {
-      titel: "Lexware Office", icon: "dokumente", aktiv: lexwareAktiv(),
-      nutzen: "Kunden, fertige Rechnungen und Eingangsbelege automatisch an Lexware Office senden; bezahlte Rechnungen kommen als „bezahlt“ zurück. Ohne Schlüssel: monatlicher ZIP-Export unter Dokumente › Eingangsrechnungen.",
-      variablen: ["LEXWARE_API_KEY"],
-      schritte: ["In Lexware Office anmelden → Einstellungen → Erweiterungen → „Public API“.", "Neuen API-Schlüssel erzeugen und kopieren (nur einmal sichtbar).", "Als LEXWARE_API_KEY in die .env eintragen und neu starten.", "Hier „Verbindung testen“ klicken."],
-      extra: lexwareAktiv() ? `${offeneLex.rechnungen} Rechnungen und ${offeneLex.ausgaben} Eingangsbelege noch nicht übertragen.` : undefined,
-      knoepfe: lexwareAktiv(),
     },
     {
       titel: "GPS-Tracker & UTA-Tankkarte", icon: "ort", aktiv: (process.env.TELEMATIK_WEBHOOK_SECRET ?? "").length >= 16,
@@ -104,13 +82,6 @@ export default async function Integrationen() {
             </div>
             <p className="mb-3 text-sm text-slate-600">{x.nutzen}</p>
             {x.extra && <p className="mb-3 text-sm text-oz-700 [overflow-wrap:anywhere]">{x.extra}</p>}
-            {x.knoepfe && (
-              <div className="mb-3 flex flex-wrap gap-2">
-                <Formular action={lexwareTesten} className="contents"><Absenden className="btn-zweit text-sm">Verbindung testen</Absenden></Formular>
-                <Formular action={lexwareSenden} className="contents"><Absenden className="btn-primaer text-sm">Jetzt übertragen</Absenden></Formular>
-                <Formular action={lexwareZahlungen} className="contents"><Absenden className="btn-zweit text-sm">Zahlungen abgleichen</Absenden></Formular>
-              </div>
-            )}
             {x.schalter && (
               <p className="mb-3 text-sm">{schalter.annahme === false ? "Not-Aus aktiv: Die Webseite nimmt nichts an." : "Die Webseite nimmt Anfragen und Bewerbungen an."} <Link href="/sicherheit/webseite" className="font-semibold text-oz-700 hover:underline">Not-Aus unter Sicherheit › Webseiten-Annahme</Link></p>
             )}

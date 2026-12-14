@@ -5,7 +5,7 @@
 // Bewusst ohne "server-only" (auch für Skripte nutzbar).
 import { db } from "../db";
 
-export type DienstId = "anthropic" | "microsoft365" | "whatsapp" | "lexware" | "telefon" | "telematik";
+export type DienstId = "microsoft365" | "whatsapp" | "telefon" | "telematik";
 
 export type Dienst = {
   id: DienstId;
@@ -23,10 +23,8 @@ export type Dienst = {
 const gesetzt = (...namen: string[]) => namen.every((n) => !!process.env[n]?.trim());
 
 export const DIENSTE: Dienst[] = [
-  { id: "anthropic", name: "KI (Claude)", anbieter: "Anthropic (Claude API)", zweck: "Mails und Nachrichten einordnen, Antwortvorschläge, Rechnungen auslesen, Angebotsvorschläge", daten: "Nachrichtentexte, Rechnungsbilder, Anruf-Notizen", land: "USA", transfer: "EU-US Data Privacy Framework und/oder Standardvertragsklauseln (beim Anbieter prüfen)", vertrag: "Data Processing Addendum des Anbieters", eingerichtet: () => gesetzt("ANTHROPIC_API_KEY") },
   { id: "microsoft365", name: "Outlook (Microsoft 365)", anbieter: "Microsoft Ireland Operations Ltd.", zweck: "E-Mails ins CRM holen, Antworten senden", daten: "E-Mails, Anhänge, Absender", land: "EU/EWR (EU Data Boundary), Übermittlung in die USA in Teilen möglich", transfer: "Data Privacy Framework + Standardvertragsklauseln im Microsoft-DPA", vertrag: "Microsoft Products and Services DPA", eingerichtet: () => gesetzt("MS_TENANT_ID", "MS_CLIENT_ID", "MS_CLIENT_SECRET", "MS_POSTFACH") },
-  { id: "whatsapp", name: "WhatsApp Business", anbieter: "Meta (WhatsApp Business Cloud API)", zweck: "Kunden-Nachrichten in die Anfragen, Team-Assistent", daten: "Telefonnummern, Profilnamen, Nachrichten", land: "USA", transfer: "Data Privacy Framework / Data Transfer Addendum des Anbieters", vertrag: "WhatsApp Business Data Processing Terms", eingerichtet: () => gesetzt("WHATSAPP_TOKEN") },
-  { id: "lexware", name: "Lexware Office", anbieter: "Haufe-Lexware GmbH & Co. KG", zweck: "Kontakte, Rechnungen und Belege an die Buchhaltung übertragen", daten: "Kundenkontakte, Rechnungen, Eingangsbelege", land: "EU/EWR", transfer: "–", vertrag: "Auftragsverarbeitungsvertrag des Anbieters", eingerichtet: () => gesetzt("LEXWARE_API_KEY") },
+  { id: "whatsapp", name: "WhatsApp Business", anbieter: "Meta (WhatsApp Business Cloud API)", zweck: "Kunden-Nachrichten in die Anfragen, Notizen vom Team", daten: "Telefonnummern, Profilnamen, Nachrichten", land: "USA", transfer: "Data Privacy Framework / Data Transfer Addendum des Anbieters", vertrag: "WhatsApp Business Data Processing Terms", eingerichtet: () => gesetzt("WHATSAPP_TOKEN") },
   { id: "telefon", name: "Telefonie / KI-Telefon", anbieter: "Telefonanbieter bzw. KI-Telefonagent (laut Einrichtung)", zweck: "Anrufe und Gesprächszusammenfassungen ins CRM", daten: "Rufnummern, Anrufzeiten, Gesprächsinhalte", land: "laut Anbieter (Anforderung: EU/EWR)", transfer: "laut Anbieter", vertrag: "Auftragsverarbeitungsvertrag des Anbieters", eingerichtet: () => gesetzt("TELEFON_WEBHOOK_SECRET") },
   { id: "telematik", name: "Fahrzeug-Ortung (GPS)", anbieter: "GPS-Tracker bzw. eigener Traccar-Server", zweck: "Fahrten und Arbeitszeitprüfung", daten: "Positionen, Zündung, Geschwindigkeit", land: "laut Anbieter (Anforderung: EU/EWR)", transfer: "laut Anbieter", vertrag: "Auftragsverarbeitungsvertrag (entfällt bei eigenem Server); vorher Mitarbeiter informieren und DSFA", eingerichtet: () => gesetzt("TELEMATIK_WEBHOOK_SECRET") },
 ];

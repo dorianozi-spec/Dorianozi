@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Formular, Absenden, type FormZustand } from "./formular";
 import { Zeichen } from "./symbole";
 
-export function BelegUpload({ action, ki, projekte }: { action: (p: FormZustand, fd: FormData) => Promise<FormZustand>; ki: boolean; projekte: { id: string; text: string }[] }) {
+export function BelegUpload({ action, projekte }: { action: (p: FormZustand, fd: FormData) => Promise<FormZustand>; projekte: { id: string; text: string }[] }) {
   const [name, setName] = useState<string | null>(null);
   return (
     <Formular action={action} className="karte max-w-xl space-y-4">
@@ -18,8 +18,8 @@ export function BelegUpload({ action, ki, projekte }: { action: (p: FormZustand,
           <select name="projektId" className="feld"><option value="">–</option>{projekte.map((p) => <option key={p.id} value={p.id}>{p.text}</option>)}</select>
         </label>
       )}
-      <Absenden className="btn-primaer w-full py-3">{ki ? "Hochladen & von KI auslesen lassen" : "Hochladen"}</Absenden>
-      <p className="text-xs text-slate-500">{ki ? "Die KI liest Lieferant, Datum, Nummer und Beträge. Sie prüfen danach kurz und speichern." : "KI ist nicht eingerichtet – Sie tragen die Werte danach selbst ein."} Die Datei wird verschlüsselt übertragen und nachts mitgesichert.</p>
+      <Absenden className="btn-primaer w-full py-3">Hochladen</Absenden>
+      <p className="text-xs text-slate-500">Sie tragen Lieferant, Datum, Nummer und Beträge danach selbst ein. Die Datei wird verschlüsselt übertragen und nachts mitgesichert.</p>
     </Formular>
   );
 }

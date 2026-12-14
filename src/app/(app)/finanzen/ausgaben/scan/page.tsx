@@ -1,7 +1,6 @@
 import { db } from "@/lib/db";
 import { requireBenutzer, DARF_BEARBEITEN } from "@/lib/auth";
-import { kiAktiv } from "@/lib/ki";
-import { rechnungScannen } from "@/lib/aktionen/ki";
+import { rechnungScannen } from "@/lib/aktionen/beleg-hochladen";
 import { BelegUpload } from "@/components/beleg-upload";
 import { Kopf, Zurueck } from "@/components/ui";
 
@@ -11,8 +10,8 @@ export default async function Scannen() {
   return (
     <>
       <Zurueck href="/finanzen/ausgaben" text="Eingangsrechnungen" />
-      <Kopf titel="Rechnung scannen" unter="Einfach die Lieferantenrechnung fotografieren – auch direkt am Handy." />
-      <BelegUpload action={rechnungScannen} ki={kiAktiv()} projekte={projekte.map((p) => ({ id: p.id, text: `#${p.nummer} ${p.titel}` }))} />
+      <Kopf titel="Beleg hochladen" unter="Lieferantenrechnung fotografieren oder als PDF hochladen – auch direkt am Handy." />
+      <BelegUpload action={rechnungScannen} projekte={projekte.map((p) => ({ id: p.id, text: `#${p.nummer} ${p.titel}` }))} />
     </>
   );
 }

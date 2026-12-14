@@ -97,7 +97,7 @@ try {
   const monteur = await konto("monteur", "MONTEUR");
 
   // 1. Exporte: ohne frische Bestätigung → Bestätigungsseite (zurück zur Herkunftsseite), Monteur → 403
-  for (const pfad of ["/api/export/lexware?monat=2026-11", "/api/zeiten/export?monat=2026-11"]) {
+  for (const pfad of ["/api/export/belege?monat=2026-11", "/api/zeiten/export?monat=2026-11"]) {
     const ohne = await holen(pfad, buero.cookie, { referer: `${BASIS}/finanzen/ausgaben` });
     pruefe(ohne.status === 303 && ohne.ort.startsWith("/login/bestaetigen?weiter=%2Ffinanzen%2Fausgaben"), `${pfad} ohne Bestätigung: ${ohne.status} ${ohne.ort}`);
     const fremd = await holen(pfad, buero.cookie, { referer: "https://boese.example/x" });

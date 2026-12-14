@@ -20,12 +20,11 @@ export default async function Ausgaben({ searchParams }: { searchParams: Promise
     db.ausgabe.findMany({ where, include: { projekt: true }, orderBy: { datum: "desc" }, take: 300 }),
     db.projekt.findMany({ where: { status: { notIn: ["VERLOREN"] } }, orderBy: { nummer: "desc" }, select: { id: true, nummer: true, titel: true } }),
   ]);
-  const ki = Boolean(process.env.ANTHROPIC_API_KEY);
   return (
     <>
       <Kopf titel="Eingangsrechnungen" unter={`${liste.length} Belege · ${euro(liste.reduce((s, a) => s + a.netto, 0))} netto${m ? ` im ${m}` : ""}`}>
-        <Link href="/finanzen/ausgaben/scan" className="btn-primaer">{ki ? "Rechnung scannen (KI)" : "Beleg hochladen"}</Link>
-        <a href={`/api/export/lexware${m ? `?monat=${m}` : ""}`} className="btn-zweit">Export für Lexware</a>
+        <Link href="/finanzen/ausgaben/scan" className="btn-primaer">Beleg hochladen</Link>
+        <a href={`/api/export/belege${m ? `?monat=${m}` : ""}`} className="btn-zweit">Belege-Export (ZIP)</a>
       </Kopf>
       <div className="grid gap-6 lg:grid-cols-3">
         <section className="karte lg:order-2">

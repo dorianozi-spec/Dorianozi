@@ -82,12 +82,10 @@ async function annehmen(roh: Record<string, unknown>, ip: string, schluessel?: s
     telefon && `Telefon: ${telefon}`,
     lead.rueckrufZeit && `Erreichbar: ${lead.rueckrufZeit}`,
   ].filter(Boolean).join("\n");
-  // KI-Einordnung für Webseiten-Anfragen nur, wenn ausdrücklich eingeschaltet (KI_FUER_ANFRAGEN="an"):
-  // Die Angaben sind schon sortiert, und so gehen keine Kundendaten ohne Grund an einen KI-Dienst.
   await nachrichtAblegen({
     quelle: "WEBSEITE", externeId: schluessel ? `web:${schluessel}` : undefined, von: anzeige, kontakt: email ?? telefon,
     betreff: `Webseiten-Anfrage${lead.anliegen ? `: ${lead.anliegen}` : ""}`, text, lead,
-    ki: process.env.KI_FUER_ANFRAGEN === "an", dringend: lead.anliegen === "Störung / Reparatur",
+    dringend: lead.anliegen === "Störung / Reparatur",
   });
   angenommen.push(Date.now());
   return { ok: true };

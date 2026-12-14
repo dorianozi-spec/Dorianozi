@@ -2,7 +2,7 @@
 # Start:  docker compose up -d --build
 #
 # Netze (Abschnitt 8 der Sicherheitsliste: getrennte Netzbereiche):
-#   extern   Caddy und App; Zugang zum Internet (Zertifikate, KI, Outlook, Lexware)
+#   extern   Caddy und App; Zugang zum Internet (Zertifikate, Outlook, WhatsApp)
 #   intern   nur App ↔ Datenbank, ohne Internet. Die Datenbank kann nichts nach außen senden.
 #   web      nur Caddy ↔ Webseite, ohne Internet. Die Webseite hat keinen Weg zum CRM oder zur Datenbank.
 #

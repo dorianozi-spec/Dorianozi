@@ -1,6 +1,6 @@
 import "server-only";
-// Export für Lexware Office: ZIP mit beschrifteten Ordnern, allen Belegen als Datei und einer Belegliste (CSV).
-// In Lexware Office: "Belege" → "Hochladen" → Dateien aus den Ordnern hineinziehen; die CSV dient zur Kontrolle.
+// Belege-Export für Buchhaltung bzw. Steuerberatung: ZIP mit beschrifteten Ordnern, allen Belegen als Datei
+// und einer Belegliste (CSV). Wird nur heruntergeladen – nichts geht automatisch an einen fremden Dienst.
 import JSZip from "jszip";
 import { db } from "./db";
 import { belegPdf } from "./beleg-pdf";
@@ -15,7 +15,7 @@ const d = (x: Date | null) => (x ? x.toISOString().slice(0, 10).split("-").rever
 const n = (x: number) => x.toFixed(2).replace(".", ",");
 const datei = (s: string) => s.replace(/[\\/:*?"<>|]/g, "-").replace(/\s+/g, " ").trim().slice(0, 90);
 
-export async function lexwareZip(von: Date, bis: Date, markieren = true) {
+export async function belegeZip(von: Date, bis: Date, markieren = true) {
   const [rechnungen, ausgaben, firma] = await Promise.all([
     db.beleg.findMany({ where: { art: { not: "ANGEBOT" }, status: { in: ["OFFEN", "BEZAHLT", "STORNIERT"] }, datum: { gte: von, lt: bis } }, include: { positionen: true, kunde: true, projekt: true, vorlage: true }, orderBy: { nummer: "asc" } }),
     db.ausgabe.findMany({ where: { datum: { gte: von, lt: bis } }, orderBy: { datum: "asc" } }),
@@ -45,14 +45,13 @@ export async function lexwareZip(von: Date, bis: Date, markieren = true) {
   zip.file(
     "LIESMICH.txt",
     [
-      `Export für Lexware Office – ${firma.name}`,
+      `Belege-Export – ${firma.name}`,
       `Zeitraum: ${d(von)} bis ${d(new Date(bis.getTime() - 1))}`,
       "",
       "So geht's:",
-      "1. In Lexware Office links auf „Belege“ und dann „Belege hochladen“ klicken.",
-      "2. Den Ordner „Eingangsrechnungen“ öffnen und alle Dateien hineinziehen – Lexware liest sie automatisch aus.",
-      "3. Die Ausgangsrechnungen ebenso hochladen (oder an den Steuerberater geben).",
-      "4. Mit der Belegliste.csv (Excel) prüfen, ob alles vollständig ist.",
+      "1. Ordner „Ausgangsrechnungen“ und „Eingangsrechnungen“ an die Buchhaltung bzw. den Steuerberater geben",
+      "   (oder in das eigene Buchhaltungsprogramm hochladen).",
+      "2. Mit der Belegliste.csv (Excel) prüfen, ob alles vollständig ist.",
       "",
       `${rechnungen.length} Ausgangsrechnungen, ${ausgaben.length} Eingangsrechnungen (${ausgaben.filter((a) => !a.datei).length} ohne Belegdatei).`,
     ].join("\r\n"),
