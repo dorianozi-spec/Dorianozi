@@ -32,16 +32,16 @@ export default async function Integrationen() {
     },
     {
       titel: "Threema (statt WhatsApp)", icon: "chat", aktiv: threemaAktiv(),
-      nutzen: "Kunden schreiben an die Threema-ID der Firma, die Nachricht landet unter Anfragen und Sie antworten direkt aus dem CRM. Nachrichten von Monteuren landen als Notiz im Posteingang. Alles Ende-zu-Ende verschlüsselt, Server in der Schweiz – keine Daten in die USA.",
-      variablen: ["THREEMA_ID", "THREEMA_SECRET", "THREEMA_PRIVATE_KEY", "THREEMA_TEAM_IDS", "THREEMA_AUTOANTWORT (optional)"],
+      nutzen: "Kunden schreiben an die Threema-ID der Firma, die Nachricht landet unter Anfragen und Sie antworten direkt aus dem CRM. Mitarbeiter brauchen kein Threema. Alles Ende-zu-Ende verschlüsselt, Server in der Schweiz – keine Daten in die USA.",
+      variablen: ["THREEMA_ID", "THREEMA_SECRET", "THREEMA_PRIVATE_KEY", "THREEMA_AUTOANTWORT (optional)", "THREEMA_TEAM_IDS (optional)"],
       schritte: [
         "Auf gateway.threema.ch ein Konto anlegen und eine Gateway-ID im Modus „Ende-zu-Ende“ beantragen (beginnt mit *, z. B. *OZKAELT). Credits für den Versand kaufen.",
         "Auf dem Server das Schlüsselpaar erzeugen (Anleitung in docs/INTEGRATIONEN.md). Den öffentlichen Schlüssel bei Threema hinterlegen, den privaten nur in die .env.",
         `Im Threema-Gateway-Bereich als Rückruf-Adresse eintragen: https://${domain}/api/threema`,
-        "THREEMA_ID, THREEMA_SECRET (API-Geheimnis) und THREEMA_PRIVATE_KEY in die .env eintragen, die Threema-IDs der Monteure in THREEMA_TEAM_IDS (Komma-getrennt).",
+        "THREEMA_ID, THREEMA_SECRET (API-Geheimnis) und THREEMA_PRIVATE_KEY in die .env eintragen. THREEMA_TEAM_IDS bleibt leer (nur nötig, falls ein Mitarbeiter doch Threema nutzt).",
         "Unter Datenschutz › Dienste „Threema“ freigeben (Auftragsverarbeitungsvertrag mit Threema abschließen).",
       ],
-      extra: threemaAktiv() ? `ID ${process.env.THREEMA_ID} · ${teamIds().length} Team-ID(s) · öffentlicher Schlüssel ${oeffentlicherSchluessel(privatSchluessel(process.env.THREEMA_PRIVATE_KEY)!).slice(0, 16)}…` : undefined,
+      extra: threemaAktiv() ? `ID ${process.env.THREEMA_ID}${teamIds().length ? ` · ${teamIds().length} Team-ID(s)` : ""} · öffentlicher Schlüssel ${oeffentlicherSchluessel(privatSchluessel(process.env.THREEMA_PRIVATE_KEY)!).slice(0, 16)}…` : undefined,
     },
     {
       titel: "Eigene Rufnummer mit KI-Telefonagent", icon: "telefon", aktiv: tel,

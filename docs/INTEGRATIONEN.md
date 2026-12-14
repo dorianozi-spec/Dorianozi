@@ -61,9 +61,10 @@ in der Schweiz, und im Ende-zu-Ende-Modus kann auch Threema die Inhalte nicht le
 ist entfernt; alte WhatsApp-Nachrichten bleiben im CRM lesbar.
 
 Wofür: Kunden schreiben an die Threema-ID der Firma → die Nachricht landet unter **Anfragen**, und Sie
-antworten direkt aus dem CRM (Kasten „Antworten per Threema“). Nachrichten von Monteuren (IDs in
-`THREEMA_TEAM_IDS`) landen als Notiz im Posteingang des Büros. Monteure brauchen Threema Work oder die
-normale Threema-App; Kunden die normale Threema-App.
+antworten direkt aus dem CRM (Kasten „Antworten per Threema“). Kunden brauchen dafür die Threema-App.
+
+Mitarbeiter brauchen **kein** Threema. Optional: Wer doch Threema hat, kann mit seiner ID in
+`THREEMA_TEAM_IDS` Notizen direkt in den Posteingang des Büros schicken. Leer lassen = ausgeschaltet.
 
 1. Auf <https://gateway.threema.ch> ein Konto anlegen und eine **Gateway-ID im Ende-zu-Ende-Modus**
    beantragen (beginnt mit `*`). Credits kaufen – jede gesendete Nachricht kostet einen kleinen Betrag.
@@ -78,7 +79,7 @@ normale Threema-App; Kunden die normale Threema-App.
    THREEMA_ID="*OZKAELT"
    THREEMA_SECRET="API-Geheimnis aus dem Gateway-Bereich"
    THREEMA_PRIVATE_KEY="privater Schlüssel aus Schritt 2"
-   THREEMA_TEAM_IDS="ABCD1234,EFGH5678"   # Threema-IDs der Monteure
+   THREEMA_TEAM_IDS=""   # optional, leer lassen – Mitarbeiter brauchen kein Threema
    ```
 4. `docker compose up -d`, dann im Gateway-Bereich bei der ID die **Rückruf-Adresse** eintragen:
    `https://crm.oz-kaelte.de/api/threema` (eingehende Nachrichten einschalten).

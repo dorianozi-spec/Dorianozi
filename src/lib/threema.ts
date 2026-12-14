@@ -1,6 +1,7 @@
 import "server-only";
 // Threema Work / Threema Gateway (Threema GmbH, Schweiz) im Ende-zu-Ende-Modus.
-//  • Nachrichten vom Team (Threema-IDs in THREEMA_TEAM_IDS) → als Notiz in den Posteingang des Büros.
+//  • Optional: Nachrichten von Mitarbeitern mit Threema (IDs in THREEMA_TEAM_IDS) → Notiz im Posteingang.
+//    Mitarbeiter brauchen kein Threema; ohne Eintrag ist das ausgeschaltet.
 //  • Nachrichten von allen anderen (Kunden) → landen unter Anfragen, optional mit kurzer automatischer Antwort.
 //  • Antworten aus dem CRM gehen verschlüsselt an die Threema-ID des Absenders.
 // Die Nachrichten sind Ende-zu-Ende verschlüsselt: Threema sieht den Inhalt nicht, nur das CRM kann ihn lesen.
