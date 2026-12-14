@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
   <link rel="preload" href="/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/source-sans-3.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/assets/css/style.css?v=11">
+  <link rel="stylesheet" href="/assets/css/style.css?v=13">
 
   <meta property="og:type" content="website">
   <meta property="og:locale" content="de_DE">
@@ -37,7 +37,7 @@
       "@type": "HVACBusiness",
       "@id": "https://oz-kaelte.de/#firma",
       "name": "OZ Kälte & Klimatechnik",
-      "legalName": "OZ Kälte & Klimatechnik GmbH in Gründung",
+      "legalName": "OZ Kälte & Klimatechnik",
       "url": "https://oz-kaelte.de/",
       "logo": "https://oz-kaelte.de/assets/img/logo-hell.png",
       "image": "https://oz-kaelte.de/assets/img/og-bild.png",
@@ -434,66 +434,61 @@
       </div>
       <div class="formkarte" id="anfrage">
   <p class="form-titel" role="heading" aria-level="2">Anfrage: Kühlzellen</p>
-  <p class="form-unter">Dauert keine Minute. Antwort innerhalb von 24 Stunden.</p>
-  <form class="formular" method="post" action="https://crm.oz-kaelte.de/api/lead" data-ziel="lead" data-danke="/danke">
-    <div class="fortschritt js-nur" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+  <p class="form-unter">Dauert 30 Sekunden. Antwort innerhalb von 24 Stunden.</p>
+  <form class="formular formular-kompakt" method="post" action="/api/anfrage" data-ziel="lead" data-danke="/danke">
     <input type="hidden" name="_t" value="0">
     <input type="hidden" name="_seite" value="">
+    <input type="hidden" name="idempotenz" value="">
     <input type="hidden" name="_weiter" value="https://oz-kaelte.de/danke">
     <div class="honig" aria-hidden="true"><label>Webseite <input name="website" tabindex="-1" autocomplete="off"></label></div>
 
-    <fieldset class="schritt" data-auto-weiter>
-      <legend>Sind Sie Privat- oder Gewerbekunde?</legend>
-      <div class="wahl wahl-gross">
-        <label><input type="radio" name="kundenart" value="Privat" required><svg class="wahl-symbol" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9v11.5h14V9"/><path d="M10 20.5v-6h4v6"/></svg><span>Privatkunde<small>Für mein Zuhause</small></span></label>
-        <label><input type="radio" name="kundenart" value="Gewerbe" checked><svg class="wahl-symbol" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4v18M19 21V10l-7-3"/><path d="M8 10h1M8 14h1M8 18h1M15 13h1M15 17h1"/></svg><span>Gewerbekunde<small>Für Unternehmen, Praxis, Markt oder Gastronomie</small></span></label>
-      </div>
+    <fieldset class="umschalter">
+      <legend class="sr-only">Kundenart</legend>
+      <label><input type="radio" name="kundenart" value="Privat" required><span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9v11.5h14V9"/><path d="M10 20.5v-6h4v6"/></svg>Privatkunde</span></label>
+      <label><input type="radio" name="kundenart" value="Gewerbe" checked><span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4v18M19 21V10l-7-3"/><path d="M8 10h1M8 14h1M8 18h1M15 13h1M15 17h1"/></svg>Gewerbekunde</span></label>
     </fieldset>
 
-    <fieldset class="schritt" data-auto-weiter hidden>
-      <legend>Worum geht es?</legend>
-      <div class="wahl">
-        <label data-fuer="privat" hidden><input type="radio" name="anliegen" value="Klimaanlage für Zuhause" required><svg class="wahl-symbol" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="9" rx="2.5"/><path d="M5.5 10h13"/><path d="M7 16.5c0 1.2-1 1.5-1 3M12 16.5c0 1.2-1 1.5-1 3M17 16.5c0 1.2-1 1.5-1 3"/></svg>Klimaanlage</label><label data-fuer="privat" hidden><input type="radio" name="anliegen" value="Luft-Luft-Wärmepumpe" required><svg class="wahl-symbol" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><circle cx="9.5" cy="12" r="4"/><path d="M9.5 8v8M5.5 12h8M6.7 9.2l5.6 5.6M12.3 9.2l-5.6 5.6"/><path d="M16.5 9h2.5M16.5 12h2.5M16.5 15h2.5"/></svg>Luft-Luft-Wärmepumpe</label><label data-fuer="gewerbe"><input type="radio" name="anliegen" value="CO₂-Kälteanlage (R744)" required><svg class="wahl-symbol" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><circle cx="4.3" cy="12" r="2"/><circle cx="19.7" cy="12" r="2"/><path d="M6.3 10.8h2.6M6.3 13.2h2.6M15.1 10.8h2.6M15.1 13.2h2.6"/></svg>CO₂-Kälteanlage</label><label data-fuer="gewerbe"><input type="radio" name="anliegen" value="Kühlzelle" checked required><svg class="wahl-symbol" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="2.5" width="17" height="19" rx="1.5"/><path d="M16.8 10v4"/><path d="M8.5 7.5v7M5.5 9.2l6 3.6M11.5 9.2l-6 3.6"/></svg>Kühlzelle</label><label data-fuer="gewerbe"><input type="radio" name="anliegen" value="Klimatisierung Gewerbe" required><svg class="wahl-symbol" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 18.5a8.8 8.8 0 1 1 15.6 0"/><path d="M12 14l4.2-4.6"/><circle cx="12" cy="14.3" r="1.6"/><path d="M6.6 12.3h1.2M12 6.6v1.2M17.4 12.3h-1.2"/></svg>Klimatisierung</label><label data-fuer="gewerbe"><input type="radio" name="anliegen" value="Sonderanlage" required><svg class="wahl-symbol" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>Sonderanlage</label><label data-fuer="gewerbe"><input type="radio" name="anliegen" value="Fernüberwachung" required><svg class="wahl-symbol" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 14.2V5a2 2 0 0 1 4 0v9.2a3.6 3.6 0 1 1-4 0z"/><path d="M8.5 10.5v6"/><path d="M15 6.5a4.5 4.5 0 0 1 0 6.5M17.8 4a8 8 0 0 1 0 11.5"/></svg>Fernüberwachung</label><label data-fuer="privat gewerbe"><input type="radio" name="anliegen" value="Wartung / Dichtheitsprüfung" required><svg class="wahl-symbol" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3.5h6M12 3.5V6"/><rect x="4" y="6" width="16" height="15" rx="2.5"/><path d="M8.5 13.5l2.3 2.3 4.7-4.8"/></svg>Wartung, Prüfung</label><label data-fuer="privat gewerbe"><input type="radio" name="anliegen" value="Störung / Reparatur" required><svg class="wahl-symbol" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0 5 5L21 12.6l-1.6 1.6-1.3-1.3-6.5 6.5a2.1 2.1 0 0 1-3-3l6.5-6.5-1.3-1.3L15.4 7z"/><path d="M14.7 6.3L17 4l3 3-2.3 2.3"/><path d="M3 21l3-3"/></svg>Störung, Reparatur</label><label data-fuer="privat gewerbe"><input type="radio" name="anliegen" value="Sonstiges" required><svg class="wahl-symbol" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2.5H6.5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8z"/><path d="M14 2.5V8h5.5M8.5 13h7M8.5 17h5"/></svg>Etwas anderes</label>
-      </div>
-      <div class="schritt-nav js-nur"><button type="button" class="form-zurueck" data-zurueck>Zurück</button></div>
-    </fieldset>
+    <div class="feld"><label for="anfrage-anliegen">Gewünschte Dienstleistung</label>
+      <select id="anfrage-anliegen" name="anliegen" required>
+        <option value="">Bitte wählen</option>
+        <option value="Klimaanlage für Zuhause" data-fuer="privat" hidden disabled>Klimaanlage</option>
+<option value="Luft-Luft-Wärmepumpe" data-fuer="privat" hidden disabled>Luft-Luft-Wärmepumpe</option>
+<option value="CO₂-Kälteanlage (R744)" data-fuer="gewerbe">CO₂-Kälteanlage</option>
+<option value="Kühlzelle" data-fuer="gewerbe" selected>Kühlzelle</option>
+<option value="Klimatisierung Gewerbe" data-fuer="gewerbe">Klimatisierung</option>
+<option value="Sonderanlage" data-fuer="gewerbe">Sonderanlage</option>
+<option value="Fernüberwachung" data-fuer="gewerbe">Fernüberwachung</option>
+<option value="Wartung / Dichtheitsprüfung" data-fuer="privat gewerbe">Wartung, Prüfung</option>
+<option value="Störung / Reparatur" data-fuer="privat gewerbe">Störung, Reparatur</option>
+<option value="Sonstiges" data-fuer="privat gewerbe">Etwas anderes</option>
+      </select>
+    </div>
 
-    <fieldset class="schritt" hidden>
-      <legend>Wann soll es losgehen?</legend>
-      <div class="wahl wahl-zeit">
-        <label><input type="radio" name="zeitraum" value="So schnell wie möglich" required>So schnell wie möglich</label>
-        <label><input type="radio" name="zeitraum" value="In den nächsten 3 Monaten">In den nächsten 3 Monaten</label>
-        <label><input type="radio" name="zeitraum" value="Später, erst mal informieren">Später, erst mal informieren</label>
-      </div>
-      <p class="schritt-titel">Wo ist der Einsatzort?</p>
-      <div class="feld" data-nur-gewerbe><label for="anfrage-firma">Name der Firma</label><input id="anfrage-firma" name="firma" autocomplete="organization" required></div>
-      <div class="feld"><label for="anfrage-strasse">Straße und Hausnummer</label><input id="anfrage-strasse" name="strasse" required autocomplete="street-address"></div>
-      <div class="zeile-plz">
-        <div class="feld"><label for="anfrage-plz">PLZ</label><input id="anfrage-plz" name="plz" required inputmode="numeric" pattern="[0-9]{5}" maxlength="5" autocomplete="postal-code" title="5 Ziffern, z. B. 44575"></div>
-        <div class="feld"><label for="anfrage-ort">Ort</label><input id="anfrage-ort" name="ort" required autocomplete="address-level2" value></div>
-      </div>
-      <div class="feld"><label for="anfrage-nachricht">Kurz beschreiben <span class="opt">(optional)</span></label><textarea id="anfrage-nachricht" name="nachricht" rows="3" placeholder="z. B. Kühlzelle für die Küche, ca. 6 m², oder Klimatisierung für drei Büros" data-platzhalter-privat="z. B. Klimaanlage fürs Schlafzimmer, ca. 18 m², Außengerät auf den Balkon" data-platzhalter-gewerbe="z. B. Kühlzelle für die Küche, ca. 6 m², oder Klimatisierung für drei Büros"></textarea></div>
-      <div class="schritt-nav js-nur"><button type="button" class="form-zurueck" data-zurueck>Zurück</button><button type="button" class="knopf" data-weiter>Weiter <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
-    </fieldset>
+    <div class="feld" data-nur-gewerbe><label for="anfrage-firma">Firmenname</label><input id="anfrage-firma" name="firma" autocomplete="organization" required maxlength="160"></div>
 
-    <fieldset class="schritt" hidden>
-      <legend><span data-nur-privat hidden>Wie erreichen wir Sie?</span><span data-nur-gewerbe>Wer ist Ihr Ansprechpartner?</span></legend>
-      <div class="zeile-2">
-        <div class="feld"><label for="anfrage-vorname">Vorname</label><input id="anfrage-vorname" name="vorname" required autocomplete="given-name"></div>
-        <div class="feld"><label for="anfrage-nachname">Nachname</label><input id="anfrage-nachname" name="nachname" required autocomplete="family-name"></div>
-      </div>
-      <p class="feld-hinweis">Telefon oder E-Mail, eins von beiden genügt.</p>
-      <div class="zeile-2" data-eins-von="telefon,email">
-        <div class="feld"><label for="anfrage-telefon">Telefon</label><input id="anfrage-telefon" name="telefon" type="tel" autocomplete="tel" inputmode="tel"></div>
-        <div class="feld"><label for="anfrage-email">E-Mail</label><input id="anfrage-email" name="email" type="email" autocomplete="email"></div>
-      </div>
-      <label class="einwilligung"><input type="checkbox" name="datenschutz" required><span>Ich bin einverstanden, dass meine Angaben zur Bearbeitung der Anfrage gespeichert werden. Mehr in der <a href="/datenschutz#anfrage" target="_blank">Datenschutzerklärung</a>.</span></label>
-      <div class="absenden-bereich schritt-nav">
-        <button type="button" class="form-zurueck js-nur" data-zurueck>Zurück</button>
-        <button type="submit" class="knopf">Anfrage senden <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-      </div>
-    </fieldset>
-    <p class="form-fuss"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="11" rx="2.5"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg>Kostenlos, unverbindlich, verschlüsselt</p>
+    <div class="zeile-2">
+      <div class="feld"><label for="anfrage-vorname">Vorname</label><input id="anfrage-vorname" name="vorname" required autocomplete="given-name" maxlength="80"></div>
+      <div class="feld"><label for="anfrage-nachname">Nachname</label><input id="anfrage-nachname" name="nachname" required autocomplete="family-name" maxlength="80"></div>
+    </div>
+    <div class="zeile-2" data-eins-von="telefon,email">
+      <div class="feld"><label for="anfrage-telefon">Telefon</label><input id="anfrage-telefon" name="telefon" type="tel" autocomplete="tel" inputmode="tel" maxlength="60"></div>
+      <div class="feld"><label for="anfrage-email">E-Mail</label><input id="anfrage-email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="160"></div>
+    </div>
+    <p class="feld-hinweis">Telefon oder E-Mail, eins von beiden genügt.</p>
+
+    <div class="feld"><label for="anfrage-strasse">Straße und Hausnummer <span class="opt">(optional)</span></label><input id="anfrage-strasse" name="strasse" autocomplete="street-address" maxlength="160"></div>
+    <div class="zeile-plz">
+      <div class="feld"><label for="anfrage-plz">PLZ</label><input id="anfrage-plz" name="plz" required inputmode="numeric" pattern="[0-9]{5}" maxlength="5" autocomplete="postal-code" title="5 Ziffern, z. B. 44575" data-plz></div>
+      <div class="feld"><label for="anfrage-ort">Ort</label><input id="anfrage-ort" name="ort" required autocomplete="address-level2" maxlength="80" list="anfrage-orte" data-ort><datalist id="anfrage-orte"></datalist></div>
+    </div>
+    <div class="ort-wahl" data-ort-wahl hidden></div>
+
+    <div class="feld"><label for="anfrage-nachricht">Kurze Beschreibung <span class="opt">(optional)</span></label><textarea id="anfrage-nachricht" name="nachricht" rows="2" maxlength="2000"></textarea></div>
+
+    <div class="absenden-bereich">
+      <button type="submit" class="knopf knopf-gross knopf-voll">Anfrage kostenlos absenden <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    </div>
+    <p class="form-datenschutz">Wir verwenden Ihre Angaben nur, um Ihre Anfrage zu beantworten. Mehr dazu in der <a href="/datenschutz#anfrage">Datenschutzerklärung</a>.</p>
   </form>
 </div>
     </div>
@@ -616,7 +611,7 @@
       <div>
         <a href="/" class="marke" aria-label="Zur Startseite"><img src="/assets/img/logo-dunkel.webp" alt="OZ Kälte &amp; Klimatechnik" width="209" height="40"></a>
         <p>Kälte- und Klimatechnik im Ruhrgebiet, rund 40 km um Castrop-Rauxel. Mit natürlichen Kältemitteln, wo immer es passt.</p>
-        <p>OZ Kälte &amp; Klimatechnik GmbH in Gründung<br>Sitz in Castrop-Rauxel</p>
+        <p>OZ Kälte &amp; Klimatechnik<br>Sitz in Castrop-Rauxel</p>
         <p><a href="tel:+4915565013555">0155 6501 3555</a> · <a href="https://wa.me/4915565013555?text=Hallo%20OZ-Team%2C%20ich%20habe%20eine%20Anfrage%3A%20" rel="noopener">WhatsApp</a><br><a href="mailto:info@oz-kaelte.de">info@oz-kaelte.de</a></p>
       </div>
       <div class="fuss-leistungen">
@@ -676,7 +671,7 @@
       </div>
     </div>
     <div class="fuss-unten">
-      <span>© 2026 OZ Kälte &amp; Klimatechnik GmbH</span>
+      <span>© 2026 OZ Kälte &amp; Klimatechnik</span>
       <span>Diese Seite setzt keine Cookies und nutzt kein Tracking.</span>
     </div>
   </div>
@@ -696,7 +691,7 @@
       <form method="dialog"><button class="knopf knopf-gross" value="ok" autofocus>Zur Webseite</button></form>
     </div>
   </dialog>
-  <script src="/assets/js/main.js?v=11" defer></script>
+  <script src="/assets/js/main.js?v=13" defer></script>
 </body>
 </html>
 

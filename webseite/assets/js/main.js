@@ -77,63 +77,34 @@
   }
 
   /* 3. Formulare ----------------------------------------------------------- */
-  var MELDUNG_NETZ = "Das hat leider nicht geklappt. Bitte prüfen Sie Ihre Internetverbindung und versuchen Sie es noch einmal.";
+  var MELDUNG_NETZ = "Das hat leider nicht geklappt. Bitte prüfen Sie Ihre Internetverbindung und versuchen Sie es noch einmal. Ihre Angaben bleiben erhalten.";
 
-  function pruefen(bereich) {
-    var felder = bereich.querySelectorAll("input, select, textarea");
+  function neueId() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    var a = new Uint8Array(16); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(a) : a.forEach(function (_, i) { a[i] = Math.random() * 256; });
+    return Array.prototype.map.call(a, function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+  }
+
+  function pruefen(form) {
+    var felder = form.querySelectorAll("input, select, textarea");
     for (var i = 0; i < felder.length; i++) {
       var f = felder[i];
-      var versteckt = f.closest("[hidden]");
-      if (versteckt && versteckt !== bereich) continue;
-      if (!f.checkValidity()) { f.reportValidity(); return false; }
+      if (f.closest("[hidden]") || f.type === "hidden") continue;
+      if (!f.checkValidity()) { f.reportValidity(); f.focus(); return false; }
     }
-    var gruppe = bereich.querySelector("[data-eins-von]");
+    var gruppe = form.querySelector("[data-eins-von]");
     if (gruppe) {
       var namen = gruppe.getAttribute("data-eins-von").split(",");
-      var vorhanden = namen.some(function (n) {
-        var feld = bereich.querySelector('[name="' + n + '"]');
-        return feld && feld.value.trim() !== "";
-      });
+      var vorhanden = namen.some(function (n) { var x = form.querySelector('[name="' + n + '"]'); return x && x.value.trim() !== ""; });
       if (!vorhanden) {
-        var erstes = bereich.querySelector('[name="' + namen[0] + '"]');
+        var erstes = form.querySelector('[name="' + namen[0] + '"]');
         erstes.setCustomValidity("Bitte Telefon oder E-Mail angeben, damit wir Sie erreichen.");
-        erstes.reportValidity();
+        erstes.reportValidity(); erstes.focus();
         erstes.addEventListener("input", function () { erstes.setCustomValidity(""); }, { once: true });
         return false;
       }
     }
     return true;
-  }
-
-  function schritte(form) {
-    var liste = Array.prototype.slice.call(form.querySelectorAll(".schritt"));
-    if (liste.length < 2) return;
-    var balken = form.querySelectorAll(".fortschritt span");
-    var jetzt = 0;
-    function zeigen(i, fokus) {
-      jetzt = Math.max(0, Math.min(liste.length - 1, i));
-      liste.forEach(function (s, n) { s.hidden = n !== jetzt; });
-      balken.forEach(function (b, n) { b.classList.toggle("an", n <= jetzt); });
-      if (fokus) {
-        var erstes = liste[jetzt].querySelector("input:not([type=hidden]), select, textarea");
-        if (erstes) erstes.focus({ preventScroll: true });
-      }
-    }
-    form.addEventListener("click", function (e) {
-      if (e.target.closest("[data-weiter]")) { e.preventDefault(); if (pruefen(liste[jetzt])) zeigen(jetzt + 1, true); }
-      if (e.target.closest("[data-zurueck]")) { e.preventDefault(); zeigen(jetzt - 1, true); }
-    });
-    // Schritt mit Kacheln, der schon beantwortet ist (z. B. Leistung vorausgewählt), wird übersprungen
-    function beantwortet(s) { return s.hasAttribute("data-auto-weiter") && s.querySelector("input:checked"); }
-    function naechster(i) { while (i < liste.length - 1 && beantwortet(liste[i])) i++; return i; }
-    // Kachel antippen: automatisch weiter (spart einen Klick)
-    liste.forEach(function (s, n) {
-      if (!s.hasAttribute("data-auto-weiter")) return;
-      s.addEventListener("change", function (e) {
-        if (e.target.type === "radio" && n === jetzt) setTimeout(function () { zeigen(naechster(n + 1), true); }, 180);
-      });
-    });
-    zeigen(naechster(0), false);
   }
 
   function meldung(form, text) {
@@ -149,69 +120,125 @@
     box.textContent = text;
   }
 
+  // Erlaubte Felder für die Anfrage (alles andere wird nicht gesendet)
+  var FELDER = ["kundenart", "anliegen", "firma", "vorname", "nachname", "telefon", "email", "strasse", "plz", "ort", "nachricht", "website", "_t", "_seite", "idempotenz"];
   function anfrageDaten(form) {
     var obj = {};
-    new FormData(form).forEach(function (v, k) { if (typeof v === "string" && v.trim()) obj[k] = v.trim(); });
-    // Kundenart zusätzlich in die Nachricht übernehmen, damit im CRM alles beisammen steht
-    if (obj.kundenart) obj.nachricht = [obj.nachricht, "Kundenart: " + obj.kundenart].filter(Boolean).join("\n\n");
-    if (obj.zeitraum) obj.nachricht = [obj.nachricht, "Zeitraum: " + obj.zeitraum].filter(Boolean).join("\n\n");
-    if (obj.datenschutz) obj.datenschutz = true;
+    FELDER.forEach(function (k) {
+      var el = form.elements[k];
+      if (!el) return;
+      if (el.closest && el.closest("[hidden]") && k === "firma") return;
+      var v = typeof el.value === "string" ? el.value.trim() : "";
+      if (v) obj[k] = v;
+    });
     return JSON.stringify(obj);
   }
 
   function absenden(form, e) {
     e.preventDefault();
+    if (form.getAttribute("data-sendet")) return; // doppeltes Absenden verhindern
     if (!pruefen(form)) return;
     var knopf = form.querySelector("button[type=submit]");
     var vorher = knopf ? knopf.innerHTML : "";
+    form.setAttribute("data-sendet", "1");
     if (knopf) { knopf.disabled = true; knopf.textContent = "Wird gesendet …"; }
     meldung(form, null);
     var bewerbung = form.getAttribute("data-ziel") === "bewerbung";
     var optionen = bewerbung
-      ? { method: "POST", body: new FormData(form), headers: { Accept: "application/json" } }
-      : { method: "POST", body: anfrageDaten(form), headers: { "Content-Type": "application/json", Accept: "application/json" } };
+      ? { method: "POST", body: new FormData(form), headers: { Accept: "application/json" }, credentials: "same-origin" }
+      : { method: "POST", body: anfrageDaten(form), headers: { "Content-Type": "application/json", Accept: "application/json" }, credentials: "same-origin" };
     fetch(form.action, optionen)
       .then(function (antwort) {
         return antwort.json().catch(function () { return {}; }).then(function (json) {
-          if (!antwort.ok || json.fehler) throw new Error(json.fehler || MELDUNG_NETZ);
+          if (antwort.status !== 200 || json.ok !== true) throw new Error(json.fehler || MELDUNG_NETZ);
+          var id = form.querySelector('input[name="idempotenz"]');
+          if (id) id.value = neueId();
           window.location.href = form.getAttribute("data-danke") || "/danke";
         });
       })
       .catch(function (err) {
         var text = err && err.message && err.message !== "Failed to fetch" && err.message !== "Load failed" ? err.message : MELDUNG_NETZ;
         meldung(form, text);
+        form.removeAttribute("data-sendet");
         if (knopf) { knopf.disabled = false; knopf.innerHTML = vorher; }
       });
   }
 
+  // Postleitzahl → Ort aus der lokalen Liste (assets/data/plz.json, wird erst bei Bedarf geladen)
+  var plzListe = null, plzLaden = null;
+  function plzDaten() {
+    if (plzListe) return Promise.resolve(plzListe);
+    if (!plzLaden) plzLaden = fetch(new URL("assets/data/plz.json", location.href.replace(/[^/]*$/, ""))).then(function (r) { return r.json(); }).then(function (d) { plzListe = d; return d; }).catch(function () { plzLaden = null; return null; });
+    return plzLaden;
+  }
+  function plzOrt(form) {
+    var plz = form.querySelector("[data-plz]"), ort = form.querySelector("[data-ort]"), wahl = form.querySelector("[data-ort-wahl]");
+    if (!plz || !ort) return;
+    var liste = ort.list;
+    var vonHand = false;
+    ort.addEventListener("input", function () { vonHand = true; if (wahl) wahl.hidden = true; });
+    plz.addEventListener("focus", plzDaten, { once: true });
+    plz.addEventListener("input", function () {
+      plz.value = plz.value.replace(/\D/g, "").slice(0, 5);
+      if (wahl) { wahl.hidden = true; wahl.textContent = ""; }
+      if (plz.value.length !== 5) return;
+      plzDaten().then(function (d) {
+        if (!d) return;
+        var treffer = d[plz.value];
+        if (!treffer) return;
+        var orte = typeof treffer === "string" ? [treffer] : treffer;
+        if (liste) { liste.textContent = ""; orte.forEach(function (o) { var op = document.createElement("option"); op.value = o; liste.appendChild(op); }); }
+        if (orte.length === 1) { if (!vonHand || !ort.value) { ort.value = orte[0]; vonHand = false; } return; }
+        if (orte.indexOf(ort.value) >= 0) return;
+        if (!vonHand) ort.value = "";
+        if (!wahl) return;
+        var t = document.createElement("span"); t.textContent = "Bitte Ort wählen:"; wahl.appendChild(t);
+        orte.slice(0, 12).forEach(function (o) {
+          var k = document.createElement("button"); k.type = "button"; k.textContent = o;
+          k.addEventListener("click", function () { ort.value = o; vonHand = false; wahl.hidden = true; ort.dispatchEvent(new Event("change")); });
+          wahl.appendChild(k);
+        });
+        wahl.hidden = false;
+      });
+    });
+  }
+
+  // Leistungen passend zur Kundenart anbieten, bei Gewerbe "Firmenname" einblenden und zur Pflicht machen
+  function kundenart(form) {
+    var auswahl = form.querySelector('select[name="anliegen"]');
+    function setzen(art) {
+      var gewerbe = art === "Gewerbe";
+      form.querySelectorAll("[data-nur-gewerbe]").forEach(function (el) { el.hidden = !gewerbe; });
+      var firma = form.querySelector('input[name="firma"]');
+      if (firma) firma.required = gewerbe;
+      if (!auswahl) return;
+      var schluessel = gewerbe ? "gewerbe" : "privat";
+      Array.prototype.forEach.call(auswahl.options, function (op) {
+        var fuer = op.getAttribute("data-fuer");
+        if (!fuer) return;
+        var passt = fuer.split(" ").indexOf(schluessel) >= 0;
+        op.hidden = !passt; op.disabled = !passt;
+        if (!passt && op.selected) auswahl.value = "";
+      });
+    }
+    form.querySelectorAll('input[name="kundenart"]').forEach(function (r) {
+      r.addEventListener("change", function () { if (r.checked) setzen(r.value); });
+    });
+    var gewaehlt = form.querySelector('input[name="kundenart"]:checked');
+    if (gewaehlt) setzen(gewaehlt.value);
+  }
+
   document.querySelectorAll("form[data-ziel]").forEach(function (form) {
-    form.noValidate = true; // geprüft wird Schritt für Schritt
+    form.noValidate = true; // eigene Prüfung mit verständlichen Meldungen
     var t = form.querySelector('input[name="_t"]');
     if (t) t.value = String(Date.now());
     var seite = form.querySelector('input[name="_seite"]');
     if (seite) seite.value = location.pathname;
-    schritte(form);
+    var id = form.querySelector('input[name="idempotenz"]');
+    if (id) id.value = neueId();
+    kundenart(form);
+    plzOrt(form);
     form.addEventListener("submit", function (e) { absenden(form, e); });
-    // Kundenart gewählt: passende Anliegen zeigen, bei Gewerbe "Name der Firma" einblenden und zur Pflicht machen
-    form.querySelectorAll('input[name="kundenart"]').forEach(function (r) {
-      r.addEventListener("change", function () {
-        if (!r.checked) return;
-        var gewerbe = r.value === "Gewerbe";
-        var art = gewerbe ? "gewerbe" : "privat";
-        form.querySelectorAll("[data-nur-gewerbe]").forEach(function (el) { el.hidden = !gewerbe; });
-        form.querySelectorAll("[data-nur-privat]").forEach(function (el) { el.hidden = gewerbe; });
-        var firma = form.querySelector('input[name="firma"]');
-        if (firma) firma.required = gewerbe;
-        form.querySelectorAll("label[data-fuer]").forEach(function (l) {
-          var passt = l.getAttribute("data-fuer").split(" ").indexOf(art) >= 0;
-          l.hidden = !passt;
-          var eingabe = l.querySelector("input");
-          if (!passt && eingabe) eingabe.checked = false;
-        });
-        var text = form.querySelector("textarea[data-platzhalter-" + art + "]");
-        if (text) text.placeholder = text.getAttribute("data-platzhalter-" + art);
-      });
-    });
   });
 })();
 
@@ -230,3 +257,4 @@
   d.addEventListener("click", function (e) { if (e.target === d) d.close(); });
   setTimeout(function () { d.showModal(); }, 350);
 })();
+
