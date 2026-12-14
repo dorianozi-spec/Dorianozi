@@ -87,7 +87,7 @@ OZ-CRM-Backup/
 
 Die Storage Box können Sie am PC als Netzlaufwerk einbinden (Hetzner Robot → Storage Box → „Samba/CIFS“ aktivieren) und die Ordner wie gewohnt im Explorer durchsehen.
 
-**Hinweis Datenschutz:** Der Ordner „Ordner“ enthält Kundendaten lesbar (so gewünscht). Er ist nur über Ihren SSH-Schlüssel bzw. Ihr Storage-Box-Passwort erreichbar. Samba-Zugriff nur aktivieren, wenn Sie ihn wirklich brauchen, und ein starkes Passwort setzen.
+**Hinweis Datenschutz:** Der Ordner „Ordner“ enthält Kundendaten lesbar (so gewünscht). Er ist nur über Ihren SSH-Schlüssel bzw. Ihr Storage-Box-Passwort erreichbar. Samba-Zugriff nur aktivieren, wenn Sie ihn wirklich brauchen, und ein starkes Passwort setzen. Schlüssel-, Tresor- und Alarmcodes der Standorte stehen bewusst **nicht** in den lesbaren Dateien, sondern nur im CRM und in der verschlüsselten Datenbank-Sicherung. Ältere Fassungen der Dateien mit diesen Codes liegen noch bis zu ihrem Ablauf im `Papierkorb/` der Storage Box.
 
 ## 6. Wiederherstellen (Notfall)
 

@@ -21,6 +21,14 @@ import { FIRMA_STANDARD, rund, type Firmendaten } from "../src/lib/kalkulation";
 
 const UNTERORDNER_ANLAGE = ["Wartungsprotokolle", "Dichtheitspruefungen", "Arbeitsberichte", "Logbuch", "Fotos"];
 
+/**
+ * Schlüssel-, Tresor- und Alarmcodes gehören nicht in die lesbare Ordnerstruktur auf der Storage Box.
+ * Sie bleiben im CRM und in der verschlüsselten Datenbank-Sicherung.
+ */
+export function zugangHinweis(zugangsinfo: string | null | undefined): string | null {
+  return zugangsinfo ? "hinterlegt – nur im CRM einsehbar (wird aus Sicherheitsgründen nicht ins Backup geschrieben)" : null;
+}
+
 /** Macht aus einem Namen einen gültigen Ordnernamen (Windows/Mac/Linux). */
 export function ordnerName(s: string): string {
   return s.replace(/[\\/:*?"<>|\x00-\x1f]/g, "-").replace(/\s+/g, " ").trim().replace(/[. ]+$/, "").slice(0, 80) || "Ohne Namen";
@@ -85,7 +93,7 @@ async function main() {
       await mkdir(path.join(sOrdner, "Anlagen"), { recursive: true });
       await writeFile(path.join(sOrdner, "Standort.txt"), `STANDORT ${s.bezeichnung}\n${"=".repeat(40)}\n` + zeilen([
         ["Straße", s.strasse], ["PLZ / Ort", [s.plz, s.ort].filter(Boolean).join(" ")], ["Kontakt vor Ort", s.kontaktVorOrt],
-        ["Telefon vor Ort", s.telefonVorOrt], ["Zugang", s.zugangsinfo], ["Notizen", s.notizen],
+        ["Telefon vor Ort", s.telefonVorOrt], ["Zugang", zugangHinweis(s.zugangsinfo)], ["Notizen", s.notizen],
       ]));
       for (const p of sRoh.protokolle.filter((x) => !x.anlageId)) await protokollDatei(path.join(sOrdner, "Arbeitsberichte"), p);
       const aBenutzt = new Set<string>();
