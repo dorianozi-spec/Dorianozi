@@ -16,7 +16,8 @@
     "admin:anlegen": "tsx scripts/admin-anlegen.ts",
     "export:ordner": "tsx scripts/export-ordner.ts",
     "schluessel:rotieren": "tsx scripts/schluessel-rotieren.ts",
-    "schluessel:erzeugen": "node -e \"console.log(require('crypto').randomBytes(32).toString('base64'))\""
+    "schluessel:erzeugen": "node -e \"console.log(require('crypto').randomBytes(32).toString('base64'))\"",
+    "threema:schluessel": "tsx scripts/threema-schluessel.ts"
   },
   "dependencies": {
     "@kenjiuno/msgreader": "^1.29.0",
@@ -34,6 +35,7 @@
     "react-dom": "^19.3.1",
     "server-only": "^0.0.1",
     "tsx": "^4.23.15",
+    "tweetnacl": "^1.0.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {

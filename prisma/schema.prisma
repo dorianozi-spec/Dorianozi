@@ -798,11 +798,12 @@ model Ausgabe {
   lexwareFileId String? // an Lexware Office übertragen (Datei-ID)
 }
 
-// ───────── Etappe 5/6: Posteingang (E-Mail, WhatsApp), Telefon ─────────
+// ───────── Etappe 5/6: Posteingang (E-Mail, Threema), Telefon ─────────
 
 enum Quelle {
   EMAIL
-  WHATSAPP
+  WHATSAPP // nur noch für alte Nachrichten (WhatsApp-Anbindung entfernt)
+  THREEMA
   TELEFON
   MANUELL
   WEBSEITE
@@ -1080,6 +1081,7 @@ enum EinwilligungZweck {
   TALENTPOOL
   WARTUNGSERINNERUNG
   WHATSAPP
+  THREEMA
   FOTO_WEBSEITE
   SONSTIGES
 }

@@ -23,7 +23,7 @@ export const IDENT_METHODEN = [
   "Antwort per Brief an die im CRM hinterlegte Anschrift",
 ] as const;
 
-export const KANAELE = ["E-Mail", "Brief", "Telefon", "Persönlich", "WhatsApp", "Webseite"] as const;
+export const KANAELE = ["E-Mail", "Brief", "Telefon", "Persönlich", "Threema", "WhatsApp", "Webseite"] as const;
 
 export const RISIKO_TEXT: Record<VorfallRisiko, string> = { UNKLAR: "Noch unklar", KEIN_RISIKO: "Voraussichtlich kein Risiko", RISIKO: "Risiko", HOHES_RISIKO: "Hohes Risiko" };
 export const MELDE_TEXT: Record<MeldeStatus, string> = { OFFEN: "Offen", NICHT_ERFORDERLICH: "Nicht erforderlich (begründet)", ERLEDIGT: "Erledigt" };
@@ -32,6 +32,7 @@ export const ZWECK_TEXT: Record<EinwilligungZweck, string> = {
   TALENTPOOL: "Bewerbung länger aufbewahren (Talentpool)",
   WARTUNGSERINNERUNG: "Wartungserinnerungen per E-Mail",
   WHATSAPP: "Kontakt per WhatsApp",
+  THREEMA: "Kontakt per Threema",
   FOTO_WEBSEITE: "Foto auf der Webseite (Mitarbeiter)",
   SONSTIGES: "Anderer Zweck (genau beschreiben)",
 };

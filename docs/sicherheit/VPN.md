@@ -13,7 +13,7 @@ VPN ins CRM kommt und er zustimmt.
 - Caddy lässt CRM-Seiten nur aus `CRM_ERLAUBTE_NETZE` zu (`.env`, Standard `0.0.0.0/0` = offen).
   Mit Sperre: `CRM_ERLAUBTE_NETZE="10.8.0.0/24"`. Alle anderen bekommen „403 Das CRM ist nur über das
   Firmen-VPN erreichbar“. Offen bleiben `/anfrage`, `/api/gesund`, `/api/cron/*`, `/api/telefon/*`,
-  `/api/telematik/*`, `/api/whatsapp`, `/api/csp-bericht` und die statischen Dateien dafür.
+  `/api/telematik/*`, `/api/threema`, `/api/csp-bericht` und die statischen Dateien dafür.
 - Jedes Gerät hat einen eigenen Schlüssel plus Pre-Shared-Key; ein verlorenes Handy wird einzeln gesperrt.
 - Das VPN ersetzt die Anmeldung nicht: Passwort, Zwei-Faktor und alle Rechte gelten weiter.
 

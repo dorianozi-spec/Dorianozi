@@ -1,5 +1,5 @@
 // Kundenfokus: Jede Anfrage bekommt innerhalb von 24 Stunden eine Antwort.
-// Zählt E-Mails/WhatsApp/Leads aus dem Posteingang (ohne Werbung und Rechnungen) und eingehende Anrufe.
+// Zählt E-Mails/Threema/Leads aus dem Posteingang (ohne Werbung und Rechnungen) und eingehende Anrufe.
 import "server-only";
 import { db } from "./db";
 import { decrypt } from "./crypto";

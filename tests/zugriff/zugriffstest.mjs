@@ -40,7 +40,7 @@ const mitPlatzhalter = (url) => url.replace(/\[[^\]]+\]/g, PLATZHALTER) || "/";
 function stufeAusText(t, seite = false) {
   const r = t.match(/(?:requireBenutzer|apiBenutzer|requireSitzung|apiSitzung|requireBestaetigung|apiBestaetigung)\(([^)]*)\)/);
   if (r) return r[1].includes("NUR_ADMIN") ? "admin" : r[1].includes("DARF_BEARBEITEN") ? "bearbeiten" : r[1].includes("DRAUSSEN") ? "draussen" : "angemeldet";
-  if (/dienstPruefen|geheimOk|CRON_SECRET|signaturOk|WHATSAPP_VERIFY_TOKEN/.test(t)) return "dienst";
+  if (/dienstPruefen|geheimOk|CRON_SECRET|signaturOk|macOk|WHATSAPP_VERIFY_TOKEN/.test(t)) return "dienst";
   if (/rolle\s*!==\s*"ADMIN"/.test(t)) return "admin";
   if (/rolle\s*===\s*"MONTEUR"/.test(t)) return "bearbeiten";
   if (/getSitzung\(\)/.test(t)) return "angemeldet";

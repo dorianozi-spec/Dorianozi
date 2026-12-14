@@ -6,11 +6,12 @@ import { decrypt } from "@/lib/crypto";
 import { kundenName } from "@/lib/format";
 import { KATEGORIE_TEXT, leadLesen } from "@/lib/eingang";
 import { outlookAktiv } from "@/lib/graph";
+import { threemaAktiv, idAusAbsender } from "@/lib/threema";
 import { dublettenSuchen } from "@/lib/dubletten";
 import { ANFRAGE_STATUS, STATUS_TEXT, STATUS_TON, UEBERGAENGE, istOffen, naechsterSchritt } from "@/lib/anfragen";
 import { PROJEKT_STATUS_TEXT } from "@/lib/kalkulation";
 import {
-  eingangKunde, eingangAlsAusgabe, eingangAntworten, leadAlsKunde, anfrageStatusSetzen, anfrageUebernehmen,
+  eingangKunde, eingangAlsAusgabe, eingangAntworten, threemaAntworten, leadAlsKunde, anfrageStatusSetzen, anfrageUebernehmen,
   anfrageKundeZuordnen, anfrageZuAngebot, anfrageZuAuftrag,
 } from "@/lib/aktionen/eingang";
 import { Formular, Absenden } from "@/components/formular";
@@ -41,6 +42,7 @@ export default async function Anfrage({ params, searchParams }: { params: Promis
   const vorschlag = decrypt(p.vorschlag);
   const zusammenfassung = decrypt(p.zusammenfassung);
   const mail = p.quelle === "EMAIL" && outlookAktiv();
+  const threemaAn = p.quelle === "THREEMA" && threemaAktiv() ? idAusAbsender(p.von) : null;
   const schritt = naechsterSchritt(p.bearbeitung, !!p.kundeId);
   const nebenstatus = p.bearbeitung === "RUECKFRAGE" || p.bearbeitung === "ABGELEHNT";
   const aktSchritt = p.bearbeitung === "RUECKFRAGE" ? "IN_BEARBEITUNG" : p.bearbeitung;
@@ -121,6 +123,16 @@ export default async function Anfrage({ params, searchParams }: { params: Promis
               </Formular>
             </Abschnitt>
           )}
+          {threemaAn && (
+            <Abschnitt titel="Antworten per Threema">
+              <Formular action={threemaAntworten.bind(null, p.id)}>
+                <label htmlFor="antwort" className="sr-only">Antwort</label>
+                <textarea id="antwort" name="antwort" rows={5} maxLength={3500} className="feld" />
+                <p className="text-sm text-slate-500">Geht Ende-zu-Ende verschlüsselt an Threema-ID {threemaAn}.</p>
+                <Absenden>Antwort senden</Absenden>
+              </Formular>
+            </Abschnitt>
+          )}
           {!mail && vorschlag && <Abschnitt titel="Antwort-Vorschlag (KI)"><p className="whitespace-pre-wrap text-slate-700">{vorschlag}</p></Abschnitt>}
           <Abschnitt titel="Verlauf">
             {verlauf.length === 0 ? <p className="text-sm text-slate-500">Eingegangen am {wann(p.empfangenAm)}. Noch keine Bearbeitung.</p> : (
@@ -132,7 +144,7 @@ export default async function Anfrage({ params, searchParams }: { params: Promis
                     <span>{v.aktion}{v.details ? `: ${v.details}` : ""}</span>
                   </li>
                 ))}
-                <li className="flex flex-wrap gap-x-2 text-slate-500"><span className="tabular-nums">{wann(p.empfangenAm)}</span><span>Eingegangen über {p.quelle === "WEBSEITE" ? "die Webseite" : p.quelle === "EMAIL" ? "E-Mail" : p.quelle === "WHATSAPP" ? "WhatsApp" : p.quelle === "TELEFON" ? "Telefon" : "Notiz"}</span></li>
+                <li className="flex flex-wrap gap-x-2 text-slate-500"><span className="tabular-nums">{wann(p.empfangenAm)}</span><span>Eingegangen über {p.quelle === "WEBSEITE" ? "die Webseite" : p.quelle === "EMAIL" ? "E-Mail" : p.quelle === "THREEMA" ? "Threema" : p.quelle === "WHATSAPP" ? "WhatsApp" : p.quelle === "TELEFON" ? "Telefon" : "Notiz"}</span></li>
               </ol>
             )}
           </Abschnitt>

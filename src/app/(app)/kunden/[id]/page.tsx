@@ -306,7 +306,7 @@ async function Kommunikation({ kundeId }: { kundeId: string }) {
   ]);
   type Z = { key: string; zeit: Date; zeichen: "web" | "mail" | "chat" | "telefon" | "stift"; titel: string; text?: string | null; href?: string };
   const z: Z[] = [
-    ...post.map((p) => ({ key: p.id, zeit: p.empfangenAm, zeichen: (p.quelle === "WEBSEITE" ? "web" : p.quelle === "EMAIL" ? "mail" : p.quelle === "WHATSAPP" ? "chat" : p.quelle === "TELEFON" ? "telefon" : "stift") as Z["zeichen"], titel: p.betreff ?? "Nachricht", text: decrypt(p.zusammenfassung) ?? decrypt(p.text)?.slice(0, 200), href: `/anfragen/${p.id}` })),
+    ...post.map((p) => ({ key: p.id, zeit: p.empfangenAm, zeichen: (p.quelle === "WEBSEITE" ? "web" : p.quelle === "EMAIL" ? "mail" : p.quelle === "WHATSAPP" || p.quelle === "THREEMA" ? "chat" : p.quelle === "TELEFON" ? "telefon" : "stift") as Z["zeichen"], titel: p.betreff ?? "Nachricht", text: decrypt(p.zusammenfassung) ?? decrypt(p.text)?.slice(0, 200), href: `/anfragen/${p.id}` })),
     ...anrufe.map((a) => ({ key: a.id, zeit: a.zeit, zeichen: "telefon" as const, titel: `${a.richtung === "AUS" ? "Anruf an" : "Anruf von"} ${a.name ?? a.nummer ?? "unbekannt"}`, text: decrypt(a.anliegen) ?? decrypt(a.notiz), href: "/anrufe" })),
     ...mails.map((m) => ({ key: m.id, zeit: m.mailDatum ?? m.erstelltAm, zeichen: "mail" as const, titel: m.betreff || "E-Mail", text: m.von ? `von ${m.von}` : null, href: `/api/dateien/projekt/${m.id}` })),
   ].sort((a, b) => b.zeit.getTime() - a.zeit.getTime());
